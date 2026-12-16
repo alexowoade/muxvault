@@ -94,7 +94,7 @@ export async function runBurnerDeposit(
   options: BurnerOptions = {},
 ): Promise<BurnerState> {
   const txPollAttempts = options.txPollAttempts ?? 30;
-  const eventPollAttempts = options.eventPollAttempts ?? 10;
+  const eventPollAttempts = options.eventPollAttempts ?? 30;
   const pollIntervalMs = options.pollIntervalMs ?? 2000;
   let state: BurnerState = {
     stage: "idle",
@@ -232,8 +232,16 @@ export async function runBurnerDeposit(
   });
   let eventObserved = false;
   let eventLedger: number | null = null;
-  try {
-    for (let attempt = 0; attempt < eventPollAttempts; attempt++) {
+  for (let attempt = 0; attempt < eventPollAttempts; attempt++) {
+    emit({
+      stage: "polling-event",
+      detail: `confirmed on-chain at ledger ${ledger ?? "?"}; checking attribution (attempt ${attempt + 1}/${eventPollAttempts}) for to_muxed_id=${input.customerId.toString()}`,
+    });
+    try {
+      // Re-query the tx each round: RPC event indexing can lag the
+      // transaction result, and a fresh ledger anchors the event scan.
+      const txNow = await deps.pollTx(hash);
+      if (txNow.status === "SUCCESS" && txNow.ledger) ledger = txNow.ledger;
       const found = await deps.pollEvent({
         customerId: input.customerId,
         txHash: hash,
@@ -244,11 +252,12 @@ export async function runBurnerDeposit(
         eventLedger = found.ledger;
         break;
       }
-      if (attempt < eventPollAttempts - 1) await deps.sleep(pollIntervalMs);
+    } catch {
+      // One failed poll does not end the window; keep retrying.
     }
-  } catch {
-    // Event polling failure does not un-confirm the tx; report pending.
-    eventObserved = false;
+    if (attempt < eventPollAttempts - 1) {
+      await deps.sleep(Math.min(pollIntervalMs * 1.5 ** attempt, 5000));
+    }
   }
 
   return emit({
@@ -260,6 +269,25 @@ export async function runBurnerDeposit(
       ? `confirmed: SAC transfer event with to_muxed_id=${input.customerId.toString()} observed at ledger ${eventLedger ?? ledger ?? "?"}`
       : "confirmed on-chain, but attribution event not observed yet; sub-ledger credit is pending indexer observation, not claimed here",
   });
+}
+
+
+/** Re-check attribution for an already-confirmed deposit (retry button). */
+export async function recheckAttribution(
+  deps: BurnerDeps,
+  args: { customerId: bigint; txHash: string; fromLedger: number },
+  attempts = 15,
+): Promise<{ found: boolean; ledger: number | null }> {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const txNow = await deps.pollTx(args.txHash);
+      const fromLedger = txNow.ledger ? Math.max(1, txNow.ledger - 2) : args.fromLedger;
+      const found = await deps.pollEvent({ ...args, fromLedger });
+      if (found.found) return found;
+    } catch { /* keep retrying */ }
+    if (attempt < attempts - 1) await deps.sleep(Math.min(2000 * 1.5 ** attempt, 5000));
+  }
+  return { found: false, ledger: null };
 }
 
 /** Real testnet deps. Secret key lives only in this closure. */
@@ -310,12 +338,16 @@ export function createBurnerDeps(config: SandboxConfig): BurnerDeps {
       };
     },
     async pollEvent({ customerId, txHash, fromLedger }) {
-      const events = await server.getEvents({
-        startLedger: fromLedger,
-        filters: [{ type: "contract", contractIds: [config.tokenContractId] }],
-        limit: 100,
-      });
-      for (const event of events.events) {
+      // Paginate: the native XLM SAC emits many events per ledger, so
+      // the deposit event is often beyond the first page. Scanning
+      // only page 1 was the attribution-pending bug.
+      let cursor: string | undefined;
+      for (let page = 0; page < 50; page++) {
+        const filters = [{ type: "contract" as const, contractIds: [config.tokenContractId] }];
+        const events = cursor
+          ? await server.getEvents({ cursor, filters, limit: 1000 })
+          : await server.getEvents({ startLedger: fromLedger, filters, limit: 1000 });
+        for (const event of events.events) {
         if (event.txHash !== txHash) continue;
         try {
           const value = scValToNative(event.value) as Record<string, unknown> | bigint;
@@ -329,6 +361,11 @@ export function createBurnerDeps(config: SandboxConfig): BurnerDeps {
         } catch {
           /* unparseable event value: keep scanning */
         }
+        }
+        if (!events.cursor || events.events.length === 0) break;
+        const last = events.events[events.events.length - 1];
+        if (last && last.ledger > fromLedger + 5) break;
+        cursor = events.cursor;
       }
       return { found: false, ledger: null };
     },

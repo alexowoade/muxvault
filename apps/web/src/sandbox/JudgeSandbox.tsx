@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { parseCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
 import { copyText, explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "../format.js";
 import type { Customer } from "../types.js";
-import { createBurnerDeps, runBurnerDeposit, type BurnerState } from "./burner.js";
+import { createBurnerDeps, recheckAttribution, runBurnerDeposit, type BurnerState } from "./burner.js";
 import {
   BLEND_TESTNET_POOL_ID,
   VAULTS,
@@ -314,7 +314,41 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
             </div>
           )}
           {burner.ledger !== null && <div>ledger {burner.ledger}</div>}
-          {burner.attributionPending && <div>attribution pending: event not observed yet</div>}
+          {burner.attributionPending && (
+            <div>
+              attribution pending: event not observed yet{" "}
+              <button
+                disabled={burnerRunning}
+                onClick={() => {
+                  if (!burner.txHash) return;
+                  setBurnerRunning(true);
+                  setBurner({ ...burner, stage: "polling-event", detail: "checking attribution again…" });
+                  void recheckAttribution(createBurnerDeps(config), {
+                    customerId: BigInt(burner.customerId),
+                    txHash: burner.txHash,
+                    fromLedger: Math.max(1, (burner.ledger ?? 1) - 2),
+                  }).then((found) => {
+                    setBurner((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            stage: "confirmed",
+                            eventObserved: found.found,
+                            attributionPending: !found.found,
+                            ledger: found.ledger ?? prev.ledger,
+                            detail: found.found
+                              ? `confirmed: SAC transfer event with to_muxed_id=${prev.customerId} observed at ledger ${found.ledger ?? prev.ledger ?? "?"}`
+                              : prev.detail,
+                          }
+                        : prev,
+                    );
+                  }).finally(() => setBurnerRunning(false));
+                }}
+              >
+                re-check attribution
+              </button>
+            </div>
+          )}
           {burner.error && <div>error: {burner.error}</div>}
         </div>
       )}
