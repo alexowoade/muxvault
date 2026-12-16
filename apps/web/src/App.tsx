@@ -122,7 +122,7 @@ export default function App() {
     };
   }, [view]);
 
-  if (!view || !policyState) return <div className="boot">$ muxvault control-room --connecting…</div>;
+  if (!view || !policyState) return <div className="room" aria-busy="true"><div className="boot">$ muxvault --connecting…</div><div className="skeleton hero-skel" /><div className="stat-grid">{[1,2,3,4].map(i=><div key={i} className="skeleton stat-skel" />)}</div></div>;
 
   const { snapshot, customers, entries, reconcile } = view;
   const viewVaultId = view.vaultId;
@@ -235,21 +235,17 @@ export default function App() {
       <header>
         <div>
           <h1>MuxVault <span className="dim">one vault, a deposit address per customer</span></h1>
-          <div className="mono dim">
-            vault {view.vaultId ? truncateAddress(view.vaultId, 10, 8) : "not configured"} · Stellar testnet ·{" "}
-            {snapshot.source === "live" ? "deployed" : snapshot.source === "recorded-manifest" ? "deployed (recorded seed below, live sandbox further down)" : "not deployed yet"} · {snapshotSourceLabel(snapshot.source)}
-          </div>
-        </div>
+          <div className="mono dim small">Stellar testnet · {snapshotSourceLabel(snapshot.source)}</div></div>
         <div className="badges">
           <span className={`badge ${mode}`}>{view.decision.badge}</span>
           <span className={`badge ${snapshot.frozen ? "frozen" : "open"}`}>
             {snapshot.frozen ? "FROZEN" : "NOT FROZEN"}
           </span>
-          <div className="dim small">{view.decision.reason}</div>
+          
         </div>
       </header>
 
-      <Landing />
+      <Landing total={snapshot.total} yieldBalance={snapshot.yieldBalance} source={snapshot.source} delta={reconcile?.delta ?? null} />
 
       <section className="panel" id="operator">
         <h2>Operator control room: pooled liquidity</h2>
