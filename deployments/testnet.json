@@ -191,5 +191,135 @@
     },
     "seededAt": "2026-12-16T05:02:55.163Z",
     "note": "Record restored after an accidental empty redeploy overwrote testnet.json during idempotency verification (RPC read flake); seeded contracts above are canonical and live. Accidental empty vault CAWYUKZ3DAD645GN2FWHTQSIMHJLA3JARAEHJWXAQTEN75CFOCVWSSDP deploy tx e33f3a0bc1903504528a9534e134da7b691bd3ecdd1084fbb80ef728fa5c1964 is orphaned/unused. Deploy guard hardened to never redeploy over recorded state."
+  },
+  "ttlExtension": {
+    "extendedAt": "2026-12-16T05:33:09.847Z",
+    "extendToLedgers": 3110399,
+    "maxEntryTtlSource": "configSettingStateArchival.max_entry_ttl via RPC getLedgerEntries",
+    "txHash": "9fc82375975b9f7460467973283f8b51cb47299853dd7bf8bd857d197a3cc2a2",
+    "txLedger": 6275107,
+    "explorerUrl": "https://stellar.expert/explorer/testnet/tx/9fc82375975b9f7460467973283f8b51cb47299853dd7bf8bd857d197a3cc2a2",
+    "feeStroops": "90331023",
+    "simulatedMinResourceFeeStroops": "79331023",
+    "sourceAccount": "GDBXIGIDIMFJIAFZMNYUH5PY7YJPUE5IJZOJXMVSQUA3N3JPFBUVCVWO",
+    "before": {
+      "latestLedger": 6275103,
+      "entries": [
+        {
+          "contract": "yieldVaultAdapter",
+          "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+          "kind": "instance",
+          "liveUntilLedgerSeq": 6395624,
+          "remainingLedgers": 120521
+        },
+        {
+          "contract": "yieldVaultAdapter",
+          "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+          "kind": "code",
+          "liveUntilLedgerSeq": 6395615,
+          "remainingLedgers": 120512
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CCBWQ6GU3YCJW5E5EIGI4UZVEKLHJHKOJCZ4EX7HJ6CEOFTXUO7SJTN7",
+          "kind": "instance",
+          "liveUntilLedgerSeq": 6395626,
+          "remainingLedgers": 120523
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CCBWQ6GU3YCJW5E5EIGI4UZVEKLHJHKOJCZ4EX7HJ6CEOFTXUO7SJTN7",
+          "kind": "code",
+          "liveUntilLedgerSeq": 6395625,
+          "remainingLedgers": 120522
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+          "kind": "instance",
+          "liveUntilLedgerSeq": 6395628,
+          "remainingLedgers": 120525
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+          "kind": "code",
+          "liveUntilLedgerSeq": 6395627,
+          "remainingLedgers": 120524
+        }
+      ]
+    },
+    "after": {
+      "latestLedger": 6275107,
+      "entries": [
+        {
+          "contract": "yieldVaultAdapter",
+          "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+          "kind": "instance",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "yieldVaultAdapter",
+          "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+          "kind": "code",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CCBWQ6GU3YCJW5E5EIGI4UZVEKLHJHKOJCZ4EX7HJ6CEOFTXUO7SJTN7",
+          "kind": "instance",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CCBWQ6GU3YCJW5E5EIGI4UZVEKLHJHKOJCZ4EX7HJ6CEOFTXUO7SJTN7",
+          "kind": "code",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+          "kind": "instance",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+          "kind": "code",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110399
+        }
+      ]
+    },
+    "snapshotAfter": {
+      "liquid": "1600000000",
+      "yield_balance": "350000000",
+      "total": "1950000000",
+      "frozen": false
+    },
+    "note": "Instance + WASM code TTLs extended to 3,110,399 ledgers (network max_entry_ttl 3,110,400; extendTo exactly at max rejected malformed, max-1 accepted). Two txs: first to 3,000,000, top-up to 3,110,399. No vault balance/state change (snapshot verified 160/35/195 XLM, frozen false).",
+    "maxEntryTtl": 3110400,
+    "transactions": [
+      {
+        "txHash": "422d1bdf2d2b272ef68e8d2bc3d40d1651f96fe26f433815e1333a01b0a5f991",
+        "ledger": 6275104,
+        "extendToLedgers": 3000000,
+        "feeChargedStroops": "1798917165",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/422d1bdf2d2b272ef68e8d2bc3d40d1651f96fe26f433815e1333a01b0a5f991"
+      },
+      {
+        "txHash": "9fc82375975b9f7460467973283f8b51cb47299853dd7bf8bd857d197a3cc2a2",
+        "ledger": 6275107,
+        "extendToLedgers": 3110399,
+        "feeChargedStroops": "68988333",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/9fc82375975b9f7460467973283f8b51cb47299853dd7bf8bd857d197a3cc2a2"
+      }
+    ],
+    "totalFeeChargedStroops": "1867905498"
   }
 }

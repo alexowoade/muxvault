@@ -302,3 +302,24 @@ unattributed in receipt/API/UI, deploy guard fail-closed
 (--force-redeploy only, atomic testnet.json write), README TS run
 instructions, AGENTS full W addresses + linked tx hashes. Suites
 after fixes: cap84-kit 18/18, ledger-api 14/14, web 7/7, scripts 4/4.
+
+## TTL extension (2026-12-16)
+
+All six Soroban entries (instance + WASM code for omnibus-vault,
+yield-vault-adapter, pq-guardian-verifier) had ~120,52x ledgers
+remaining (~7 days, expiring before the Dec 29 deadline). Extended
+with `scripts/extend-ttl.ts` to 3,110,399 ledgers remaining
+(network `max_entry_ttl` 3,110,400; extendTo exactly at max was
+rejected malformed, max-1 accepted), liveUntil ledger 9,385,506,
+~180 days at ~5s/ledger, well past January judging. Two testnet
+transactions from the deployer account, total fee charged
+1,867,905,498 stroops (186.79 testnet XLM):
+[422d1bdf](https://stellar.expert/explorer/testnet/tx/422d1bdf2d2b272ef68e8d2bc3d40d1651f96fe26f433815e1333a01b0a5f991)
+(ledger 6275104, to 3,000,000) and
+[9fc82375](https://stellar.expert/explorer/testnet/tx/9fc82375975b9f7460467973283f8b51cb47299853dd7bf8bd857d197a3cc2a2)
+(ledger 6275107, top-up to 3,110,399). Snapshot verified unchanged
+after: liquid 160 / yield 35 / total 195 XLM, frozen false. Full
+before/after entry record in `deployments/testnet.json`
+(`ttlExtension`). Note: simulation leaves `diskReadBytes=0` for
+extend-footprint ops, which the network rejects malformed; the
+script sets it to cover serialized entry sizes.

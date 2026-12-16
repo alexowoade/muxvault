@@ -108,3 +108,16 @@ services/ledger-api/test/ledger.test.ts.
   read; snapshot source is labelled fixture/not_configured honestly.
 - Simulated yield is treasury-funded and labelled simulated
   everywhere; it is not market yield.
+
+## TTL extension note (2026-12-16)
+
+Post-verification, all six contract instance/code entries were
+extended from ~120,52x ledgers remaining to 3,110,399 remaining
+(liveUntil 9,385,506, ~180 days), txs
+[422d1bdf](https://stellar.expert/explorer/testnet/tx/422d1bdf2d2b272ef68e8d2bc3d40d1651f96fe26f433815e1333a01b0a5f991)
+and
+[9fc82375](https://stellar.expert/explorer/testnet/tx/9fc82375975b9f7460467973283f8b51cb47299853dd7bf8bd857d197a3cc2a2),
+total fee charged 186.79 testnet XLM. Snapshot unchanged
+160/35/195 XLM, frozen false. Details in BUILD-REPORT.md and
+`deployments/testnet.json` (`ttlExtension`); repeatable via
+`scripts/extend-ttl.ts`.
