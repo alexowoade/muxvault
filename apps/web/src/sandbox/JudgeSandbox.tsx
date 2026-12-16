@@ -1,12 +1,10 @@
 import { useMemo, useState } from "react";
 import { parseCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
-import { copyText, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "../format.js";
+import { copyText, explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "../format.js";
 import type { Customer } from "../types.js";
 import { createBurnerDeps, runBurnerDeposit, type BurnerState } from "./burner.js";
 import {
   BLEND_TESTNET_POOL_ID,
-  BLEND_USDC_TESTNET_ID,
-  RECORDED_VAULT_FROZEN_TRACE,
   VAULTS,
   sandboxConfig,
   type VaultChoice,
@@ -226,9 +224,8 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         No mainnet switcher exists in this UI. Sandbox vault{" "}
         <span className="mono">{truncateAddress(vaultId, 10, 8)}</span> · deposit token{" "}
         {config.tokenLabel} <span className="mono">{truncateAddress(config.tokenContractId, 10, 8)}</span>.
-        Blend TestnetV2 pool <span className="mono">{truncateAddress(BLEND_TESTNET_POOL_ID, 10, 8)}</span> ·
-        BlendUSDC (Blend test token, not plain USDC){" "}
-        <span className="mono">{truncateAddress(BLEND_USDC_TESTNET_ID, 10, 8)}</span>. Panels above may show{" "}
+        Blend TestnetV2 pool <span className="mono">{truncateAddress(BLEND_TESTNET_POOL_ID, 10, 8)}</span>{" "}
+        (idle XLM sweeps there; deposits and Friendbot funding here are native XLM only). Panels above may show{" "}
         {dataBadge} data; sandbox actions below hit testnet RPC / Friendbot for real and say so per step.
       </div>
 
@@ -327,8 +324,10 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         Four rejections simulated by the real host against the deployed vault (unsigned, auth-recording,
         nothing submitted): ExceedsMaxTx #10, RecipientNotAllowlisted #9, ReserveFloorBreach #12,
         AmountNotPositive #8. VaultFrozen #7 is not live-triggerable without actually freezing the vault,
-        which this UI refuses to do. {RECORDED_VAULT_FROZEN_TRACE} The local mirror above stays labelled
-        SIMULATED POLICY CHECK.
+        which this UI refuses to do. Recorded (not live): guardian freeze{" "}
+        <a href={explorerTxUrl("11f452ee50a109b850d636e655eb06c8a7d2b08675d49c0282ffe929f9c38f4b") ?? "#"} target="_blank" rel="noreferrer" className="mono">11f452ee…</a>{" "}
+        → payout simulation Error(Contract, #7) VaultFrozen → admin unfreeze{" "}
+        <a href={explorerTxUrl("146ee69b3007e5b50c7f626c3b5de1c59736ea8bdcc3f012820dba58cbaf3d41") ?? "#"} target="_blank" rel="noreferrer" className="mono">146ee69b…</a>.
       </div>
       <div className="row">
         <button onClick={() => void runRedTeam()} disabled={redTeamRunning}>
@@ -362,8 +361,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         Verifies cap84-kit inclusion proofs fully in your browser (the kit itself is browser-isomorphic:
         SHA-256 via @noble/hashes, no node:crypto/Buffer). Build a proof from the displayed customers
         ({dataBadge} balances) or paste a proof JSON from ledger-api GET /customers/:id/proof
-        (snake_case accepted; the /api prefix in this app is only the Vite dev proxy, stripped before
-        it reaches ledger-api).
+        (snake_case accepted).
       </div>
       <div className="row wrap">
         <select
@@ -372,7 +370,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         >
           {customers.map((c) => (
             <option key={c.id} value={c.id}>
-              customer {c.id} ({c.label}) — {stroopsToXlm(BigInt(c.balanceStroops))} units
+              customer {c.id} ({c.label}) — {stroopsToXlm(BigInt(c.balanceStroops))} XLM ({formatStroops(c.balanceStroops)} stroops)
             </option>
           ))}
         </select>

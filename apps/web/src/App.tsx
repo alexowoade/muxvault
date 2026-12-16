@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { parseCustomerAddress, deriveCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
 import { buildReconciliationReceipt } from "@muxvault/cap84-kit/dist/reconcile.js";
 import { api } from "./api.js";
@@ -7,7 +7,6 @@ import { MANIFEST_VAULT_ID, manifestCustomers, manifestEntries, manifestReconcil
 import { copyText, explorerContractUrl, explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "./format.js";
 import { PROOF_ADAPTER_CONTRACT_ID, PROOF_VAULT_CONTRACT_ID, sandboxConfig } from "./sandbox/config.js";
 import { resolveMode, snapshotSourceLabel, type ModeDecision } from "./mode.js";
-import { simulateGuardianFreeze, simulatePayout, simulateSweep, type PolicyResult, type PolicyState } from "./policy.js";
 import type { Customer, LedgerEntry, Mode, Reconcile, Snapshot } from "./types.js";
 import Landing from "./Landing.js";
 // Lazy: keeps the Stellar SDK chunk out of the initial control-room bundle.
@@ -43,7 +42,6 @@ export default function App() {
   const [view, setView] = useState<ViewState | null>(null);
   const [label, setLabel] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  const [redTeam, setRedTeam] = useState<{ name: string; result: PolicyResult } | null>(null);
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
   const [checkoutW, setCheckoutW] = useState("");
   const [checkoutAmt, setCheckoutAmt] = useState("");
@@ -137,22 +135,7 @@ export default function App() {
   }
   useEffect(() => { if (view && DATA_MODE === "browser-direct" && !liveMsg) void reverifyLive(); }, [view]);
 
-  const policyState: PolicyState | null = useMemo(() => {
-    if (!view) return null;
-    const s = view.snapshot;
-    return {
-      frozen: s.frozen,
-      liquid: BigInt(s.liquid),
-      yieldBalance: BigInt(s.yieldBalance),
-      maxTxAmount: BigInt(s.policy.maxTxAmount),
-      dailyLimit: BigInt(s.policy.dailyLimit),
-      dailySpent: BigInt(s.dailySpent),
-      reserveFloorBps: s.policy.reserveFloorBps,
-      allowlisted: true,
-    };
-  }, [view]);
-
-  if (!view || !policyState) return <div className="room" aria-busy="true"><div className="boot">$ muxvault --connecting…</div><div className="skeleton hero-skel" /><div className="stat-grid">{[1,2,3,4].map(i=><div key={i} className="skeleton stat-skel" />)}</div></div>;
+  if (!view) return <div className="room" aria-busy="true"><div className="boot">$ muxvault --connecting…</div><div className="skeleton hero-skel" /><div className="stat-grid">{[1,2,3,4].map(i=><div key={i} className="skeleton stat-skel" />)}</div></div>;
 
   const { snapshot, customers, entries, reconcile } = view;
   const viewVaultId = view.vaultId;
@@ -173,6 +156,9 @@ export default function App() {
       } catch (err) {
         setNotice(err instanceof Error ? err.message : String(err));
       }
+    } else if (mode === "browser") {
+      const nextId = BigInt(Math.max(0, ...customers.map((c) => Number(c.id))) + 1);
+      setNotice(`preview only: customer ${nextId} (${name}) would derive ${deriveCustomerAddress(MANIFEST_VAULT_ID, nextId)} locally — nothing written to the immutable Proof Vault, not persisted, no transaction`);
     } else {
       const nextId = BigInt(Math.max(0, ...customers.map((c) => Number(c.id))) + 1);
       const c: Customer = {
@@ -186,21 +172,6 @@ export default function App() {
       setLabel("");
       setNotice("fixture customer added locally (DEMO FIXTURE mode, not persisted, not on-chain)");
     }
-  }
-
-  function runRedTeam(name: string) {
-    if (!policyState) return;
-    let result: PolicyResult;
-    if (name === "over-cap payout") {
-      result = simulatePayout(policyState, policyState.maxTxAmount + 1n);
-    } else if (name === "unlisted recipient") {
-      result = simulatePayout({ ...policyState, allowlisted: false }, 1_000_000n);
-    } else if (name === "reserve-floor breach") {
-      result = simulateSweep(policyState, policyState.liquid);
-    } else {
-      result = simulateGuardianFreeze(policyState);
-    }
-    setRedTeam({ name, result });
   }
 
   function verifyReconcile() {
@@ -268,6 +239,11 @@ export default function App() {
           <div className="mono dim small">Stellar testnet · {snapshot.source === "live" ? "live RPC snapshot" : snapshotSourceLabel(snapshot.source) + " (fallback, recorded seed)"}</div>
           {DATA_MODE === "browser-direct" && <div className="row"><button disabled={liveBusy} onClick={() => void reverifyLive()}>{liveBusy ? "Verifying live…" : "Re-verify live from Testnet RPC"}</button>{liveMsg && <span className="dim small" aria-live="polite">{liveMsg}</span>}</div>}
         </div>
+        <nav className="row wrap small" aria-label="Repository links">
+          <a href="https://github.com/alexowoade/muxvault" target="_blank" rel="noreferrer">GitHub ↗</a>
+          <a href="https://github.com/alexowoade/muxvault/blob/main/PROOF.md" target="_blank" rel="noreferrer">PROOF.md ↗</a>
+          <a href="https://github.com/alexowoade/muxvault/blob/main/AGENTS.md" target="_blank" rel="noreferrer">AGENTS.md ↗</a>
+        </nav>
         <div className="badges">
           <span className={`badge ${mode}`}>{view.decision.badge}</span>
           <span className={`badge ${snapshot.frozen ? "frozen" : "open"}`}>
@@ -279,6 +255,14 @@ export default function App() {
 
       {viewVaultId && <div className="dim small">Vault: <a href={explorerContractUrl(viewVaultId)} target="_blank" rel="noreferrer" className="mono">{viewVaultId}</a></div>}
       <Landing total={snapshot.total} yieldBalance={snapshot.yieldBalance} source={snapshot.source} delta={reconcile?.delta ?? null} />
+
+      <div className="notice" role="note">
+        {mode === "browser"
+          ? <>VIEWING: VERIFIED PROOF VAULT · <span className="mono">{PROOF_VAULT_CONTRACT_ID}</span> (immutable seed; judge deposits land in the separate Sandbox Vault below)</>
+          : mode === "api"
+            ? <>VIEWING: LEDGER-API VAULT{viewVaultId ? <> · <span className="mono">{viewVaultId}</span></> : null}</>
+            : <>VIEWING: DEMO FIXTURE VAULT (not live, not testnet)</>}
+      </div>
 
       <section className="panel" id="operator">
         <h2>Operator control room: pooled liquidity</h2>
@@ -293,8 +277,9 @@ export default function App() {
           <div>total · reserve floor {reservePct}%<br /><strong>{stroopsToXlm(total)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.total)} stroops</span></div>
         </div>
         <div className="dim small">
-          policy: maxTx {formatStroops(snapshot.policy.maxTxAmount)} · dailyLimit {formatStroops(snapshot.policy.dailyLimit)} ·
-          dailySpent {formatStroops(snapshot.dailySpent)} stroops
+          policy: maxTx {stroopsToXlm(BigInt(snapshot.policy.maxTxAmount))} XLM ({formatStroops(snapshot.policy.maxTxAmount)} stroops) ·
+          dailyLimit {stroopsToXlm(BigInt(snapshot.policy.dailyLimit))} XLM ({formatStroops(snapshot.policy.dailyLimit)}) ·
+          dailySpent {stroopsToXlm(BigInt(snapshot.dailySpent))} XLM ({formatStroops(snapshot.dailySpent)})
         </div>
       </section>
 
@@ -321,7 +306,7 @@ export default function App() {
           <div className="row">
             <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="new customer label" />
             <button onClick={() => void provision()}>
-              provision customer{mode === "demo" ? " (fixture)" : ""}
+              {mode === "api" ? "provision customer" : mode === "browser" ? "derive local W... (preview only)" : "provision customer (fixture)"}
             </button>
           </div>
           {notice && <div className="notice">{notice}</div>}
@@ -350,26 +335,16 @@ export default function App() {
           )}
 
           <h2>Policy red-team</h2>
-          <div className="dim small">SIMULATED POLICY CHECK — local mirror of contract rules, not on-chain, no tx submitted</div>
+          <div className="dim small">No local mock here: policy rejections run against the real Soroban host.</div>
           <div className="row wrap">
-            {["over-cap payout", "unlisted recipient", "reserve-floor breach", "guardian freeze"].map((n) => (
-              <button key={n} onClick={() => runRedTeam(n)}>{n}</button>
-            ))}
+            <a className="cta primary" href="#sandbox">Run live Soroban simulateTransaction red-team ↓</a>
           </div>
-          {redTeam && (
-            <div className={`notice ${redTeam.result.ok ? "" : "err"}`}>
-              {redTeam.name}:{" "}
-              {redTeam.result.ok
-                ? redTeam.result.detail
-                : `rejected with VaultError::${redTeam.result.error} — ${redTeam.result.detail}`}
-            </div>
-          )}
         </section>
       </div>
 
       <div className="cols">
         <section className="panel">
-          <h2>Entries {mode === "api" ? "(SSE live from ledger-api)" : "(fixture)"}</h2>
+          <h2>{mode === "browser" ? "Verified proof transactions (testnet)" : mode === "api" ? "Entries (SSE live from ledger-api)" : "Entries (fixture)"}</h2>
           <table>
             <thead><tr><th>kind</th><th>customer</th><th>amount</th><th>tx</th></tr></thead>
             <tbody>
@@ -379,7 +354,7 @@ export default function App() {
                   <tr key={e.id}>
                     <td className="mono">{e.kind === "yield" ? "yield (simulated)" : e.kind}</td>
                     <td className="mono">{e.customerId ?? "—"}</td>
-                    <td className="mono">{stroopsToXlm(BigInt(e.amountStroops))} XLM</td>
+                    <td className="mono">{e.kind === "guardian_freeze" || e.kind === "admin_unfreeze" ? "—" : `${stroopsToXlm(BigInt(e.amountStroops))} XLM`}</td>
                     <td className="mono">
                       {url && e.txHash ? (
                         <a href={url} target="_blank" rel="noreferrer">{truncateAddress(e.txHash)}</a>
@@ -392,11 +367,18 @@ export default function App() {
               })}
             </tbody>
           </table>
+          {mode === "browser" && (
+            <div className="dim small">
+              Between guardian_freeze and admin_unfreeze, a payout simulation was rejected with
+              Error(Contract, #7) VaultFrozen — host simulation only, not submitted, so it has no tx hash.
+            </div>
+          )}
         </section>
 
         <section className="panel">
-          <h2>Customer checkout</h2>
-          <div className="dim small">Paste a customer W... address to see who a deposit would credit. No payment is made here.</div>
+          <h2>W... address decoder (dry run)</h2>
+          <div className="dim small">Paste a customer W... address to see who a deposit would credit. No payment is made here.{" "}
+            <a href="#sandbox">Send a real Testnet deposit in Sandbox Step 2 ↓</a></div>
           <input value={checkoutW} onChange={(e) => setCheckoutW(e.target.value)} placeholder="W... muxed contract address" className="wide mono" />
           <input value={checkoutAmt} onChange={(e) => setCheckoutAmt(e.target.value)} placeholder="amount in XLM, e.g. 0.5" className="wide mono" />
           {checkoutInfo && <div className="notice mono small">{checkoutInfo}</div>}
@@ -414,9 +396,13 @@ export default function App() {
       </Suspense>
 
       <footer className="dim small">
-        V2 yield is real Blend TestnetV2 b_rate accrual (recorded seed surplus 1,810 stroops, no APY claimed); simulated adapter is CI-only. Fixture data is badged DEMO FIXTURE and is
-        never live testnet data. Judge Sandbox is testnet-only; its burner secret exists only in browser memory
-        during a deposit and is never displayed or stored.
+        Yield proof uses real Blend TestnetV2 b_rate accrual (+1,810 stroops accrued total at seed, no APY claimed).
+        The optional simulated adapter is local-test only (DEMO-FIXTURE) and never mixed with live Testnet data.
+        Judge Sandbox is testnet-only; its burner secret exists only in browser memory during a deposit and is
+        never displayed or stored.{" "}
+        <a href="https://github.com/alexowoade/muxvault" target="_blank" rel="noreferrer">GitHub ↗</a>{" · "}
+        <a href="https://github.com/alexowoade/muxvault/blob/main/PROOF.md" target="_blank" rel="noreferrer">PROOF.md ↗</a>{" · "}
+        <a href="https://github.com/alexowoade/muxvault/blob/main/AGENTS.md" target="_blank" rel="noreferrer">AGENTS.md ↗</a>
       </footer>
     </div>
   );

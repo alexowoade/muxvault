@@ -32,6 +32,8 @@ export const manifestEntries: LedgerEntry[] = [
   { id: 3, rail: "recorded-manifest", createdAt: "recorded seed", kind: "payout", customerId: "1", amountStroops: "100000000", txHash: "eeb69afe3aaad88fbcb0bf4f58e865a9995dd77c1c9f7bc223a5bd7ad40a9210", ledgerSeq: 6276425 },
   { id: 4, rail: "recorded-manifest", createdAt: "recorded seed", kind: "sweep", customerId: null, amountStroops: "500000000", txHash: "0d7f4978a9c913bf4e305fbbb102c32f0904ff09fc80f8d4a37386c6e085ab1a", ledgerSeq: 6276426 },
   { id: 5, rail: "recorded-manifest", createdAt: "recorded seed", kind: "recall", customerId: null, amountStroops: "200000000", txHash: "e2d8cbf63b14569963c19dca0b2ed74a11fcfb3b87cc2ded2222be0d264d3012", ledgerSeq: 6276434 },
+  { id: 6, rail: "recorded-manifest", createdAt: "recorded seed", kind: "guardian_freeze", customerId: null, amountStroops: "0", txHash: "11f452ee50a109b850d636e655eb06c8a7d2b08675d49c0282ffe929f9c38f4b", ledgerSeq: 6276435 },
+  { id: 7, rail: "recorded-manifest", createdAt: "recorded seed", kind: "admin_unfreeze", customerId: null, amountStroops: "0", txHash: "146ee69b3007e5b50c7f626c3b5de1c59736ea8bdcc3f012820dba58cbaf3d41", ledgerSeq: 6276436 },
 ];
 export const manifestReconcile: Reconcile = {
   customersTotal: "1900000000",

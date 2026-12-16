@@ -15,7 +15,7 @@ const explorer = (id: string) => `https://stellar.expert/explorer/testnet/contra
 const SNIPPET = `import { deriveCustomerAddress, buildSacDepositTx } from "@muxvault/cap84-kit";
 const VAULT = "${SANDBOX_VAULT}"; // Judge Sandbox (testnet)
 const w = deriveCustomerAddress(VAULT, 42n); // customer 42's own W... address, 0 rent
-// show w at checkout; the customer pays it like any Stellar address
+// show w at checkout; customer pays via SAC transfer (CAP-84)
 const tx = buildSacDepositTx({ sourceAccountId, sourceSequence, destination: w, amountStroops: 5_000_000n });
 // simulate, sign, submit with @stellar/stellar-sdk on testnet
 // your indexer credits customer 42 from the SAC event's to_muxed_id field
@@ -26,7 +26,7 @@ const tx = buildSacDepositTx({ sourceAccountId, sourceSequence, destination: w, 
 function FlowDiagram() {
   return (
     <svg className="flow" viewBox="0 0 540 300" role="img"
-      aria-label="Customers pay their own W addresses, funds pool in one vault, idle pool sweeps to Blend yield">
+      aria-label="Customers pay their own W addresses, funds pool in one vault guarded by an ML-DSA-65 freeze-only guardian, idle pool sweeps to Blend yield">
       <defs>
         <linearGradient id="flowGrad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#7ee2a0" /><stop offset="1" stopColor="#38bdf8" />
@@ -47,6 +47,12 @@ function FlowDiagram() {
       <text x="355" y="182" textAnchor="middle" className="flow-vault-dim">delta 0 stroops</text>
       <path d="M425 150 L460 150" className="flow-line" />
       <circle r="4" className="flow-dot" style={{ offsetPath: 'path("M425 150 L460 150")', animationDelay: "0.4s" }} />
+      <g aria-label="ML-DSA-65 guardian, freeze only">
+        <path d="M355 200 L355 224" className="flow-line" />
+        <path d="M355 220 l38 10 v20 c0 18 -16 30 -38 38 c-22 -8 -38 -20 -38 -38 v-20 z" className="flow-box" />
+        <text x="355" y="250" textAnchor="middle" className="flow-text" fontSize="11">ML-DSA-65</text>
+        <text x="355" y="266" textAnchor="middle" className="flow-dim" fontSize="9">guardian · freeze only</text>
+      </g>
       <rect x="460" y="112" width="72" height="76" rx="12" className="flow-box" />
       <text x="496" y="146" textAnchor="middle" className="flow-text">Blend</text>
       <text x="496" y="168" textAnchor="middle" className="flow-yield">yield</text>
@@ -171,12 +177,12 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
       <section className="panel" id="compare">
         <h2>Against the alternatives</h2>
         <table>
-          <thead><tr><th></th><th>Per-customer contracts</th><th>One account + memos</th><th>MuxVault</th></tr></thead>
+          <thead><tr><th></th><th>Per-customer contracts</th><th>One classic account (memos / M...)</th><th>MuxVault</th></tr></thead>
           <tbody>
             <tr><td>Address per customer</td><td>Yes, reserve + rent each</td><td>No, shared + memo</td><td>Yes, 0 rent</td></tr>
             <tr><td>Attribution failure</td><td>Funds fragment</td><td>Wrong memo = unattributed</td><td>Id inside the address</td></tr>
             <tr><td>Liquidity</td><td>Fragmented, N sweeps</td><td>Pooled</td><td>Pooled, one Blend sweep</td></tr>
-            <tr><td>Payout policy</td><td>Per contract</td><td>Off-chain only</td><td>On-chain + PQ freeze</td></tr>
+            <tr><td>Payout policy</td><td>Per contract</td><td>Off-chain only — no Soroban reserve floor, allowlist, or CAP-87 ML-DSA-65 guardian freeze</td><td>On-chain + PQ freeze</td></tr>
             <tr><td>Verifiable balance</td><td>Read their contract</td><td>Trust the database</td><td>Merkle proof</td></tr>
           </tbody>
         </table>

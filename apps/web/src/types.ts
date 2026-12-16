@@ -1,4 +1,4 @@
-export type EntryKind = "deposit" | "payout" | "sweep" | "recall" | "yield" | "unattributed";
+export type EntryKind = "deposit" | "payout" | "sweep" | "recall" | "yield" | "unattributed" | "guardian_freeze" | "admin_unfreeze";
 
 export interface Customer {
   id: string;
