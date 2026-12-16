@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from "react";
 import { deriveCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
-import { formatStroops, stroopsToXlm, truncateAddress } from "./format.js";
+import { copyText, explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress } from "./format.js";
 
 const PROOF_VAULT = "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD";
 const SANDBOX_VAULT = "CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q";
@@ -72,8 +72,8 @@ function WGenerator() {
         <input id="cust-id" inputMode="numeric" value={id}
           onChange={(e) => { setId(e.target.value); setCopied(false); }} aria-label="Customer id" />
         <button disabled={!result.address}
-          onClick={() => { if (result.address) void navigator.clipboard?.writeText(result.address).then(() => setCopied(true)); }}>
-          {copied ? "copied ✓" : "copy W address"}
+          onClick={() => { if (result.address) void copyText(result.address).then(setCopied); }}>
+          {copied ? "Copied! ✓" : "copy W address"}
         </button>
       </div>
       <div className="mono small gen-out" aria-live="polite">
@@ -92,7 +92,7 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
     <>
       <section className="hero" id="top">
         <div className="hero-copy">
-          <div className="eyebrow">STELLAR TESTNET · CAP-84 · PROTOCOL 30</div>
+          <div className="eyebrow">STELLAR TESTNET · CAP-84 + CAP-87 · PROTOCOL 30</div>
           <h2 className="hero-title">1,000,000 customers.<br />1 contract.<br /><span className="grad">0 rent</span> per deposit address.</h2>
           <p className="hero-lede">
             Every customer gets their own <span className="mono">W...</span> deposit address.
@@ -110,7 +110,7 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
 
       <section className="stat-grid" aria-label="Proof numbers">
         <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(total))} XLM</div><div className="stat-label">vault total</div><div className="dim small">{sourceNote}</div></div>
-        <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(yieldBalance))} XLM</div><div className="stat-label">in Blend yield</div><div className="dim small">+1,380 stroops measured in 35s, no APY claimed</div></div>
+        <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(yieldBalance))} XLM</div><div className="stat-label">in Blend yield</div><div className="dim small">+1,810 stroops accrued total at seed · +1,380 measured in 35s, no APY claimed</div></div>
         <div className="stat-card accent"><div className="stat-num">delta {delta === null ? "—" : formatStroops(delta)}</div><div className="stat-label">stroops, reconciled</div><div className="dim small">SOLVENT_WITH_YIELD, Merkle-verifiable</div></div>
         <div className="stat-card"><div className="stat-num">164</div><div className="stat-label">tests passing</div><div className="dim small">contracts 56 · kit 42 · api 33 · web 18 · x402 11 · scripts 4</div></div>
       </section>
@@ -128,6 +128,11 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
           <a href={explorer(PROOF_VAULT)} target="_blank" rel="noreferrer" className="mono">{PROOF_VAULT}</a><br />
           Judge Sandbox Vault (identical WASM, deposits land here):{" "}
           <a href={explorer(SANDBOX_VAULT)} target="_blank" rel="noreferrer" className="mono">{SANDBOX_VAULT}</a>
+        </div>
+        <div className="small row wrap" aria-label="Proof transaction explorer links">
+          {([["deposit 120","815257efa0193c88887d2a154ddbb61e133014ded607cab2f48c4a17f6a2c543"],["deposit 80","362ad9eb82442c17679c890a10eca1f78d7c9980fb874ad9af90ef7c8decf62c"],["payout 10","eeb69afe3aaad88fbcb0bf4f58e865a9995dd77c1c9f7bc223a5bd7ad40a9210"],["Blend sweep 50","0d7f4978a9c913bf4e305fbbb102c32f0904ff09fc80f8d4a37386c6e085ab1a"],["recall 20","e2d8cbf63b14569963c19dca0b2ed74a11fcfb3b87cc2ded2222be0d264d3012"],["ML-DSA freeze","11f452ee50a109b850d636e655eb06c8a7d2b08675d49c0282ffe929f9c38f4b"],["unfreeze","146ee69b3007e5b50c7f626c3b5de1c59736ea8bdcc3f012820dba58cbaf3d41"]] as const).map(([label,hash]) => (
+            <a key={hash} href={explorerTxUrl(hash) ?? "#"} target="_blank" rel="noreferrer">{label} ↗</a>
+          ))}
         </div>
       </section>
 
@@ -158,7 +163,7 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
             <tr><td>New customer deposit address</td><td className="mono"><strong>0 rent, 0 reserve</strong></td><td>Derived locally (vault + u64 id); no ledger entry created.</td></tr>
             <tr><td>On-chain footprint</td><td className="mono">1 vault + 1 adapter + 1 verifier</td><td>TTL rent paid once, however many customers.</td></tr>
             <tr><td>Deposit</td><td className="mono">1 SAC transfer fee</td><td>Sender-paid (measured 6,497 stroops); attribution in the event.</td></tr>
-            <tr><td>Idle pool</td><td className="mono">+1,380 stroops / 35s measured</td><td>Real Blend TestnetV2 accrual. Testnet measurement, not a rate promise.</td></tr>
+            <tr><td>Idle pool</td><td className="mono">+1,810 accrued total at seed · +1,380 / 35s measured</td><td>Real Blend TestnetV2 accrual. Testnet measurement, not a rate promise.</td></tr>
           </tbody>
         </table>
       </section>

@@ -209,6 +209,16 @@ function asBigInt(value: unknown, field: string): bigint {
   throw new Error(`snapshot field ${field} was not an integer: ${String(value)}`);
 }
 
+/** Live snapshot read only (simulateTransaction, nothing submitted). */
+export async function readLiveVaultSnapshot(config: SandboxConfig): Promise<Pick<LiveVaultState,"frozen"|"liquid"|"yieldBalance"|"total"|"latestLedger">> {
+  const server = new rpc.Server(config.rpcUrl);
+  const account = await server.getAccount(SIM_SOURCE_ACCOUNT);
+  const source = new Account(SIM_SOURCE_ACCOUNT, account.sequenceNumber());
+  const read = await simulateRead(server, source, config.vaultContractId, "snapshot");
+  const snap = read.value as Record<string, unknown>;
+  return { frozen: Boolean(snap.frozen), liquid: asBigInt(snap.liquid,"liquid"), yieldBalance: asBigInt(snap.yield_balance,"yield_balance"), total: asBigInt(snap.total,"total"), latestLedger: read.latestLedger };
+}
+
 /** Read live vault state, then simulate the four rejection cases.
  *  Throws only on RPC/read failure; per-case outcomes are results. */
 export async function runLiveRedTeam(config: SandboxConfig): Promise<{

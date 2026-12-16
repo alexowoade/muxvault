@@ -30,3 +30,13 @@ export function xlmToStroops(input: string): bigint | null {
   const frac = BigInt((m[2] ?? "").padEnd(7, "0") || "0");
   return whole * 10_000_000n + frac;
 }
+
+/** Copy full text (never truncated display) with fallback. */
+export async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fallback */ }
+  try {
+    const ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select(); const ok=document.execCommand("copy"); ta.remove(); return ok;
+  } catch { return false; }
+}
+export function explorerContractUrl(id:string):string{return `https://stellar.expert/explorer/testnet/contract/${id}`;}

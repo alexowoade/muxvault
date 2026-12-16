@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { parseCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
-import { formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "../format.js";
+import { copyText, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "../format.js";
 import type { Customer } from "../types.js";
 import { createBurnerDeps, runBurnerDeposit, type BurnerState } from "./burner.js";
 import {
@@ -54,6 +54,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
   const [proof, setProof] = useState<InclusionProof | null>(null);
   const [proofMsg, setProofMsg] = useState<string | null>(null);
   const [pastedProof, setPastedProof] = useState("");
+  const [copiedW, setCopiedW] = useState(false);
 
   const parsedId = parseUint64(customerIdInput);
   let derived: string | null = null;
@@ -217,7 +218,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
   }
 
   return (
-    <section className="panel sandbox">
+    <section className="panel sandbox" id="sandbox-panel">
       <h2>
         Judge Sandbox <span className="badge testnet">TESTNET ONLY</span>
       </h2>
@@ -263,7 +264,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
       {derived ? (
         <div className="notice mono small">
           customer {parsedId.ok ? parsedId.value.toString() : "?"} → {derived}{" "}
-          <button onClick={() => void navigator.clipboard?.writeText(derived)}>copy</button>{" "}
+          <button onClick={() => void copyText(derived).then(setCopiedW)}>{copiedW ? "Copied! ✓" : "copy"}</button>{" "}
           <button onClick={() => setDepositW(derived)}>use for deposit</button>
           <div className="dim">round-trip verified locally (base vault + id parse back exactly)</div>
         </div>

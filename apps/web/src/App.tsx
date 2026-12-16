@@ -4,7 +4,8 @@ import { buildReconciliationReceipt } from "@muxvault/cap84-kit/dist/reconcile.j
 import { api } from "./api.js";
 import { FIXTURE_VAULT_ID, fixtureCustomers, fixtureEntries, fixtureReconcile, fixtureSnapshot } from "./fixture.js";
 import { MANIFEST_VAULT_ID, manifestCustomers, manifestEntries, manifestReconcile, manifestSnapshot } from "./manifest.js";
-import { explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "./format.js";
+import { copyText, explorerContractUrl, explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "./format.js";
+import { PROOF_ADAPTER_CONTRACT_ID, PROOF_VAULT_CONTRACT_ID, sandboxConfig } from "./sandbox/config.js";
 import { resolveMode, snapshotSourceLabel, type ModeDecision } from "./mode.js";
 import { simulateGuardianFreeze, simulatePayout, simulateSweep, type PolicyResult, type PolicyState } from "./policy.js";
 import type { Customer, LedgerEntry, Mode, Reconcile, Snapshot } from "./types.js";
@@ -46,6 +47,9 @@ export default function App() {
   const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
   const [checkoutW, setCheckoutW] = useState("");
   const [checkoutAmt, setCheckoutAmt] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [liveMsg, setLiveMsg] = useState<string | null>(null);
+  const [liveBusy, setLiveBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -106,6 +110,32 @@ export default function App() {
       setView((v) => (v ? { ...v, entries: [entry, ...v.entries] } : v)),
     );
   }, [mode]);
+
+  useEffect(() => {
+    if (!view) return;
+    const scrollToHash = () => {
+      const id = window.location.hash.replace("#", "");
+      if (id) document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    const t1 = setTimeout(scrollToHash, 50);
+    const t2 = setTimeout(scrollToHash, 600);
+    window.addEventListener("hashchange", scrollToHash);
+    return () => { clearTimeout(t1); clearTimeout(t2); window.removeEventListener("hashchange", scrollToHash); };
+  }, [view]);
+
+  async function reverifyLive() {
+    setLiveBusy(true); setLiveMsg("checking live Testnet RPC…");
+    try {
+      const { readLiveVaultSnapshot } = await import("./sandbox/redteam.js");
+      const cfg = { ...sandboxConfig(), vaultContractId: PROOF_VAULT_CONTRACT_ID, adapterContractId: PROOF_ADAPTER_CONTRACT_ID };
+      const live = await readLiveVaultSnapshot(cfg);
+      setView((v) => v ? { ...v, snapshot: { ...v.snapshot, liquid: live.liquid.toString(), yieldBalance: live.yieldBalance.toString(), total: live.total.toString(), frozen: live.frozen, source: "live" } } : v);
+      setLiveMsg(`live RPC · ledger #${live.latestLedger} · Proof Vault total ${formatStroops(live.total.toString())} stroops (reconcile/customers below remain recorded seed)`);
+    } catch (err) {
+      setLiveMsg(`live RPC unavailable (${err instanceof Error ? err.message : String(err)}); showing recorded-manifest fallback, labelled recorded`);
+    } finally { setLiveBusy(false); }
+  }
+  useEffect(() => { if (view && DATA_MODE === "browser-direct" && !liveMsg) void reverifyLive(); }, [view]);
 
   const policyState: PolicyState | null = useMemo(() => {
     if (!view) return null;
@@ -235,16 +265,19 @@ export default function App() {
       <header>
         <div>
           <h1>MuxVault <span className="dim">one vault, a deposit address per customer</span></h1>
-          <div className="mono dim small">Stellar testnet · {snapshotSourceLabel(snapshot.source)}</div></div>
+          <div className="mono dim small">Stellar testnet · {snapshot.source === "live" ? "live RPC snapshot" : snapshotSourceLabel(snapshot.source) + " (fallback, recorded seed)"}</div>
+          {DATA_MODE === "browser-direct" && <div className="row"><button disabled={liveBusy} onClick={() => void reverifyLive()}>{liveBusy ? "Verifying live…" : "Re-verify live from Testnet RPC"}</button>{liveMsg && <span className="dim small" aria-live="polite">{liveMsg}</span>}</div>}
+        </div>
         <div className="badges">
           <span className={`badge ${mode}`}>{view.decision.badge}</span>
           <span className={`badge ${snapshot.frozen ? "frozen" : "open"}`}>
-            {snapshot.frozen ? "FROZEN" : "NOT FROZEN"}
+            {`${mode === "browser" ? "PROOF VAULT" : "VAULT"}: ${snapshot.frozen ? "FROZEN" : "NOT FROZEN"} · ML-DSA-65 GUARDIAN`}
           </span>
           
         </div>
       </header>
 
+      {viewVaultId && <div className="dim small">Vault: <a href={explorerContractUrl(viewVaultId)} target="_blank" rel="noreferrer" className="mono">{viewVaultId}</a></div>}
       <Landing total={snapshot.total} yieldBalance={snapshot.yieldBalance} source={snapshot.source} delta={reconcile?.delta ?? null} />
 
       <section className="panel" id="operator">
@@ -277,7 +310,7 @@ export default function App() {
                   <td>{c.label}</td>
                   <td className="mono">
                     {truncateAddress(c.address)}{" "}
-                    <button onClick={() => void navigator.clipboard?.writeText(c.address)}>copy</button>
+                    <button onClick={() => void copyText(c.address).then((ok) => setCopiedId(ok ? c.id : null))}>{copiedId === c.id ? "Copied! ✓" : "copy"}</button>
                   </td>
                   <td className="mono">{stroopsToXlm(BigInt(c.balanceStroops))} XLM<br />
                     <span className="dim">{formatStroops(c.balanceStroops)} stroops</span></td>
