@@ -2,6 +2,9 @@
 
 Judge verification: `./scripts/verify-all.sh` (164 tests + web build +
 read-only E2E 30/30 live, 35/35 forced-expired; `--quick` skips cargo/E2E).
+Expected exit status 0 on pass, non-zero on any failure. Prerequisites:
+Node.js + npm, Rust stable >= 1.91 with `wasm32v1-none`, stellar-cli
+30.0.1+ (full mode). Hosted UI: https://muxvault.pages.dev
 All contract IDs and tx hashes: [PROOF.md](PROOF.md).
 
 ## Stack (pinned)
@@ -41,7 +44,8 @@ All contract IDs and tx hashes: [PROOF.md](PROOF.md).
   only, labelled simulated, event topic `sim_yield`.
 - Never present saved/simulated/mocked data as live. Contract IDs and tx
   hashes in docs must come from real deployments. x402 gateway mocked
-  indexer parts stay labelled mocked until wired to live ledger-api.
+  demo stays labelled mocked; live-rpc-events indexer demo is recorded
+  in `deployments/x402-live-demo.json`.
 - If a blueprint detail cannot compile on SDK 30, implement the closest
   honest equivalent and record the deviation in BUILD-REPORT.md.
 
@@ -79,10 +83,10 @@ Stellar Registry (testnet, `unverified` subregistry, published 2026-12-16): [`un
 | Recorded tx hashes verified on Horizon | v2 15/15 successful (incl. TTL) |
 | Reconciliation delta | Proof A cashflow 0 stroops; Proof B SOLVENT_WITH_YIELD (accrued 1,810 at seed) |
 
-Reconciliation equation (split lines):
+V1 reconciliation equation (historical simulated deployment only):
 `customers + undistributed simulated yield + unattributed = vault liquid + yield value`
-(seed state: customers 110 + 80 = 190, + 5 undistributed simulated
-yield + 0 unattributed = 195 XLM; right side 160 liquid + 35 yield).
+(v1 seed: 110 + 80 + 5 = 195 XLM; 160 liquid + 35 yield). V2 uses the
+two-proof model above.
 
 Policy error codes: `VaultFrozen` #7, `RecipientNotAllowlisted` #9,
 `ExceedsMaxTx` #10, `ReserveFloorBreach` #12. The last three are

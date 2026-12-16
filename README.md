@@ -11,7 +11,7 @@ the money is unattributed.
 MuxVault is the third path Protocol 30 opened: one CAP-84 omnibus vault
 contract, and each customer gets their own `W...` muxed deposit address,
 derived locally from the vault plus a u64 customer id. The customer pays
-their own address, funds pool in one contract, the SAC event carries
+their own address via SAC transfer (CAP-84), funds pool in one contract, the SAC event carries
 `to_muxed_id`, and the sub-ledger attributes the deposit and reconciles
 against the chain to the stroop. Payouts are gated by on-chain policy
 (per-transaction cap, recipient allowlist, rolling daily limit, reserve
@@ -24,16 +24,17 @@ testnet proof seeds 2 customers, plus a Judge Sandbox anyone can deposit
 into. No users, revenue, or APY is claimed anywhere in this repo.
 
 **Status: deployed and seeded on Stellar testnet** (2026-12-16), $0,
-mainnet dropped. Hosted-first web UI (`apps/web`, browser-direct static
-build: landing, operator control room, customer checkout, Judge Sandbox)
-is prepared for Cloudflare Pages in `docs/CLOUDFLARE-PAGES.md`; no hosting
-signup or deploy has been performed. Submit target: Dec 28, 2026
+mainnet dropped. Hosted web UI live at https://muxvault.pages.dev
+(Cloudflare Pages, browser-direct static build: landing, operator control
+room, W... address decoder, Judge Sandbox; settings in
+`docs/CLOUDFLARE-PAGES.md`). Submit target: Dec 28, 2026
 (deadline Dec 29, 21:00 WAT).
 
 **Judges, one command:** `./scripts/verify-all.sh` runs all 164 tests,
 the web browser-direct build, and read-only E2E (30/30 live, 35/35
-forced-expired, delta 0); `./scripts/verify-all.sh --quick` skips cargo
-and chain reads. Every contract ID and tx hash on one page: [PROOF.md](PROOF.md).
+forced-expired, delta 0), exit 0 on pass; `./scripts/verify-all.sh --quick` skips cargo
+and chain reads. Prerequisites: Node.js + npm, Rust stable >= 1.91 with
+`wasm32v1-none` target, stellar-cli 30.0.1+ (full mode). Every contract ID and tx hash on one page: [PROOF.md](PROOF.md).
 
 ## V2 Blend deployment (verified live, 2026-12-16)
 
@@ -71,12 +72,12 @@ entries 9,386,880 (code entries 9,386,843).
 | On-chain footprint | 1 vault + 1 adapter + 1 verifier | TTL rent paid for those entries once, however many customers are added |
 | Deposit | 1 SAC transfer fee, paid by sender (measured 6,497 stroops on the live x402 deposit below) | Attribution travels in the event (`to_muxed_id`) |
 | Payout / sweep / recall | 1 contract-call fee each | Policy checks run inside the same call; no per-customer contract to invoke |
-| Idle pool | +1,380 stroops measured in 35s | Real Blend TestnetV2 b_rate accrual on the 50 XLM seed sweep; testnet measurement, not a rate promise |
+| Idle pool | +1,810 stroops accrued total at seed (+1,380 measured in 35s) | Real Blend TestnetV2 b_rate accrual on the 50 XLM seed sweep; testnet measurement, not a rate promise |
 | What the operator still runs | indexer + operator key | ledger-api attributes events off-chain; reconciliation proves it against the chain |
 
 ## Against the alternatives
 
-| | Per-customer contracts/accounts | One account + memos | MuxVault (CAP-84) |
+| | Per-customer contracts/accounts | One classic account (memos / M...) | MuxVault (CAP-84) |
 |---|---|---|---|
 | Address per customer | Yes, each with reserve + TTL rent | No, shared address + memo | Yes, 0 rent, derived locally |
 | Attribution failure mode | Low, but funds fragment | Missing/wrong memo = unattributed funds, manual repair | Id inside the address; event carries `to_muxed_id` |
