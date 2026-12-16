@@ -53,6 +53,30 @@ yield: 5 XLM). Full record: `deployments/testnet.json`. Reproduce with
 (testnet only; keys generated into gitignored
 `deployments/testnet-keys.json`).
 
+## Verified metrics (current, 2026-12-16)
+
+| Suite / check | Result |
+|---|---|
+| Contracts (`cargo test --workspace`) | 30/30 |
+| cap84-kit | 18/18 |
+| ledger-api | 14/14 |
+| apps/web (tests + typecheck + production build) | 7/7, build clean |
+| scripts (deploy-guard tests) | 4/4 |
+| **Total unit/integration tests** | **73** |
+| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 25 checks, exit 0 |
+| Recorded tx hashes verified on Horizon | 15/15 successful |
+| Reconciliation delta | 0 stroops |
+
+Reconciliation equation (split lines):
+`customers + undistributed simulated yield + unattributed = vault liquid + yield value`
+(seed state: customers 110 + 80 = 190, + 5 undistributed simulated
+yield + 0 unattributed = 195 XLM; right side 160 liquid + 35 yield).
+
+Policy error codes: `VaultFrozen` #7, `RecipientNotAllowlisted` #9,
+`ExceedsMaxTx` #10, `ReserveFloorBreach` #12. The last three are
+simulation-only proofs (`deployments/policy-proofs.json`, nothing
+submitted); `VaultFrozen` was a host-simulation rejection during seeding.
+
 ## Contracts
 
 | Contract | Purpose |
@@ -112,6 +136,16 @@ stellar-cli 30.0.1+.
 ```bash
 cargo test --workspace
 stellar contract build   # builds all workspace contracts
+```
+
+TypeScript packages (Node 24; build cap84-kit first, the others consume
+its `dist/` through `file:` dependencies):
+
+```bash
+cd packages/cap84-kit && npm ci && npm run build && npm test && cd ../..
+cd services/ledger-api && npm ci && npm test && cd ../..
+cd apps/web && npm ci && npm test && npm run build && cd ../..
+cd scripts && npm ci && npm run typecheck && npm test && cd ..
 ```
 
 See `BUILD-REPORT.md` for Stage 1 test counts, wasm sizes/hashes, and

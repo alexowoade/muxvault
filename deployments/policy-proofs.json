@@ -1,0 +1,38 @@
+{
+  "network": "testnet",
+  "vaultContractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+  "method": "simulateTransaction only (unsigned, auth-recording mode); no transaction signed or submitted, no state change",
+  "capturedAt": "2026-12-16T05:19:56.564Z",
+  "proofs": [
+    {
+      "case": "exceeds_max_tx",
+      "function": "payout",
+      "detail": "payout 51 XLM to allowlisted recipient, policy max_tx 50 XLM",
+      "expectedError": "ExceedsMaxTx",
+      "expectedCode": 10,
+      "simulationError": "HostError: Error(Contract, #10)",
+      "matched": true,
+      "submitted": false
+    },
+    {
+      "case": "recipient_not_allowlisted",
+      "function": "payout",
+      "detail": "payout 1 XLM to yield adapter address, not on recipient allowlist",
+      "expectedError": "RecipientNotAllowlisted",
+      "expectedCode": 9,
+      "simulationError": "HostError: Error(Contract, #9)",
+      "matched": true,
+      "submitted": false
+    },
+    {
+      "case": "reserve_floor_breach",
+      "function": "sweep_to_yield",
+      "detail": "sweep full liquid 160 XLM, reserve floor 2000 bps of 195 XLM total",
+      "expectedError": "ReserveFloorBreach",
+      "expectedCode": 12,
+      "simulationError": "HostError: Error(Contract, #12)",
+      "matched": true,
+      "submitted": false
+    }
+  ]
+}

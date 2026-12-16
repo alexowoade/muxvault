@@ -239,8 +239,8 @@ Ledger-api indexer (RPC rail, fresh SQLite) over live events:
 1,100,000,000 / 800,000,000 stroops, undistributed 50,000,000,
 **reconcile delta 0 stroops** vs live snapshot total.
 
-Live-found fixes (with regression tests; cap84-kit now 17/17,
-ledger-api 12/12): (1) SAC `to_muxed_id` can be bytes/string for
+Live-found fixes (historical counts at that stage; cap84-kit then 17/17,
+ledger-api then 12/12; current counts in Verified metrics above): (1) SAC `to_muxed_id` can be bytes/string for
 muxed-account transfers — only scvU64 is a CAP-84 customer id, other
 shapes report unattributed instead of throwing; indexer also skips
 undecodable foreign SAC events. (2) Recall SAC leg adapter->vault was
@@ -256,3 +256,49 @@ XDR class identity differs.
   above remained live on-chain; its record was restored verbatim and
   re-verified (`snapshot()` total 1,950,000,000 stroops). Deploy guard
   hardened: never redeploy over recorded state on a read failure.
+
+## Verified metrics (current, 2026-12-16)
+
+| Suite / check | Result |
+|---|---|
+| Contracts (`cargo test --workspace`) | 30/30 |
+| cap84-kit | 18/18 |
+| ledger-api | 14/14 |
+| apps/web (tests + typecheck + production build) | 7/7, build clean |
+| scripts (deploy-guard tests) | 4/4 |
+| **Total unit/integration tests** | **73** |
+| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 25 checks, exit 0 |
+| Recorded tx hashes verified on Horizon | 15/15 successful |
+| Reconciliation delta | 0 stroops |
+
+Reconciliation equation (split lines):
+`customers + undistributed simulated yield + unattributed = vault liquid + yield value`
+(seed state: customers 110 + 80 = 190, + 5 undistributed simulated
+yield + 0 unattributed = 195 XLM; right side 160 liquid + 35 yield).
+
+Policy error codes: `VaultFrozen` #7, `RecipientNotAllowlisted` #9,
+`ExceedsMaxTx` #10, `ReserveFloorBreach` #12. The last three are
+simulation-only proofs (`deployments/policy-proofs.json`, nothing
+submitted); `VaultFrozen` was a host-simulation rejection during seeding.
+
+## E2E + cold-clone verification (2026-12-16)
+
+Fresh clone of public repo (b876f08, pre-fix historical counts) builds/tests green: contracts
+30/30, cap84-kit 17/17, ledger-api 12/12, web 7/7 + production build,
+scripts typecheck clean. Read-only live checks match recorded proof:
+snapshot liquid 160 / yield 35 / total 195 XLM not frozen, indexer
+reconcile delta 0 stroops (110 + 80 + 5 undistributed simulated
+yield), all 15 recorded tx hashes successful on Horizon. Repeatable
+via `scripts/e2e-readonly.ts`. Full record: `E2E-COLDVERIFY.md`.
+
+Policy rejection proofs, simulation-only (unsigned simulateTransaction,
+nothing submitted; `deployments/policy-proofs.json`): payout 51 XLM
+-> ExceedsMaxTx Error(Contract, #10); payout to non-allowlisted ->
+RecipientNotAllowlisted #9; sweep 160 XLM -> ReserveFloorBreach #12.
+
+Adopted fixes pending push: recall filter counterparty pair
+(adapter->vault only), split undistributed simulated yield vs
+unattributed in receipt/API/UI, deploy guard fail-closed
+(--force-redeploy only, atomic testnet.json write), README TS run
+instructions, AGENTS full W addresses + linked tx hashes. Suites
+after fixes: cap84-kit 18/18, ledger-api 14/14, web 7/7, scripts 4/4.

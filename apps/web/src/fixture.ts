@@ -55,6 +55,8 @@ export const fixtureReconcile: Reconcile = {
   merkleRoot: null,
   customersTotal: "9500000",
   undistributed: "1000000",
+  undistributedYield: "400000",
+  unattributed: "600000",
   onChainTotal: "10500000",
   onChainTotalSource: "fixture",
 };

@@ -110,8 +110,12 @@ export class Indexer {
           rawEvent: raw,
         });
       }
-      if (this.config.adapterContractId && decoded.from === this.config.adapterContractId) {
-        return "skipped"; // recall leg adapter->vault; vault Recall event records it
+      if (
+        this.config.adapterContractId &&
+        decoded.from === this.config.adapterContractId &&
+        decoded.to === this.config.vaultContractId
+      ) {
+        return "skipped"; // recall leg adapter->vault only; vault Recall event records it
       }
       if (decoded.kind === "deposit_unattributed") {
         return this.record({

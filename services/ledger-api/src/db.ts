@@ -9,7 +9,7 @@ import type { Customer, EntryKind, InsertResult, LedgerEntry, NewEntry } from ".
  *
  * Sign convention: amount_stroops is always positive TEXT (bigint).
  *   customer balance = sum(deposit) - sum(payout) for that customer
- *   undistributed    = sum(unattributed) + sum(yield)
+ *   undistributed    = sum(unattributed) + sum(yield)  (split lines kept separate)
  * sweep/recall are internal liquid<->yield moves: they change neither
  * customer balances nor the vault total, so they affect neither sum.
  */
@@ -111,15 +111,26 @@ export class LedgerDb {
     }));
   }
 
-  /** Stroops in the vault not attributed to a customer: unattributed
-   *  deposits plus treasury-funded simulated yield accruals. */
-  undistributed(): bigint {
+  private sumKind(kind: string): bigint {
     const rows = this.db
-      .prepare(
-        "SELECT amount_stroops FROM ledger_entries WHERE kind IN ('unattributed','yield')",
-      )
-      .all() as { amount_stroops: string }[];
+      .prepare("SELECT amount_stroops FROM ledger_entries WHERE kind = ?")
+      .all(kind) as { amount_stroops: string }[];
     return rows.reduce((sum, r) => sum + BigInt(r.amount_stroops), 0n);
+  }
+
+  /** Stray deposits to the vault with no customer attribution. */
+  unattributed(): bigint {
+    return this.sumKind("unattributed");
+  }
+
+  /** Treasury-funded simulated yield not yet distributed. */
+  undistributedYield(): bigint {
+    return this.sumKind("yield");
+  }
+
+  /** unattributed + undistributed simulated yield. */
+  undistributed(): bigint {
+    return this.unattributed() + this.undistributedYield();
   }
 
   // ---- entries ----

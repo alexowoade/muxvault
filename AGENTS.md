@@ -48,17 +48,55 @@
 - No mainnet, no spend, no key material in repo or chat. Test keys are
   deterministic seeds in test code only.
 
+## Verified metrics (current, 2026-12-16)
+
+| Suite / check | Result |
+|---|---|
+| Contracts (`cargo test --workspace`) | 30/30 |
+| cap84-kit | 18/18 |
+| ledger-api | 14/14 |
+| apps/web (tests + typecheck + production build) | 7/7, build clean |
+| scripts (deploy-guard tests) | 4/4 |
+| **Total unit/integration tests** | **73** |
+| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 25 checks, exit 0 |
+| Recorded tx hashes verified on Horizon | 15/15 successful |
+| Reconciliation delta | 0 stroops |
+
+Reconciliation equation (split lines):
+`customers + undistributed simulated yield + unattributed = vault liquid + yield value`
+(seed state: customers 110 + 80 = 190, + 5 undistributed simulated
+yield + 0 unattributed = 195 XLM; right side 160 liquid + 35 yield).
+
+Policy error codes: `VaultFrozen` #7, `RecipientNotAllowlisted` #9,
+`ExceedsMaxTx` #10, `ReserveFloorBreach` #12. The last three are
+simulation-only proofs (`deployments/policy-proofs.json`, nothing
+submitted); `VaultFrozen` was a host-simulation rejection during seeding.
+
 ## Testnet deployment (verified 2026-12-16)
 - omnibus-vault `CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF`,
   yield-vault-adapter `CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY`,
   pq-guardian-verifier `CCBWQ6GU3YCJW5E5EIGI4UZVEKLHJHKOJCZ4EX7HJ6CEOFTXUO7SJTN7`,
   native XLM SAC `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`.
+- Customer W addresses:
+  customer 1 `WAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2UAAAAAAAAAAAAFCA6`
+  customer 2 `WAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2UAAAAAAAAAAAAITT6`
+- Seed transactions (Stellar Expert testnet):
+  - admin_set_recipient_allowlist: [78189e6a92a177d2377c1826b050aca77910fb926f6ec59510195a356d337218](https://stellar.expert/explorer/testnet/tx/78189e6a92a177d2377c1826b050aca77910fb926f6ec59510195a356d337218)
+  - customer1_deposit_cap84: [092ddd1577c3110a92e0b02334ec9dc6fcd148d9573e9ef9ed4b91527a9b3a2f](https://stellar.expert/explorer/testnet/tx/092ddd1577c3110a92e0b02334ec9dc6fcd148d9573e9ef9ed4b91527a9b3a2f)
+  - customer2_deposit_cap84: [7765fa32f21cd92cc1ea390e0f02506ea1972939e61cfdc00a75b3c17ab67088](https://stellar.expert/explorer/testnet/tx/7765fa32f21cd92cc1ea390e0f02506ea1972939e61cfdc00a75b3c17ab67088)
+  - operator_payout_customer1: [d298756839f6c61184a1c58f79e88c2f625c7525d205be03e3eb69cbe2ce04e2](https://stellar.expert/explorer/testnet/tx/d298756839f6c61184a1c58f79e88c2f625c7525d205be03e3eb69cbe2ce04e2)
+  - operator_sweep_to_yield: [c98504b9fa441c090e00b249acc3f663dfdb64cb677bdadcf0f80913c8f1ece2](https://stellar.expert/explorer/testnet/tx/c98504b9fa441c090e00b249acc3f663dfdb64cb677bdadcf0f80913c8f1ece2)
+  - treasury_accrue_simulated_yield: [a78fed9160891071a20b747bd77fc28809b772fc0d98ebaa9cbc53ab712b1493](https://stellar.expert/explorer/testnet/tx/a78fed9160891071a20b747bd77fc28809b772fc0d98ebaa9cbc53ab712b1493)
+  - operator_recall_from_yield: [443e5502c013452fcfac4c80485c0753fe2db65030bf50ad30b83ba12a6b46fc](https://stellar.expert/explorer/testnet/tx/443e5502c013452fcfac4c80485c0753fe2db65030bf50ad30b83ba12a6b46fc)
+  - guardian_mldsa_set_frozen_true: [c4f36392b8ea3c3a45668316b3f4786f8aa5a0d0c2cbc821cddc21c1b8324381](https://stellar.expert/explorer/testnet/tx/c4f36392b8ea3c3a45668316b3f4786f8aa5a0d0c2cbc821cddc21c1b8324381)
+  - admin_set_frozen_false: [95792a2a6de9b5b45f32fa106dd391cee4c5266ef9d9f8f40dc88296808ed174](https://stellar.expert/explorer/testnet/tx/95792a2a6de9b5b45f32fa106dd391cee4c5266ef9d9f8f40dc88296808ed174)
 - Host accepted ADDRESS_V2 custom-account credentials live; no legacy
   fallback needed. Seed tx hashes + reconcile delta 0 in
   `deployments/testnet.json`. Secrets only in gitignored
   `deployments/testnet-keys.json` (600), never in docs/chat.
 - Live-found indexer rules: SAC `to_muxed_id` may be bytes/string
   (muxed-account ids) — only scvU64 is a CAP-84 customer; adapter->vault
-  SAC transfer is the recall leg and must be skipped by the indexer.
+  SAC transfer is the recall leg and must be skipped by the indexer
+  (counterparty pair only: from adapter AND to vault).
 - cap84-kit is a symlinked file: dependency with its own SDK copy;
   scripts round-trip auth entries/deposit txs through XDR before use.

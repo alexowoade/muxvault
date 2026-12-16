@@ -258,7 +258,8 @@ export default function App() {
               </div>
               <dl className="mono small">
                 <dt>customers total</dt><dd>{formatStroops(reconcile.customersTotal)}</dd>
-                <dt>undistributed</dt><dd>{formatStroops(reconcile.undistributed)}</dd>
+                <dt>undistributed simulated yield</dt><dd>{formatStroops(reconcile.undistributedYield ?? "0")}</dd>
+                <dt>unattributed deposits</dt><dd>{formatStroops(reconcile.unattributed ?? reconcile.undistributed)}</dd>
                 <dt>on-chain total ({reconcile.onChainTotalSource})</dt><dd>{formatStroops(reconcile.onChainTotal)}</dd>
                 <dt>receipt hash</dt><dd>{reconcile.receiptHash ? truncateAddress(reconcile.receiptHash, 16, 8) : "none (fixture)"}</dd>
                 <dt>merkle root</dt><dd>{reconcile.merkleRoot ? truncateAddress(reconcile.merkleRoot, 16, 8) : "none (fixture)"}</dd>

@@ -10,8 +10,13 @@ export interface CustomerBalance {
 export interface ReconciliationInput {
   vaultContractId: string;
   customers: CustomerBalance[];
-  /** Stroops in the vault not attributed to any customer (e.g. unattributed deposits, yield). */
-  undistributed: bigint;
+  /** Legacy merged total. Prefer the split fields below; if both split
+   *  fields are given they must sum to this when it is also given. */
+  undistributed?: bigint;
+  /** Treasury-funded simulated yield not yet distributed to customers. */
+  undistributedYield?: bigint;
+  /** Stray deposits to the vault with no customer attribution. */
+  unattributed?: bigint;
   /** On-chain vault total (liquid + yield) in stroops, from snapshot(). */
   onChainTotal: bigint;
   /** Ledger sequence the totals were read at, if known. */
@@ -23,7 +28,12 @@ export interface ReconciliationReceipt {
   ledger: number | null;
   customerCount: number;
   customersTotal: string;
+  /** undistributedYield + unattributed (kept for compatibility). */
   undistributed: string;
+  /** Simulated yield line, stroops as string. */
+  undistributedYield: string;
+  /** Unattributed deposits line, stroops as string. */
+  unattributed: string;
   onChainTotal: string;
   /** (customersTotal + undistributed) - onChainTotal, stroops. 0 = reconciled. */
   delta: string;
@@ -74,7 +84,13 @@ export function buildReconciliationReceipt(input: ReconciliationInput): Reconcil
     seen.add(key);
     customersTotal += c.balance;
   }
-  const delta = customersTotal + input.undistributed - input.onChainTotal;
+  const undistributedYield = input.undistributedYield ?? 0n;
+  const unattributed = input.unattributed ?? (input.undistributedYield === undefined ? (input.undistributed ?? 0n) : 0n);
+  const undistributed = undistributedYield + unattributed;
+  if (input.undistributed !== undefined && (input.undistributedYield !== undefined || input.unattributed !== undefined) && input.undistributed !== undistributed) {
+    throw new Error("undistributed must equal undistributedYield + unattributed");
+  }
+  const delta = customersTotal + undistributedYield + unattributed - input.onChainTotal;
   const merkleRoot = customerMerkleRoot(input.customers);
   const sorted = [...input.customers].sort((a, b) =>
     a.customerId < b.customerId ? -1 : a.customerId > b.customerId ? 1 : 0,
@@ -85,7 +101,9 @@ export function buildReconciliationReceipt(input: ReconciliationInput): Reconcil
     ledger: input.ledger ?? null,
     customers: sorted.map((c) => ({ customerId: c.customerId.toString(), balance: c.balance.toString() })),
     customersTotal: customersTotal.toString(),
-    undistributed: input.undistributed.toString(),
+    undistributed: undistributed.toString(),
+    undistributedYield: undistributedYield.toString(),
+    unattributed: unattributed.toString(),
     onChainTotal: input.onChainTotal.toString(),
     delta: delta.toString(),
     merkleRoot,
@@ -96,7 +114,9 @@ export function buildReconciliationReceipt(input: ReconciliationInput): Reconcil
     ledger: input.ledger ?? null,
     customerCount: input.customers.length,
     customersTotal: customersTotal.toString(),
-    undistributed: input.undistributed.toString(),
+    undistributed: undistributed.toString(),
+    undistributedYield: undistributedYield.toString(),
+    unattributed: unattributed.toString(),
     onChainTotal: input.onChainTotal.toString(),
     delta: delta.toString(),
     reconciled: delta === 0n,

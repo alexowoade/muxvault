@@ -13,7 +13,7 @@ import { deriveCustomerAddress } from "@muxvault/cap84-kit";
 import {
   addr, bytes, friendbotFund, guardianPublicKey, latestLedger, loadOrCreateKeys,
   loadState, nativeSacId, PASSPHRASE, policyScVal, publicAccounts, readContract,
-  saveState, server, sha256Hex, simulateAssembleSubmit, u32, WASM_DIR, withRetry,
+  deployGuardDecision, saveState, server, sha256Hex, simulateAssembleSubmit, u32, WASM_DIR, withRetry,
 } from "./lib.js";
 
 const XLM = 10_000_000n;
@@ -62,19 +62,23 @@ async function main(): Promise<void> {
   const accounts = publicAccounts(keys);
   const tokenId = nativeSacId();
 
-  if (state.contracts?.omnibusVault?.contractId) {
-    try {
-      const snap = await readContract(deployer, state.contracts.omnibusVault.contractId, "snapshot");
-      console.log("Existing testnet deployment found and live; not redeploying.");
-      console.log(JSON.stringify({ contracts: state.contracts, snapshot: snap }, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
-      return;
-    } catch (err) {
-      // Never redeploy over a recorded deployment on a read failure:
-      // RPC flakes must not orphan the seeded contracts / proof record.
-      console.log(`Existing deployment recorded but snapshot read failed (${err instanceof Error ? err.message : err}).`);
-      console.log("Refusing to redeploy over deployments/testnet.json. Delete it manually to force a fresh deploy.");
-      return;
+  const guard = deployGuardDecision(state, process.argv.slice(2));
+  if (!guard.allowed) {
+    // Fail closed: never redeploy over a recorded deployment, live or not,
+    // and never on a read failure. Explicit --force-redeploy is the only path.
+    console.log(guard.reason);
+    if (state.contracts?.omnibusVault?.contractId) {
+      try {
+        const snap = await readContract(deployer, state.contracts.omnibusVault.contractId, "snapshot");
+        console.log(JSON.stringify({ contracts: state.contracts, snapshot: snap }, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
+      } catch {
+        console.log("Snapshot read also failed; still refusing (RPC flakes must not orphan the proof record).");
+      }
     }
+    return;
+  }
+  if (state.contracts?.omnibusVault?.contractId) {
+    console.log(`Proceeding over recorded deployment: ${guard.reason}`);
   }
 
   console.log(`Keys ${created ? "generated" : "loaded"} (secrets in deployments/testnet-keys.json, not printed).`);

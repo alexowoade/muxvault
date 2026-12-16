@@ -48,3 +48,18 @@ test("merkle root changes with balance; empty set stable; duplicates rejected", 
     /duplicate/,
   );
 });
+
+test("split undistributed: stray unattributed deposit is its own line, delta 0", () => {
+  const receipt = buildReconciliationReceipt({
+    vaultContractId: VAULT,
+    customers: [{ customerId: 1n, balance: 10_000_000n }],
+    undistributedYield: 500_000n,
+    unattributed: 250_000n,
+    onChainTotal: 10_750_000n,
+  });
+  assert.equal(receipt.delta, "0");
+  assert.equal(receipt.undistributedYield, "500000");
+  assert.equal(receipt.unattributed, "250000");
+  assert.equal(receipt.undistributed, "750000");
+  assert.ok(receipt.canonicalJson.includes('"unattributed":"250000"'));
+});

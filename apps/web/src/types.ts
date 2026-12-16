@@ -40,6 +40,8 @@ export interface Reconcile {
   merkleRoot: string | null;
   customersTotal: string;
   undistributed: string;
+  undistributedYield?: string;
+  unattributed?: string;
   onChainTotal: string;
   onChainTotalSource: string;
 }

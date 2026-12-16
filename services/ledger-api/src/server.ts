@@ -130,7 +130,8 @@ export function createLedgerServer(deps: ServerDeps): { server: Server; emitEntr
         const receipt = buildReconciliationReceipt({
           vaultContractId: deps.vaultContractId,
           customers: deps.db.allBalances(),
-          undistributed: deps.db.undistributed(),
+          undistributedYield: deps.db.undistributedYield(),
+          unattributed: deps.db.unattributed(),
           onChainTotal,
           ledger: ledgerParam ? Number(ledgerParam) : undefined,
         });

@@ -3,7 +3,7 @@
  * TESTNET ONLY. Secrets live only in deployments/testnet-keys.json
  * (gitignored, chmod 600) and are never logged.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash, randomBytes } from "node:crypto";
@@ -155,9 +155,37 @@ export function loadState(): DeploymentState {
   return { network: "testnet", networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, horizonUrl: HORIZON_URL };
 }
 
-export function saveState(state: DeploymentState): void {
-  mkdirSync(DEPLOY_DIR, { recursive: true });
-  writeFileSync(STATE_PATH, JSON.stringify(state, null, 2) + "\n");
+/** Atomic write: temp file in same dir + rename, so a crash mid-write
+ *  can never leave a truncated deployments/testnet.json proof record. */
+export function saveState(state: DeploymentState, path: string = STATE_PATH): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.tmp-${process.pid}`;
+  writeFileSync(tmp, JSON.stringify(state, null, 2) + "\n");
+  renameSync(tmp, path);
+}
+
+/** Fail-closed redeploy guard. If testnet.json already records contract
+ *  IDs, deploy must refuse unless --force-redeploy is passed explicitly.
+ *  There is no manual-delete path. */
+export function deployGuardDecision(
+  state: DeploymentState,
+  argv: string[],
+): { allowed: boolean; reason: string } {
+  const recorded = Boolean(
+    state.contracts?.omnibusVault?.contractId ||
+    state.contracts?.yieldVaultAdapter?.contractId ||
+    state.contracts?.pqGuardianVerifier?.contractId,
+  );
+  if (!recorded) return { allowed: true, reason: "no recorded deployment" };
+  if (argv.includes("--force-redeploy")) {
+    return { allowed: true, reason: "--force-redeploy given over recorded deployment" };
+  }
+  return {
+    allowed: false,
+    reason:
+      "deployments/testnet.json already records contract IDs; refusing to redeploy. " +
+      "Pass --force-redeploy explicitly to replace the recorded deployment.",
+  };
 }
 
 // ---------------------------------------------------------------- tx flow

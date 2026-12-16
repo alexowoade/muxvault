@@ -193,3 +193,44 @@ test("recall SAC leg adapter->vault is skipped, not unattributed (live testnet r
   assert.equal(db.undistributed(), 0n);
   db.close();
 });
+
+test("recall filter is counterparty pair adapter->vault only", () => {
+  const { db, indexer } = setup();
+  const s = indexer.ingestRpcEvents([
+    // adapter -> somewhere else, same amount: not a recall leg, not vault
+    // inflow either, so it must not land in unattributed/undistributed.
+    sacPlainTransferEvent({ txHash: "txa", from: ADAPTER, to: PAYEE, amount: 200n }),
+    // adapter -> vault: recall leg, skipped (vault Recall event records it)
+    sacPlainTransferEvent({ txHash: "txb", from: ADAPTER, to: VAULT, amount: 200n }),
+    vaultAmountEvent("recall", { txHash: "txb", amount: 200n }),
+    // unrelated direct transfer to vault, same amount: counted unattributed
+    sacPlainTransferEvent({ txHash: "txc", from: PAYER, to: VAULT, amount: 200n }),
+  ]);
+  assert.equal(s.skipped, 2);
+  assert.deepEqual(db.listEntries().map((e) => e.kind).sort(), ["recall", "unattributed"]);
+  assert.equal(db.unattributed(), 200n);
+  assert.equal(db.undistributedYield(), 0n);
+  assert.equal(db.undistributed(), 200n);
+  db.close();
+});
+
+test("split reconciliation: stray unattributed + simulated yield, delta 0", () => {
+  const { db, indexer } = setup();
+  db.provisionCustomer(VAULT, "Ada", 1n);
+  indexer.ingestRpcEvents([
+    sacDepositEvent({ txHash: "txd1", customerId: 1n, amount: 1_000n }),
+    sacPlainTransferEvent({ txHash: "txd2", from: PAYER, to: VAULT, amount: 250n }),
+    simYieldEvent({ txHash: "txd3", amount: 500n }),
+  ]);
+  const receipt = buildReconciliationReceipt({
+    vaultContractId: VAULT,
+    customers: db.allBalances(),
+    undistributedYield: db.undistributedYield(),
+    unattributed: db.unattributed(),
+    onChainTotal: 1_750n,
+  });
+  assert.equal(receipt.delta, "0");
+  assert.equal(receipt.unattributed, "250");
+  assert.equal(receipt.undistributedYield, "500");
+  db.close();
+});
