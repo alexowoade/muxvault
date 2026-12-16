@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = [
+    "contracts/omnibus-vault",
+    "contracts/yield-vault-adapter",
+    "contracts/pq-guardian-verifier",
+]
+
+[workspace.dependencies]
+soroban-sdk = "=30.0.0"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+# Soroban release profile (SDK guidance): size-optimised, overflow checks on,
+# panic abort, single codegen unit, LTO.
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

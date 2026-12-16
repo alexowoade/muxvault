@@ -1,0 +1,333 @@
+import { useEffect, useMemo, useState } from "react";
+import { parseCustomerAddress, deriveCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
+import { api } from "./api.js";
+import { FIXTURE_VAULT_ID, fixtureCustomers, fixtureEntries, fixtureReconcile, fixtureSnapshot } from "./fixture.js";
+import { explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "./format.js";
+import { resolveMode, snapshotSourceLabel, type ModeDecision } from "./mode.js";
+import { simulateGuardianFreeze, simulatePayout, simulateSweep, type PolicyResult, type PolicyState } from "./policy.js";
+import type { Customer, LedgerEntry, Mode, Reconcile, Snapshot } from "./types.js";
+
+const DEMO_FLAG = import.meta.env.VITE_DEMO === "1";
+const CONFIG_VAULT = (import.meta.env.VITE_VAULT_CONTRACT_ID as string | undefined) || null;
+
+interface ViewState {
+  decision: ModeDecision;
+  vaultId: string | null;
+  snapshot: Snapshot;
+  customers: Customer[];
+  entries: LedgerEntry[];
+  reconcile: Reconcile | null;
+  reconcileError: string | null;
+}
+
+function demoState(reason: string): ViewState {
+  return {
+    decision: { mode: "demo", badge: "DEMO FIXTURE", reason },
+    vaultId: FIXTURE_VAULT_ID,
+    snapshot: fixtureSnapshot,
+    customers: fixtureCustomers(),
+    entries: fixtureEntries,
+    reconcile: fixtureReconcile,
+    reconcileError: null,
+  };
+}
+
+export default function App() {
+  const [view, setView] = useState<ViewState | null>(null);
+  const [label, setLabel] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [redTeam, setRedTeam] = useState<{ name: string; result: PolicyResult } | null>(null);
+  const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
+  const [checkoutW, setCheckoutW] = useState("");
+  const [checkoutAmt, setCheckoutAmt] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (DEMO_FLAG) {
+        setView(demoState(resolveMode({ demoFlag: true, apiReachable: false }).reason));
+        return;
+      }
+      try {
+        const health = await api.health();
+        const [customers, entries, snapshot] = await Promise.all([
+          api.customers(),
+          api.entries(),
+          api.snapshot(),
+        ]);
+        let reconcile: Reconcile | null = null;
+        let reconcileError: string | null = null;
+        try {
+          reconcile = await api.reconcile();
+        } catch (err) {
+          reconcileError = err instanceof Error ? err.message : String(err);
+        }
+        if (cancelled) return;
+        setView({
+          decision: resolveMode({ demoFlag: false, apiReachable: true }),
+          vaultId: health.vaultContractId ?? CONFIG_VAULT,
+          snapshot,
+          customers,
+          entries,
+          reconcile,
+          reconcileError,
+        });
+      } catch {
+        if (!cancelled) {
+          setView(demoState(resolveMode({ demoFlag: false, apiReachable: false }).reason));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const mode: Mode = view?.decision.mode ?? "demo";
+
+  useEffect(() => {
+    if (mode !== "api") return;
+    return api.subscribeEntries((entry) =>
+      setView((v) => (v ? { ...v, entries: [entry, ...v.entries] } : v)),
+    );
+  }, [mode]);
+
+  const policyState: PolicyState | null = useMemo(() => {
+    if (!view) return null;
+    const s = view.snapshot;
+    return {
+      frozen: s.frozen,
+      liquid: BigInt(s.liquid),
+      yieldBalance: BigInt(s.yieldBalance),
+      maxTxAmount: BigInt(s.policy.maxTxAmount),
+      dailyLimit: BigInt(s.policy.dailyLimit),
+      dailySpent: BigInt(s.dailySpent),
+      reserveFloorBps: s.policy.reserveFloorBps,
+      allowlisted: true,
+    };
+  }, [view]);
+
+  if (!view || !policyState) return <div className="boot">$ muxvault control-room --connecting…</div>;
+
+  const { snapshot, customers, entries, reconcile } = view;
+  const total = BigInt(snapshot.total);
+  const liquid = BigInt(snapshot.liquid);
+  const yieldBal = BigInt(snapshot.yieldBalance);
+  const liquidPct = total > 0n ? Number((liquid * 10000n) / total) / 100 : 0;
+  const reservePct = snapshot.policy.reserveFloorBps / 100;
+
+  async function provision() {
+    const name = label.trim() || "customer";
+    setNotice(null);
+    if (mode === "api") {
+      try {
+        const c = await api.provision(name);
+        setView((v) => (v ? { ...v, customers: [...v.customers, c] } : v));
+        setLabel("");
+      } catch (err) {
+        setNotice(err instanceof Error ? err.message : String(err));
+      }
+    } else {
+      const nextId = BigInt(Math.max(0, ...customers.map((c) => Number(c.id))) + 1);
+      const c: Customer = {
+        id: nextId.toString(),
+        label: name,
+        address: deriveCustomerAddress(FIXTURE_VAULT_ID, nextId),
+        createdAt: "fixture",
+        balanceStroops: "0",
+      };
+      setView((v) => (v ? { ...v, customers: [...v.customers, c] } : v));
+      setLabel("");
+      setNotice("fixture customer added locally (DEMO FIXTURE mode, not persisted, not on-chain)");
+    }
+  }
+
+  function runRedTeam(name: string) {
+    if (!policyState) return;
+    let result: PolicyResult;
+    if (name === "over-cap payout") {
+      result = simulatePayout(policyState, policyState.maxTxAmount + 1n);
+    } else if (name === "unlisted recipient") {
+      result = simulatePayout({ ...policyState, allowlisted: false }, 1_000_000n);
+    } else if (name === "reserve-floor breach") {
+      result = simulateSweep(policyState, policyState.liquid);
+    } else {
+      result = simulateGuardianFreeze(policyState);
+    }
+    setRedTeam({ name, result });
+  }
+
+  function verifyReconcile() {
+    if (!reconcile) return;
+    const recomputed =
+      BigInt(reconcile.customersTotal) + BigInt(reconcile.undistributed) - BigInt(reconcile.onChainTotal);
+    setVerifyMsg(
+      recomputed === BigInt(reconcile.delta)
+        ? `local arithmetic check: customers + undistributed - onChainTotal = ${recomputed} stroops, matches reported delta (receipt hash verified by ledger-api/cap84-kit, not recomputed in browser)`
+        : `MISMATCH: recomputed delta ${recomputed} != reported ${reconcile.delta}`,
+    );
+  }
+
+  let checkoutInfo: string | null = null;
+  if (checkoutW.trim()) {
+    try {
+      const parsed = parseCustomerAddress(checkoutW.trim());
+      const stroops = xlmToStroops(checkoutAmt);
+      checkoutInfo =
+        `customer id ${parsed.customerId} · base vault ${truncateAddress(parsed.baseContractId)}` +
+        (stroops !== null
+          ? ` · deposit ${formatStroops(stroops.toString())} stroops (${stroopsToXlm(stroops)} XLM) via SAC transfer to this W... address; attribution arrives via to_muxed_id=${parsed.customerId}`
+          : " · enter a valid XLM amount (max 7 decimals)");
+    } catch {
+      checkoutInfo = "not a valid W... muxed contract address";
+    }
+  }
+
+  return (
+    <div className="room">
+      <header>
+        <div>
+          <h1>MuxVault <span className="dim">Control Room</span></h1>
+          <div className="mono dim">
+            vault {view.vaultId ? truncateAddress(view.vaultId, 10, 8) : "not configured"} · Stellar testnet ·{" "}
+            {snapshot.source === "live" ? "deployed" : "not deployed yet"} · {snapshotSourceLabel(snapshot.source)}
+          </div>
+        </div>
+        <div className="badges">
+          <span className={`badge ${mode}`}>{view.decision.badge}</span>
+          <span className={`badge ${snapshot.frozen ? "frozen" : "open"}`}>
+            {snapshot.frozen ? "FROZEN" : "NOT FROZEN"}
+          </span>
+          <div className="dim small">{view.decision.reason}</div>
+        </div>
+      </header>
+
+      <section className="panel">
+        <h2>Pooled liquidity</h2>
+        <div className="bar" role="img" aria-label={`liquid ${liquidPct}%`}>
+          <div className="bar-liquid" style={{ width: `${liquidPct}%` }} />
+          <div className="bar-yield" style={{ width: `${100 - liquidPct}%` }} />
+          <div className="bar-reserve" style={{ left: `${reservePct}%` }} title={`reserve floor ${reservePct}%`} />
+        </div>
+        <div className="grid3 mono">
+          <div>liquid<br /><strong>{stroopsToXlm(liquid)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.liquid)} stroops</span></div>
+          <div>deployed (treasury-funded simulated yield)<br /><strong>{stroopsToXlm(yieldBal)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.yieldBalance)} stroops</span></div>
+          <div>total · reserve floor {reservePct}%<br /><strong>{stroopsToXlm(total)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.total)} stroops</span></div>
+        </div>
+        <div className="dim small">
+          policy: maxTx {formatStroops(snapshot.policy.maxTxAmount)} · dailyLimit {formatStroops(snapshot.policy.dailyLimit)} ·
+          dailySpent {formatStroops(snapshot.dailySpent)} stroops
+        </div>
+      </section>
+
+      <div className="cols">
+        <section className="panel">
+          <h2>Customers (CAP-84 W... deposit addresses)</h2>
+          <table>
+            <thead><tr><th>id</th><th>label</th><th>W... address</th><th>balance</th></tr></thead>
+            <tbody>
+              {customers.map((c) => (
+                <tr key={c.id}>
+                  <td className="mono">{c.id}</td>
+                  <td>{c.label}</td>
+                  <td className="mono">
+                    {truncateAddress(c.address)}{" "}
+                    <button onClick={() => void navigator.clipboard?.writeText(c.address)}>copy</button>
+                  </td>
+                  <td className="mono">{stroopsToXlm(BigInt(c.balanceStroops))} XLM<br />
+                    <span className="dim">{formatStroops(c.balanceStroops)} stroops</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="row">
+            <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="new customer label" />
+            <button onClick={() => void provision()}>
+              provision customer{mode === "demo" ? " (fixture)" : ""}
+            </button>
+          </div>
+          {notice && <div className="notice">{notice}</div>}
+        </section>
+
+        <section className="panel">
+          <h2>Reconciliation</h2>
+          {reconcile ? (
+            <>
+              <div className={`delta ${reconcile.delta === "0" ? "ok" : "bad"}`}>
+                delta {formatStroops(reconcile.delta)} stroops {reconcile.delta === "0" ? "✓ reconciled" : "✗ MISMATCH"}
+              </div>
+              <dl className="mono small">
+                <dt>customers total</dt><dd>{formatStroops(reconcile.customersTotal)}</dd>
+                <dt>undistributed</dt><dd>{formatStroops(reconcile.undistributed)}</dd>
+                <dt>on-chain total ({reconcile.onChainTotalSource})</dt><dd>{formatStroops(reconcile.onChainTotal)}</dd>
+                <dt>receipt hash</dt><dd>{reconcile.receiptHash ? truncateAddress(reconcile.receiptHash, 16, 8) : "none (fixture)"}</dd>
+                <dt>merkle root</dt><dd>{reconcile.merkleRoot ? truncateAddress(reconcile.merkleRoot, 16, 8) : "none (fixture)"}</dd>
+              </dl>
+              <button onClick={verifyReconcile}>verify delta locally</button>
+              {verifyMsg && <div className="notice">{verifyMsg}</div>}
+            </>
+          ) : (
+            <div className="notice">reconcile unavailable: {view.reconcileError ?? "not configured"}</div>
+          )}
+
+          <h2>Policy red-team</h2>
+          <div className="dim small">SIMULATED POLICY CHECK — local mirror of contract rules, not on-chain, no tx submitted</div>
+          <div className="row wrap">
+            {["over-cap payout", "unlisted recipient", "reserve-floor breach", "guardian freeze"].map((n) => (
+              <button key={n} onClick={() => runRedTeam(n)}>{n}</button>
+            ))}
+          </div>
+          {redTeam && (
+            <div className={`notice ${redTeam.result.ok ? "" : "err"}`}>
+              {redTeam.name}:{" "}
+              {redTeam.result.ok
+                ? redTeam.result.detail
+                : `rejected with VaultError::${redTeam.result.error} — ${redTeam.result.detail}`}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="cols">
+        <section className="panel">
+          <h2>Entries {mode === "api" ? "(SSE live from ledger-api)" : "(fixture)"}</h2>
+          <table>
+            <thead><tr><th>kind</th><th>customer</th><th>amount</th><th>tx</th></tr></thead>
+            <tbody>
+              {entries.map((e) => {
+                const url = explorerTxUrl(e.txHash);
+                return (
+                  <tr key={e.id}>
+                    <td className="mono">{e.kind === "yield" ? "yield (simulated)" : e.kind}</td>
+                    <td className="mono">{e.customerId ?? "—"}</td>
+                    <td className="mono">{stroopsToXlm(BigInt(e.amountStroops))} XLM</td>
+                    <td className="mono">
+                      {url && e.txHash ? (
+                        <a href={url} target="_blank" rel="noreferrer">{truncateAddress(e.txHash)}</a>
+                      ) : (
+                        <span className="dim">no tx hash</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+
+        <section className="panel">
+          <h2>Customer checkout</h2>
+          <div className="dim small">Paste a customer W... address to see who a deposit would credit. No payment is made here.</div>
+          <input value={checkoutW} onChange={(e) => setCheckoutW(e.target.value)} placeholder="W... muxed contract address" className="wide mono" />
+          <input value={checkoutAmt} onChange={(e) => setCheckoutAmt(e.target.value)} placeholder="amount in XLM, e.g. 0.5" className="wide mono" />
+          {checkoutInfo && <div className="notice mono small">{checkoutInfo}</div>}
+        </section>
+      </div>
+
+      <footer className="dim small">
+        Yield shown is treasury-funded simulated yield, never market yield. Fixture data is badged DEMO FIXTURE and is
+        never live testnet data. No keys are held in this UI.
+      </footer>
+    </div>
+  );
+}

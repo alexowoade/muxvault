@@ -1,0 +1,195 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "deployLedger": 6274669,
+  "deployedAt": "2026-12-16T04:56:40.126Z",
+  "accounts": {
+    "deployer": "GDBXIGIDIMFJIAFZMNYUH5PY7YJPUE5IJZOJXMVSQUA3N3JPFBUVCVWO",
+    "admin": "GBTRB7CF3USBMYX75FJALRU65IEBXDKR3K6Y7JDBX54I5A5YFTC5QN7F",
+    "operator": "GCPBOBQHLFXXIYOEKRJDEEMASAXK5UJ2DREMVA56ZDT7LM5BFJ4FV2O5",
+    "treasury": "GC4V7XSQOVYW4CX74ISFEGY57HX24DXEGVW4HZJYUWDVLEYAQURZLLTQ",
+    "payoutRecipient": "GCAPUQKYEBB5ULZXG5MZJLO5RKC4UCJZYBKXTMKP4OR7BPHEUO626QT6",
+    "customer1Funder": "GAD3BT3NXGMMLEMOKO675XNZAEX7K34EL7H26RBMCARNKWAF5CZAADET",
+    "customer2Funder": "GBZE2JVH4MQFQESHM7X5RMXOQ4P2HDEADFFOO3HFNBDYCGF6MTARGH4N"
+  },
+  "guardianMlDsaPublicKeyHex": "e9f9c8a3f9f7385c403895db728177270430511aa378c494700f6bc08f7b30e2351ea0cc86f9d66dae0dd8f177451c884a9f9d81b971c3dfa4c252161fc8eed95ce0f339c1134cf69d3c563d76f21632286e0d292160776707196767668b319a888a1b74be05867167c2dd717113815b3dd253a72365a71055fe6b76d5a16aea4ef27b693f74d35b8b100634917b3f34d50f02c7ffe1491093a746920c189c59a848062a742c1e1406ac6566352ce36f57aff3b52eb73ec731df8a6b6c51c380b437ac8369013fb6744719d191cec106d76fe23a080af773480d9a728919031f2d9c1bdecfe98a15637802ff8d4511a5014da2ddc178171cf213f38bba48b8e964caed82e5a27427c24d2498bd285bb695083f95ae128fea28e56fca61a217c912dc9041aab4b3a0aaa09618c33780a5118a2f5663b39059d32fda9a0db2659575ee665c44da35f0e23d3cc1b38ca1cc2524082acc35cb80270bb7c7f0a6e169725e376fc5232496449c236c104c48530dc619adae7ad71fe886f729b183c42389e0b6d8fce10a0205b468ca66a1cf22f297d8baa00e203cc5e8f0d65d11d936574a39cdcc2efa17c04bc48d404947f393bac7b27a7787fec775a6069cf54fedb1b2dd6e898ee4626d17e1320fbaf2360d1258e76656b7a34d30292f9ea02f5113d9ca2fc923e67c204b93a8fc679ec3a044ceec997199b94c7fe5dd6ac4fbe4ba9b0f6af5e5d7d394d62033654e9971b180b4057857c682bdfd5b3e62f0a1ff8db54ff595f42336ef1c9fe427619e5e9cf593cd46cbbd3b379659701e401432b61382d0930e909a791a6923cb132065f721757c30a0e3826afe66aaa34891caeed2b134115a554108659d83d801de2142ea070b4292a8e30346d7baca16d952400b6b7ed788e13980f51ebc8ac2ca649807f75736cb122a110bca7e419c236fc784aa06eab432ac2584953d7ab4489e7755a0887b7243a314e77b6dcfa020aab231f617319505659582ccfbbc842d8605feb6e42a1d3c58b422fa4aa2584172a864593ecf20992f8573ec5c8841e9280d5e98c23707a54f05da471c4605c3e0a656cf3b71de0b0318de471c0d9024639e40da538c6bba2d3e03ded61344eff440aa4fb4fda1b4bdc9e610ba489f371b4c9066320e250666121ca6b2c0994efe3ee98a3ea90a26173579f1c658c13456ff8b54479219a3cf85bdd53b6739e94fdd9f9d7cb723357f489168065b1e729e11343d1379808acf8f168cc826b2bfe982882794de90f2891d210aefb6197f851ca126860493efc2dd8cad1f87616a654610877a349f8431e5fd4ae4d10fab615e4283b969b1dbcb9eeef10e6c9762caec440f85d624905ef7380f1284ce6ce9cb4e059266a5c5a6acb9c97a14dd2915d8c6c79d7e684e9609e6a0ce82cc88c81df2784049318f1b35ffce92627a07542a0590e9debbc6a797f738174ac49bf8faae555762da39ec1c2965ae2e378bdd2b86f1242bd6fceb32736f7ab8e8365495405593aeda6b6151f9376ebceaa44444d183fff4e2bbc7f2b235823efedcca97a7a08662c7011ee500da727761d3c457007c2078670764aaa6ed005aa18c03c4ac719e3a087d50ac1c3701319c692c7b013cd6a6fc03427ad42bea8bd67d8c67c02a194b9280846b06ac6690b0c1e5090331cbee8f41ab2e38e6471e564156489f08337f68811bb04aa12af22ec06dbde0449f3a39a7687e7b22ad84c9475624c6de0eb18861499be03d8a209efac1d6b4c98a7187a6f8dc08840fd224b5d7fb1e48faf303694f067783a94b6fd89ada8dcf14e2f29985b99c505d7a3b5787d4ea8c4d50d7e5b3ccf784a5161d21f5a7dffefd137c5b84b5db3dd7c3fbc03e8179abc24bd2b004ca7fb05fffa7fffc386ba6f2a056b23dc6171615cab4a7bc030b6d8261fdcf64c22438efeb35d7a0bef1ce6edf5b8ee90b6b02091647151c429da40d7e45ca9f18839772adc2afc222088e5f345f78e1c0fd65c3b702fc76d26a1fd5248ff6dc9582875cc7d94bd14eccfd8cc7d787eb3624fd0cef43aaf8d889d4a52238b11c2c3e7458441c4f0ead96c8956c1b36579a2bc93d1fe9a2e32a3b5538073d1dcbec93f95deff1eb105c1e58cabf10b7a6bda8796111068c4f572160d8c9738075663e8cd995f16882b42ea58d5f9d49e0ccb3bde3d8c72f0989d44dfba5752b9a2c6591b3b083e3b3d471a57b0107588b5d4d50ce63c565a2f73815277fa8bcb4b3194d36eb04e2d608f1b093720a3d60ebba5ef1701536fe212c69e85c79d5fff44be231ff486058838184f3fe00c3b047521945da8cafd0c1d6cebf7a4f0630bd630abe9eff814a937be767ac68f640ce0b825bd65336e41eb4343f383c7f7c1e066205ff34fd402d3bbb22c992f355924020ec383924b002b2d371832812849528cd68475202235c7e40ca337a7f1d938c1c38f1939096650ec5d615876c40b946226472931984c0c909350ca35a189a20dfc226712d56c9ae0e12a67785a43e56729c73347201e6ba9dce9aa32127102be55ca1582de110f6009e0e9e7b0a4a3d04411dcda9ad8d1f899be61edd988531758c693a4bf3fa66ffbdcf4e72b48d50a314baadc5b0a1261ebf89a5bb2b1bc89db6d78541b4b1f4d31b6e572f20d354e808f11de6a496d5c2e4c2df985dd8994ca3f5075f85e005eabcc2d7c58219ca5e60d195750625eb3d72e352237fe4ec7aab50dcdb5ac74ac18655b448896a652499631386f9",
+  "tokenContractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "contracts": {
+    "yieldVaultAdapter": {
+      "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+      "wasmHash": "5572c4679565368cf41eae299c0859018de5dd5a85fef325fa0de5388f438409",
+      "wasmBytes": 5067,
+      "uploadTxHash": "d6f4eb960b89ab311ded7018be4dc4c579b38f20f3c833ad94fcabbfa6908dd9",
+      "deployTxHash": "d17ba6ee53b2fb4d36d2ccfe43aca4ece6adcb4bc8b991174175df4716ad88c8"
+    },
+    "pqGuardianVerifier": {
+      "contractId": "CCBWQ6GU3YCJW5E5EIGI4UZVEKLHJHKOJCZ4EX7HJ6CEOFTXUO7SJTN7",
+      "wasmHash": "bf82ca0dac77867a39460891e925c5035ade81df2b3df39f619a0576d6607bcb",
+      "wasmBytes": 2726,
+      "uploadTxHash": "8cdfdc74034b1b7f4ba718523425f49faa87d7d80985a76f2420298fff0ed133",
+      "deployTxHash": "765472fafca251a27411f6fd5010f042f51163be6b5fe8c0aae86ae3ed55ea96"
+    },
+    "omnibusVault": {
+      "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+      "wasmHash": "dc1af6aeab9e9220ae8ad54943c7bd6913d3b2d80d3d3c7146b2b50f782b6f93",
+      "wasmBytes": 17008,
+      "uploadTxHash": "69a05a62b5ca3d61a33eb54f155ae670fbda56ebc57a0b4414fe3b2548f3bf22",
+      "deployTxHash": "bc59efcbc8a7d11015d9c36963f07abc5dc63f6348aa942b04f142055d109435"
+    }
+  },
+  "policy": {
+    "maxTxAmountStroops": "500000000",
+    "dailyLimitStroops": "1000000000",
+    "reserveFloorBps": 2000
+  },
+  "operatorExpiryLedger": 7274663,
+  "customers": [
+    {
+      "id": 1,
+      "label": "Customer 1",
+      "wAddress": "WAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2UAAAAAAAAAAAAFCA6"
+    },
+    {
+      "id": 2,
+      "label": "Customer 2",
+      "wAddress": "WAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2UAAAAAAAAAAAAITT6"
+    }
+  ],
+  "authCredentials": "address-v2",
+  "seed": {
+    "steps": [
+      {
+        "step": "admin_set_recipient_allowlist",
+        "status": "success",
+        "txHash": "78189e6a92a177d2377c1826b050aca77910fb926f6ec59510195a356d337218",
+        "detail": "allowlist payout recipient (ADDRESS_V2 accepted by host)"
+      },
+      {
+        "step": "customer1_deposit_cap84",
+        "status": "success",
+        "txHash": "092ddd1577c3110a92e0b02334ec9dc6fcd148d9573e9ef9ed4b91527a9b3a2f",
+        "detail": "1200000000 stroops to customer 1 W address"
+      },
+      {
+        "step": "customer2_deposit_cap84",
+        "status": "success",
+        "txHash": "7765fa32f21cd92cc1ea390e0f02506ea1972939e61cfdc00a75b3c17ab67088",
+        "detail": "800000000 stroops to customer 2 W address"
+      },
+      {
+        "step": "operator_payout_customer1",
+        "status": "success",
+        "txHash": "d298756839f6c61184a1c58f79e88c2f625c7525d205be03e3eb69cbe2ce04e2",
+        "detail": "10 XLM"
+      },
+      {
+        "step": "operator_sweep_to_yield",
+        "status": "success",
+        "txHash": "c98504b9fa441c090e00b249acc3f663dfdb64cb677bdadcf0f80913c8f1ece2",
+        "detail": "50 XLM"
+      },
+      {
+        "step": "treasury_accrue_simulated_yield",
+        "status": "success",
+        "txHash": "a78fed9160891071a20b747bd77fc28809b772fc0d98ebaa9cbc53ab712b1493",
+        "detail": "5 XLM treasury-funded SIMULATED yield (not market yield)"
+      },
+      {
+        "step": "operator_recall_from_yield",
+        "status": "success",
+        "txHash": "443e5502c013452fcfac4c80485c0753fe2db65030bf50ad30b83ba12a6b46fc",
+        "detail": "20 XLM"
+      },
+      {
+        "step": "guardian_mldsa_set_frozen_true",
+        "status": "success",
+        "txHash": "c4f36392b8ea3c3a45668316b3f4786f8aa5a0d0c2cbc821cddc21c1b8324381",
+        "detail": "ML-DSA-65 guardian, context muxvault-guardian-v1"
+      },
+      {
+        "step": "operator_payout_while_frozen_must_fail",
+        "status": "failed-as-expected",
+        "error": "HostError: Error(Contract, #7) VaultFrozen",
+        "detail": "host simulation rejected payout while frozen; not submitted"
+      },
+      {
+        "step": "admin_set_frozen_false",
+        "status": "success",
+        "txHash": "95792a2a6de9b5b45f32fa106dd391cee4c5266ef9d9f8f40dc88296808ed174"
+      }
+    ],
+    "snapshot": {
+      "daily_spent": "100000000",
+      "day": "20803",
+      "frozen": false,
+      "liquid": "1600000000",
+      "policy": {
+        "daily_limit": "1000000000",
+        "max_tx_amount": "500000000",
+        "reserve_floor_bps": 2000
+      },
+      "total": "1950000000",
+      "yield_balance": "350000000"
+    },
+    "reconcile": {
+      "indexerInserted": 6,
+      "indexerDuplicates": 0,
+      "indexerSkipped": 3223,
+      "entries": [
+        {
+          "kind": "deposit",
+          "customerId": "1",
+          "amountStroops": "1200000000",
+          "txHash": "092ddd1577c3110a92e0b02334ec9dc6fcd148d9573e9ef9ed4b91527a9b3a2f"
+        },
+        {
+          "kind": "deposit",
+          "customerId": "2",
+          "amountStroops": "800000000",
+          "txHash": "7765fa32f21cd92cc1ea390e0f02506ea1972939e61cfdc00a75b3c17ab67088"
+        },
+        {
+          "kind": "payout",
+          "customerId": "1",
+          "amountStroops": "100000000",
+          "txHash": "d298756839f6c61184a1c58f79e88c2f625c7525d205be03e3eb69cbe2ce04e2"
+        },
+        {
+          "kind": "sweep",
+          "customerId": null,
+          "amountStroops": "500000000",
+          "txHash": "c98504b9fa441c090e00b249acc3f663dfdb64cb677bdadcf0f80913c8f1ece2"
+        },
+        {
+          "kind": "yield",
+          "customerId": null,
+          "amountStroops": "50000000",
+          "txHash": "a78fed9160891071a20b747bd77fc28809b772fc0d98ebaa9cbc53ab712b1493"
+        },
+        {
+          "kind": "recall",
+          "customerId": null,
+          "amountStroops": "200000000",
+          "txHash": "443e5502c013452fcfac4c80485c0753fe2db65030bf50ad30b83ba12a6b46fc"
+        }
+      ],
+      "customerBalances": [
+        {
+          "id": 1,
+          "balanceStroops": "1100000000"
+        },
+        {
+          "id": 2,
+          "balanceStroops": "800000000"
+        }
+      ],
+      "undistributedStroops": "50000000",
+      "onChainTotalStroops": "1950000000",
+      "deltaStroops": "0"
+    },
+    "seededAt": "2026-12-16T05:02:55.163Z",
+    "note": "Record restored after an accidental empty redeploy overwrote testnet.json during idempotency verification (RPC read flake); seeded contracts above are canonical and live. Accidental empty vault CAWYUKZ3DAD645GN2FWHTQSIMHJLA3JARAEHJWXAQTEN75CFOCVWSSDP deploy tx e33f3a0bc1903504528a9534e134da7b691bd3ecdd1084fbb80ef728fa5c1964 is orphaned/unused. Deploy guard hardened to never redeploy over recorded state."
+  }
+}

@@ -1,0 +1,9 @@
+/target
+**/target
+*.wasm
+.DS_Store
+node_modules/
+dist/
+
+deployments/testnet-keys.json
+deployments/*.db
