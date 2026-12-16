@@ -1,5 +1,9 @@
 # AGENTS.md — MuxVault
 
+Judge verification: `./scripts/verify-all.sh` (164 tests + web build +
+read-only E2E 30/30 live, 35/35 forced-expired; `--quick` skips cargo/E2E).
+All contract IDs and tx hashes: [PROOF.md](PROOF.md).
+
 ## Stack (pinned)
 - soroban-sdk `=30.0.0`, stellar-cli 30.0.1+, Rust stable >= 1.91, target `wasm32v1-none`.
 - No OpenZeppelin crates: stellar-accounts 0.8.0 pins soroban-sdk ^28.

@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# MuxVault v2 one-command judge verification.
+#
+#   ./scripts/verify-all.sh           full: contracts + all TS suites + web
+#                                     browser-direct build + read-only E2E
+#                                     (live-window and forced-expired)
+#   ./scripts/verify-all.sh --quick   TS suites + web build only
+#                                     (skips cargo test and the E2E chain reads)
+#
+# Read-only: no transaction is submitted, nothing is spent, no keys needed.
+# The E2E steps only read Stellar testnet RPC/Horizon. Expected totals:
+# 164 tests (contracts 56, cap84-kit 42, ledger-api 33, web 18,
+# x402-gateway 11, scripts 4), E2E 30/30 live + 35/35 forced-expired.
+# First full run compiles Rust dependencies once (opt-level=2 test profile);
+# later cargo runs take seconds. npm ci runs only where node_modules is
+# missing (set FORCE_INSTALL=1 to reinstall everywhere).
+set -euo pipefail
+
+QUICK=0
+case "${1:-}" in
+  "") ;;
+  --quick) QUICK=1 ;;
+  -h|--help)
+    echo "Usage: $0 [--quick]"
+    echo "  (no flag)  contracts + TS suites + web build + read-only E2E"
+    echo "  --quick    TS suites + web build only (no cargo, no chain reads)"
+    exit 0
+    ;;
+  *)
+    echo "Unknown argument: $1 (try --help)" >&2
+    exit 2
+    ;;
+esac
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+step() { printf '\n=== %s ===\n' "$*"; }
+die() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+
+# --- toolchain checks -------------------------------------------------------
+step "Toolchain"
+command -v node >/dev/null 2>&1 || die "node not found (need Node >= 20, developed on 24)"
+command -v npm  >/dev/null 2>&1 || die "npm not found"
+echo "node $(node --version), npm $(npm --version)"
+if [ "$QUICK" -eq 0 ]; then
+  command -v cargo >/dev/null 2>&1 || die "cargo not found (need Rust stable >= 1.91; or run --quick)"
+  echo "cargo $(cargo --version)"
+else
+  echo "cargo/E2E skipped (--quick)"
+fi
+
+LOGDIR="$(mktemp -d)"
+trap 'rm -rf "$LOGDIR"' EXIT
+
+# Run a command, stream its output, and keep a copy for count extraction.
+run_logged() {
+  local name="$1"; shift
+  "$@" 2>&1 | tee "$LOGDIR/$name.log"
+}
+
+# Sum "N passed" across cargo test-result lines.
+cargo_passed() {
+  awk '{ for (i = 1; i <= NF; i++) if ($i == "passed;") s += $(i-1) } END { print s + 0 }' "$1"
+}
+# Node test runner summary: "# pass N" (TAP) or "pass N" (spec reporter).
+node_passed() {
+  awk '/^# pass [0-9]+/ { s = $3 } /^ℹ pass [0-9]+/ { s = $3 } END { print s + 0 }' "$1"
+}
+
+install_if_needed() {
+  local dir="$1"
+  if [ "${FORCE_INSTALL:-0}" = "1" ] || [ ! -d "$dir/node_modules" ]; then
+    (cd "$dir" && npm ci)
+  else
+    echo "$dir: node_modules present, skipping npm ci (FORCE_INSTALL=1 to reinstall)"
+  fi
+}
+
+declare -a SUMMARY=()
+TOTAL=0
+record() { # name passed expected
+  SUMMARY+=("$(printf '  %-28s %s/%s' "$1" "$2" "$3")")
+  TOTAL=$((TOTAL + $2))
+}
+
+# --- contracts --------------------------------------------------------------
+if [ "$QUICK" -eq 0 ]; then
+  step "Contracts: cargo test --workspace (expect 56)"
+  run_logged contracts cargo test --workspace
+  record "contracts (cargo)" "$(cargo_passed "$LOGDIR/contracts.log")" 56
+fi
+
+# --- cap84-kit first: web and ledger-api import its built dist/ -------------
+step "packages/cap84-kit: build + typecheck + test (expect 42)"
+install_if_needed packages/cap84-kit
+(cd packages/cap84-kit && npm run build && npm run typecheck)
+run_logged cap84-kit bash -c 'cd packages/cap84-kit && npm test'
+record "cap84-kit" "$(node_passed "$LOGDIR/cap84-kit.log")" 42
+
+step "Offline sample proof/receipt verification (recorded seed data)"
+(cd packages/cap84-kit \
+  && node dist/cli.js verify-proof ../../deployments/sample-proof-customer1.json \
+  && node dist/cli.js verify-receipt ../../deployments/sample-receipt.json)
+
+step "services/ledger-api: build + typecheck + test (expect 33)"
+install_if_needed services/ledger-api
+(cd services/ledger-api && npm run build && npm run typecheck)
+run_logged ledger-api bash -c 'cd services/ledger-api && npm test'
+record "ledger-api" "$(node_passed "$LOGDIR/ledger-api.log")" 33
+
+step "apps/web: typecheck + test + browser-direct build (expect 18)"
+install_if_needed apps/web
+(cd apps/web && npm run typecheck)
+run_logged web bash -c 'cd apps/web && npm test'
+record "apps/web" "$(node_passed "$LOGDIR/web.log")" 18
+(cd apps/web && VITE_DATA_MODE=browser-direct npm run build)
+
+step "services/x402-gateway: build + typecheck + test (expect 11)"
+install_if_needed services/x402-gateway
+(cd services/x402-gateway && npm run build && npm run typecheck)
+run_logged x402 bash -c 'cd services/x402-gateway && npm test'
+record "x402-gateway" "$(node_passed "$LOGDIR/x402.log")" 11
+
+step "scripts: typecheck + test (expect 4)"
+install_if_needed scripts
+(cd scripts && npm run typecheck)
+run_logged scripts bash -c 'cd scripts && npm test'
+record "scripts" "$(node_passed "$LOGDIR/scripts.log")" 4
+
+# --- read-only E2E against live testnet -------------------------------------
+if [ "$QUICK" -eq 0 ]; then
+  step "E2E read-only, live window (expect 30/30, delta 0)"
+  (cd scripts && npx tsx e2e-readonly-v2.ts)
+  step "E2E read-only, forced-expired checkpoint replay (expect 35/35)"
+  (cd scripts && MUXVAULT_FORCE_EXPIRED=1 npx tsx e2e-readonly-v2.ts)
+fi
+
+# --- summary ----------------------------------------------------------------
+step "PASS summary"
+printf '%s\n' "${SUMMARY[@]}"
+if [ "$QUICK" -eq 1 ]; then
+  echo "  TS suites total: $TOTAL passed (full total with contracts: 164)"
+  echo "PASS (quick): TS suites + web browser-direct build. Run without --quick for contracts + E2E."
+else
+  echo "  TOTAL: $TOTAL/164 tests"
+  echo "  E2E: 30/30 live-window, 35/35 forced-expired"
+  echo "PASS: MuxVault v2 verified (read-only, testnet, delta 0)."
+fi

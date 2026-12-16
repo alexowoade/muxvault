@@ -30,6 +30,11 @@ is prepared for Cloudflare Pages in `docs/CLOUDFLARE-PAGES.md`; no hosting
 signup or deploy has been performed. Submit target: Dec 28, 2026
 (deadline Dec 29, 21:00 WAT).
 
+**Judges, one command:** `./scripts/verify-all.sh` runs all 164 tests,
+the web browser-direct build, and read-only E2E (30/30 live, 35/35
+forced-expired, delta 0); `./scripts/verify-all.sh --quick` skips cargo
+and chain reads. Every contract ID and tx hash on one page: [PROOF.md](PROOF.md).
+
 ## V2 Blend deployment (verified live, 2026-12-16)
 
 Real Blend TestnetV2 supply, XLM reserve, Supply(0)/Withdraw(1) only.
