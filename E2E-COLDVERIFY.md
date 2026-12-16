@@ -99,13 +99,16 @@ services/ledger-api/test/ledger.test.ts.
 
 ## Limits
 
-- RPC getEvents retention (~7 days): indexer catch-up from deploy
-  ledger will eventually age out; then use a later start ledger or
-  the Horizon rail. Skipped foreign SAC count grows with traffic.
-- Cross-rail dedup key collides for two distinct same-amount deposits
-  to the same customer in one tx (documented earlier).
-- ledger-api has no API auth (local demo only) and no live snapshot
-  read; snapshot source is labelled fixture/not_configured honestly.
+- RPC getEvents retention (120,960 ledgers): seed ages out ~Dec 23.
+  SUPERSEDED 2026-12-16: recorded checkpoint + Horizon
+  cross-verification + strict RPC tail; see pre-freeze section below.
+  Skipped foreign SAC count grows with traffic.
+- Cross-rail dedup collision: SUPERSEDED 2026-12-16 by
+  sac-credit:{op_toid}:{ordinal} keys (Horizon prefix = TOID+1).
+- ledger-api has no API auth (local demo only; binds 127.0.0.1 by
+  default, READ_ONLY=true disables POST /customers) and no live
+  snapshot read; snapshot source is labelled fixture/not_configured
+  honestly.
 - Simulated yield is treasury-funded and labelled simulated
   everywhere; it is not market yield.
 
@@ -121,3 +124,23 @@ total fee charged 186.79 testnet XLM. Snapshot unchanged
 160/35/195 XLM, frozen false. Details in BUILD-REPORT.md and
 `deployments/testnet.json` (`ttlExtension`); repeatable via
 `scripts/extend-ttl.ts`.
+
+## Pre-freeze patch verification (2026-12-16)
+
+- Checkpoint captured live from RPC inside the retention window:
+  `deployments/checkpoint.json`, 6 entries, captureLedger 6275233,
+  oldest 6154274, retention 120960, checkpointLedger 6274689.
+- Live-window E2E: 26 checks, exit 0, mode=live-rpc, delta 0,
+  snapshot 160/35/195.
+- Forced-expired E2E (`MUXVAULT_FORCE_EXPIRED=1`): 32 checks, exit 0.
+  All 6 checkpoint entries Horizon-verified (2 deposits via
+  contract_credited muxed id + amount; payout/sweep/simulated-yield/
+  recall via invoke_host_function parameters), checkpoint replay
+  inserted 6, RPC tail from 6274690 inserted 0, delta 0 vs live total.
+- Suites: contracts 30/30, cap84-kit 18/18, ledger-api 21/21
+  (incl. mocked-floor expired-path, identical-deposit dedup,
+  cross-rail TOID+1, READ_ONLY tests), web 7/7 + build, scripts 4/4.
+  Total 80.
+- No contract redeploy, no submitted transaction, no keys touched.
+  Simulated yield remains labelled simulated; Blend and
+  authorize_as_current_contract are documented v2 paths only.

@@ -8,16 +8,25 @@
  * - No keys are read, created, or needed (deployments/testnet-keys.json
  *   is never touched); the simulation source is the recorded public
  *   deployer account.
- * - Horizon access is GET /transactions/<hash> only.
+ * - Horizon access is GET only (transactions, effects, operations).
+ * - Retention: stock RPC getEvents retains 120,960 ledgers (~7 days).
+ *   Inside the window this replays live RPC events. Once the seed
+ *   ledgers age out (~2026-12-23), it replays the recorded checkpoint
+ *   (deployments/checkpoint.json, captured inside the window),
+ *   cross-verifies every entry against Horizon effects/operations,
+ *   tails RPC strictly after the checkpoint ledger, and reconciles
+ *   against the live snapshot. Set MUXVAULT_FORCE_EXPIRED=1 to prove
+ *   the expired path while still inside the window.
  * - The ledger-api indexer writes only to a fresh temp SQLite file
  *   (deleted on exit); RPC getEvents is a read.
  * - Yield is treasury-funded SIMULATED yield, labelled as such.
  *
  * Checks: (a) CAP-84 W addresses re-derived with cap84-kit match the
  * recorded values; (b) live snapshot() liquid/yield_balance/total/frozen
- * match the recorded snapshot; (c) ledger-api RPC-rail indexer into a
- * fresh DB reconciles (customer balances + undistributed simulated
- * yield - live on-chain total = recorded delta, expected 0 stroops);
+ * match the recorded snapshot; (c) retention-aware replay into a fresh
+ * DB reconciles (customer balances + undistributed simulated yield -
+ * live on-chain total = recorded delta, expected 0 stroops), with
+ * per-entry Horizon cross-verification on the expired path;
  * (d) every recorded tx hash exists on Horizon with successful=true.
  * Exits non-zero if any check fails.
  *
@@ -38,6 +47,12 @@ import {
 import { deriveCustomerAddress, parseCustomerAddress } from "@muxvault/cap84-kit";
 import { LedgerDb } from "../services/ledger-api/src/db.js";
 import { Indexer } from "../services/ledger-api/src/indexer.js";
+import {
+  planReplay,
+  replayCheckpoint,
+  verifyCheckpointAgainstHorizon,
+  type Checkpoint,
+} from "../services/ledger-api/src/checkpoint.js";
 
 interface DeploymentState {
   rpcUrl: string;
@@ -135,42 +150,94 @@ async function main(): Promise<void> {
     );
   }
 
-  // (c) ledger-api indexer (RPC rail) into a fresh temp SQLite + reconcile.
+  // (c) Retention-aware replay into a fresh temp SQLite + reconcile.
   const dir = mkdtempSync(join(tmpdir(), "muxvault-e2e-"));
   const db = new LedgerDb(join(dir, "ledger.db"));
   try {
     for (const customer of state.customers) {
       db.provisionCustomer(vaultId, customer.label, BigInt(customer.id));
     }
-    const indexer = new Indexer(db, {
+    const checkpoint = JSON.parse(
+      readFileSync(join(ROOT, "deployments", "checkpoint.json"), "utf8"),
+    ) as Checkpoint;
+    const healthIndexer = new Indexer(db, {
       vaultContractId: vaultId,
       tokenContractId: state.tokenContractId,
       adapterContractId: adapterId,
       rpcUrl: state.rpcUrl,
       horizonUrl: null,
-      startLedger: Math.max(1, state.deployLedger - 10),
-      pollIntervalMs: 5000,
     });
-    let inserted = 0;
-    let duplicates = 0;
-    let skipped = 0;
-    for (let page = 0; page < 200; page++) {
-      const summary = await indexer.pollRpcOnce();
-      inserted += summary.inserted.length;
-      duplicates += summary.duplicates;
-      skipped += summary.skipped;
-      if (
-        summary.inserted.length === 0 &&
-        summary.duplicates === 0 &&
-        summary.skipped === 0
-      ) {
-        break;
-      }
-      await sleep(300);
-    }
-    console.log(
-      `indexer (RPC rail): inserted=${inserted} duplicates=${duplicates} skipped=${skipped}`,
+    const health = await healthIndexer.rpcHealth();
+    const forceExpired = process.env.MUXVAULT_FORCE_EXPIRED === "1";
+    const plan = planReplay({
+      deployLedger: state.deployLedger,
+      checkpointLedger: checkpoint.checkpointLedger,
+      oldestLedger: health.oldestLedger,
+      latestLedger: health.latestLedger,
+      forceExpired,
+    });
+    check(
+      "retention plan",
+      checkpoint.vaultContractId === vaultId && checkpoint.entries.length === 6,
+      `mode=${plan.mode} rpcStart=${plan.rpcStartLedger ?? "skip"} ` +
+        `oldest=${health.oldestLedger} latest=${health.latestLedger} ` +
+        `retention=${health.ledgerRetentionWindow ?? "?"} checkpointLedger=${checkpoint.checkpointLedger} (${plan.reason})`,
     );
+
+    if (plan.mode === "checkpoint-horizon") {
+      // Expired path: Horizon cross-verify recorded checkpoint, replay
+      // it, then tail RPC strictly after the checkpoint ledger.
+      const results = await verifyCheckpointAgainstHorizon(checkpoint, {
+        horizonUrl: state.horizonUrl,
+      });
+      for (const result of results) {
+        check(
+          `checkpoint horizon verify ${result.entry.kind}`,
+          result.ok,
+          `${result.entry.txHash.slice(0, 12)}… ${result.detail}`,
+        );
+      }
+      const replay = replayCheckpoint(db, checkpoint);
+      console.log(
+        `checkpoint replay (recorded data, Horizon-verified): inserted=${replay.inserted} duplicates=${replay.duplicates}`,
+      );
+    }
+
+    if (plan.rpcStartLedger !== null) {
+      const indexer = new Indexer(db, {
+        vaultContractId: vaultId,
+        tokenContractId: state.tokenContractId,
+        adapterContractId: adapterId,
+        rpcUrl: state.rpcUrl,
+        horizonUrl: null,
+        startLedger: plan.rpcStartLedger,
+        pollIntervalMs: 5000,
+      });
+      let inserted = 0;
+      let duplicates = 0;
+      let skipped = 0;
+      for (let page = 0; page < 200; page++) {
+        const summary = await indexer.pollRpcOnce();
+        inserted += summary.inserted.length;
+        duplicates += summary.duplicates;
+        skipped += summary.skipped;
+        if (
+          summary.inserted.length === 0 &&
+          summary.duplicates === 0 &&
+          summary.skipped === 0
+        ) {
+          break;
+        }
+        await sleep(300);
+      }
+      console.log(
+        `indexer (RPC ${plan.mode === "live-rpc" ? "replay" : "tail"} from ${plan.rpcStartLedger}): ` +
+          `inserted=${inserted} duplicates=${duplicates} skipped=${skipped}`,
+      );
+    } else {
+      console.log("indexer RPC tail skipped: tail start past latest ledger");
+    }
+
     let customerSum = 0n;
     for (const expected of state.seed.reconcile.customerBalances) {
       const balance = db.customerBalance(String(expected.id));

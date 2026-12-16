@@ -54,11 +54,11 @@
 |---|---|
 | Contracts (`cargo test --workspace`) | 30/30 |
 | cap84-kit | 18/18 |
-| ledger-api | 14/14 |
+| ledger-api | 21/21 |
 | apps/web (tests + typecheck + production build) | 7/7, build clean |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **73** |
-| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 25 checks, exit 0 |
+| **Total unit/integration tests** | **80** |
+| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 26 checks live-window, 32 forced-expired (`MUXVAULT_FORCE_EXPIRED=1`), exit 0 |
 | Recorded tx hashes verified on Horizon | 15/15 successful |
 | Reconciliation delta | 0 stroops |
 
@@ -100,3 +100,14 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
   (counterparty pair only: from adapter AND to vault).
 - cap84-kit is a symlinked file: dependency with its own SDK copy;
   scripts round-trip auth entries/deposit txs through XDR before use.
+
+- Retention: RPC getEvents retains 120,960 ledgers. Never start replay
+  below getHealth().oldestLedger. Expired path = recorded checkpoint
+  (deployments/checkpoint.json) + Horizon cross-verification + RPC tail
+  strictly after checkpointLedger. Horizon has no result_meta_xdr;
+  Horizon effect paging prefix = operation TOID + 1 (subtract 1 for
+  sac-credit dedup keys). ledger-api binds 127.0.0.1 by default;
+  READ_ONLY=true disables POST /customers.
+- Surplus-credit v2 path (documented, not deployed):
+  authorize_as_current_contract exact-argument auth for adapter SAC
+  pull; do not redeploy contracts for it before freeze.

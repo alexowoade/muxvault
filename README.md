@@ -59,11 +59,11 @@ yield: 5 XLM). Full record: `deployments/testnet.json`. Reproduce with
 |---|---|
 | Contracts (`cargo test --workspace`) | 30/30 |
 | cap84-kit | 18/18 |
-| ledger-api | 14/14 |
+| ledger-api | 21/21 |
 | apps/web (tests + typecheck + production build) | 7/7, build clean |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **73** |
-| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 25 checks, exit 0 |
+| **Total unit/integration tests** | **80** |
+| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 26 checks live-window, 32 forced-expired (`MUXVAULT_FORCE_EXPIRED=1`), exit 0 |
 | Recorded tx hashes verified on Horizon | 15/15 successful |
 | Reconciliation delta | 0 stroops |
 
@@ -102,7 +102,17 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
   (`balance - total_liabilities`), because the vault's `__check_auth`
   rejects non-self auth contexts and therefore cannot sign a SAC
   `transfer_from`. An uncredited surplus could in principle be claimed by a
-  racing account; acceptable for testnet, not a mainnet design.
+  racing account; acceptable for testnet, not a mainnet design. Contract
+  v2 upgrade path (documented, not deployed): `sweep_to_yield` calls
+  `env.authorize_as_current_contract` with an exact-argument
+  `InvokerContractAuthEntry` for the adapter's nested SAC
+  `transfer(vault, adapter, amount)` pull, keeping `__check_auth` 100%
+  self-only while the adapter becomes standard pull-based
+  (`depositor.require_auth()` + transfer + exact credit). No surplus
+  bucket, loose tokens stay unclaimable dust, authorization binds to the
+  exact (vault, adapter, amount) tuple. The same pattern would unlock a
+  real Blend v2 adapter later; simulated yield stays labelled simulated
+  and no Blend integration is claimed for this deployment.
 - Guardian can only freeze (`set_frozen(true)`). It cannot unfreeze, move
   funds, or rotate keys. Admin unfreezes.
 - Recall from yield stays available while frozen (de-risking; funds remain
@@ -114,6 +124,33 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
 - Single operator key with an expiry ledger; no multi-operator map in
   Stage 1. Signature variants carry no caller-supplied public key;
   verification always uses stored role keys.
+- **RPC event retention:** stock Stellar RPC `getEvents` retains 120,960
+  ledgers (~7 days), so the Dec 16 seed events age out around Dec 23,
+  before the Dec 29 deadline and January judging. `e2e-readonly.ts`
+  checks `getHealth().oldestLedger` first: inside the window it replays
+  live RPC events; after expiry it replays the recorded checkpoint in
+  `deployments/checkpoint.json` (6 seed entries captured from RPC inside
+  the window at ledger 6275233, labelled recorded data), cross-verifies
+  every entry against Horizon (deposits via `contract_credited` effects
+  with `contract_muxed_id` + amount; payout/sweep/recall/simulated-yield
+  via successful `invoke_host_function` operations and decoded
+  parameters; Horizon has no `result_meta_xdr`), tails RPC strictly
+  after checkpoint ledger 6274689 (non-overlapping cutover), and
+  reconciles against live `snapshot()` at delta 0. Prove the expired
+  path now with `MUXVAULT_FORCE_EXPIRED=1 npx tsx e2e-readonly.ts`
+  (32 checks). The indexer itself refuses a start ledger below the
+  retention floor (`RetentionWindowError`) instead of silently ingesting
+  partial history.
+- **Dedup:** SAC credits key as `sac-credit:{op_toid}:{ordinal}` (RPC
+  event.id TOID prefix; Horizon paging prefix is TOID+1, verified live,
+  so the Horizon rail subtracts 1; ordinal counts vault credits within
+  the operation). Two identical deposits to the same customer in one
+  operation both count, and cross-rail duplicates still count once
+  (regression-tested).
+- **ledger-api:** no authentication, no signing keys, no
+  payout/sweep/freeze endpoints; the only mutating route is
+  `POST /customers`. It binds `127.0.0.1` by default (`HOST` overrides)
+  and `READ_ONLY=true` disables `POST /customers` with 403.
 
 ## Deployment order
 

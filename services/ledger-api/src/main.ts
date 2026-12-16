@@ -9,6 +9,7 @@ const { server, emitEntry } = createLedgerServer({
   db,
   vaultContractId: config.vaultContractId,
   snapshotFixture: config.snapshotFixture,
+  readOnly: config.readOnly,
 });
 
 if (config.vaultContractId && config.tokenContractId && (config.rpcUrl || config.horizonUrl)) {
@@ -28,6 +29,9 @@ if (config.vaultContractId && config.tokenContractId && (config.rpcUrl || config
   console.log("indexer not started: set VAULT_CONTRACT_ID, TOKEN_CONTRACT_ID and RPC_URL and/or HORIZON_URL");
 }
 
-server.listen(config.port, () => {
-  console.log(`ledger-api listening on :${config.port} (no auth, local demo only)`);
+server.listen(config.port, config.host, () => {
+  console.log(
+    `ledger-api listening on ${config.host}:${config.port} ` +
+      `(no auth, local demo only${config.readOnly ? ", READ_ONLY" : ""})`,
+  );
 });

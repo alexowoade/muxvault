@@ -150,11 +150,13 @@ Design points:
 
 ### Honest limits / deviations
 - Cross-rail dedup key collides for two distinct same-amount deposits
-  to the same customer in one transaction (counts once). Documented in
-  README; production needs per-operation indexing.
+  to the same customer in one transaction (counts once). SUPERSEDED
+  2026-12-16 by sac-credit TOID keys; see pre-freeze patch section.
 - RPC getEvents retention (~7 days public) means a long-stopped indexer
-  can miss events; resync path not built. Horizon rail filters the
-  global effects stream client-side (testnet demo volume only).
+  can miss events; resync path not built. SUPERSEDED 2026-12-16 by the
+  recorded checkpoint + Horizon cross-verification; see below. Horizon
+  rail still filters the global effects stream client-side (testnet
+  demo volume only).
 - Snapshot/reconcile on-chain total comes from query param or fixture
   until deploy/seed reads snapshot() live. Live indexing proof belongs
   to that stage.
@@ -263,11 +265,11 @@ XDR class identity differs.
 |---|---|
 | Contracts (`cargo test --workspace`) | 30/30 |
 | cap84-kit | 18/18 |
-| ledger-api | 14/14 |
+| ledger-api | 21/21 |
 | apps/web (tests + typecheck + production build) | 7/7, build clean |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **73** |
-| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 25 checks, exit 0 |
+| **Total unit/integration tests** | **80** |
+| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 26 checks live-window, 32 forced-expired (`MUXVAULT_FORCE_EXPIRED=1`), exit 0 |
 | Recorded tx hashes verified on Horizon | 15/15 successful |
 | Reconciliation delta | 0 stroops |
 
@@ -323,3 +325,50 @@ before/after entry record in `deployments/testnet.json`
 (`ttlExtension`). Note: simulation leaves `diskReadBytes=0` for
 extend-footprint ops, which the network rejects malformed; the
 script sets it to cover serialized entry sizes.
+
+## Pre-freeze patch: retention, dedup, API hardening (2026-12-16)
+
+Zero contract redeploy, no submitted transaction, live deployment
+untouched (snapshot 160/35/195, delta 0).
+
+1. **Retention trap fixed.** Stock RPC `getEvents` retains 120,960
+   ledgers; deploy ledger 6274669 ages out around Dec 23, before the
+   Dec 29 deadline. `scripts/capture-checkpoint.ts` captured the 6 seed
+   entries from RPC inside the window into
+   `deployments/checkpoint.json` (captured at ledger 6275233, oldest
+   6154274, checkpointLedger 6274689, labelled recorded data).
+   `e2e-readonly.ts` now reads `getHealth().oldestLedger`: inside the
+   window, full live RPC replay (26 checks); expired or
+   `MUXVAULT_FORCE_EXPIRED=1`, Horizon cross-verification of every
+   checkpoint entry (deposits via `contract_credited` muxed id +
+   amount; payout/sweep/recall/simulated-yield via successful
+   `invoke_host_function` parameters contract/function/customer/amount;
+   Horizon has no `result_meta_xdr`), checkpoint replay, RPC tail from
+   max(checkpointLedger+1, oldest+10) skipping if past latest, strict
+   non-overlapping cutover, reconcile delta 0 vs live snapshot
+   (32 checks, proven live forced-expired 2026-12-16). Indexer
+   `pollRpcOnce` throws `RetentionWindowError` below the floor instead
+   of silently clamping. Mocked-floor unit tests prove the expired path
+   offline.
+2. **Dedup fixed.** `sac-credit:{op_toid}:{ordinal}` replaces
+   `xrail:txHash:amount:customerId`. Live-verified subtlety: Horizon
+   effect paging prefix is operation TOID + 1 (deposit RPC event
+   0026949562572816384-0000000000 vs Horizon effect
+   0026949562572816385-0000000002), so the Horizon rail subtracts 1;
+   suffixes never used. Regression tests: two identical W deposits,
+   same customer, same operation both count; Horizon duplicates of both
+   count once. Legacy xrail fallback remains only for non-TOID fixture
+   ids in unit tests.
+3. **API hardening.** ledger-api binds 127.0.0.1 by default (`HOST`
+   overrides); `READ_ONLY=true` disables `POST /customers` (403). No
+   signing keys or payout endpoints exist in the server. Tested.
+4. **Documented, not deployed:** `authorize_as_current_contract` v2
+   path eliminating surplus-credit (exact-argument one-shot auth for
+   the adapter SAC pull, `__check_auth` stays self-only), and Blend v2
+   as a future adapter behind the same interface with mark-to-market
+   reconciliation. Yield in this deployment remains treasury-funded
+   SIMULATED yield, labelled everywhere.
+
+Suites after patch: contracts 30/30, cap84-kit 18/18, ledger-api
+21/21, web 7/7 + build, scripts 4/4, total 80. E2E 26 checks
+live-window and 32 forced-expired, both exit 0, delta 0.

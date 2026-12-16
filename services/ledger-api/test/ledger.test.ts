@@ -234,3 +234,44 @@ test("split reconciliation: stray unattributed + simulated yield, delta 0", () =
   assert.equal(receipt.undistributedYield, "500");
   db.close();
 });
+
+test("dedup: two identical W deposits same customer same operation both counted", () => {
+  const { db, indexer } = setup();
+  db.provisionCustomer(VAULT, "Ada", 42n);
+  // Same operation TOID prefix, distinct RPC event indexes, identical
+  // amount and customer: the old xrail key counted these once.
+  const toid = "0026949562572816384";
+  const s = indexer.ingestRpcEvents([
+    sacDepositEvent({ txHash: "txbatch", customerId: 42n, amount: 5_000n, id: `${toid}-0000000000` }),
+    sacDepositEvent({ txHash: "txbatch", customerId: 42n, amount: 5_000n, id: `${toid}-0000000001` }),
+  ]);
+  assert.equal(s.inserted.length, 2);
+  assert.equal(db.customerBalance("42"), 10_000n);
+  assert.deepEqual(
+    db.listEntries().map((e) => e.dedupKey),
+    ["sac-credit:26949562572816384:0", "sac-credit:26949562572816384:1"],
+  );
+  db.close();
+});
+
+test("dedup cross-rail: Horizon effects (TOID+1 prefix) match RPC sac-credit keys", () => {
+  const { db, indexer } = setup();
+  db.provisionCustomer(VAULT, "Ada", 42n);
+  const toid = "0026949562572816384";
+  indexer.ingestRpcEvents([
+    sacDepositEvent({ txHash: "txbatch", customerId: 42n, amount: 5_000_000n, id: `${toid}-0000000000` }),
+    sacDepositEvent({ txHash: "txbatch", customerId: 42n, amount: 5_000_000n, id: `${toid}-0000000001` }),
+  ]);
+  // Horizon expands each transfer to account_debited + contract_credited;
+  // paging prefix is op TOID + 1, suffix is effect order (2, then 4).
+  const horizonToid = "26949562572816385";
+  const s = indexer.ingestHorizonEffects([
+    horizonCreditedEffect({ txHash: "txbatch", customerId: 42n, amountDecimal: "0.5000000", pagingToken: `${horizonToid}-2` }),
+    horizonCreditedEffect({ txHash: "txbatch", customerId: 42n, amountDecimal: "0.5000000", pagingToken: `${horizonToid}-4` }),
+  ]);
+  assert.equal(s.inserted.length, 0);
+  assert.equal(s.duplicates, 2);
+  assert.equal(db.customerBalance("42"), 10_000_000n);
+  assert.equal(db.entryCount(), 2);
+  db.close();
+});

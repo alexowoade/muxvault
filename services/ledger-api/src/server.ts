@@ -7,6 +7,8 @@ export interface ServerDeps {
   db: LedgerDb;
   vaultContractId: string | null;
   snapshotFixture: SnapshotView | null;
+  /** When true, POST /customers is refused with 403. */
+  readOnly?: boolean;
 }
 
 const ENTRY_KINDS: EntryKind[] = ["deposit", "payout", "sweep", "recall", "yield", "unattributed"];
@@ -35,8 +37,10 @@ function entryJson(e: LedgerEntry): Record<string, unknown> {
 
 /**
  * HTTP API on node:http (no framework: the surface is small and local-demo
- * only). NO AUTHENTICATION — do not expose beyond localhost. All bigint
- * amounts are decimal strings in JSON.
+ * only). NO AUTHENTICATION and no signing keys or payout/sweep/freeze
+ * endpoints exist here; the only mutating route is POST /customers.
+ * main.ts binds 127.0.0.1 by default (HOST overrides) and READ_ONLY=true
+ * disables POST /customers. All bigint amounts are decimal strings.
  */
 export function createLedgerServer(deps: ServerDeps): { server: Server; emitEntry: (e: LedgerEntry) => void } {
   const sseClients = new Set<ServerResponse>();
@@ -72,6 +76,9 @@ export function createLedgerServer(deps: ServerDeps): { server: Server; emitEntr
       }
 
       if (method === "POST" && path === "/customers") {
+        if (deps.readOnly) {
+          return sendJson(res, 403, { error: "read-only mode: POST /customers disabled" });
+        }
         if (!deps.vaultContractId) {
           return sendJson(res, 503, { error: "VAULT_CONTRACT_ID not configured" });
         }

@@ -2,6 +2,10 @@ import type { SnapshotView } from "./types.js";
 
 export interface LedgerConfig {
   port: number;
+  /** Bind host; default loopback only. Override with HOST. */
+  host: string;
+  /** READ_ONLY=true disables the only mutating route (POST /customers). */
+  readOnly: boolean;
   dbPath: string;
   rpcUrl: string | null;
   horizonUrl: string | null;
@@ -29,6 +33,8 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): LedgerConfi
   }
   return {
     port: intOrNull(env.PORT) ?? 8787,
+    host: env.HOST || "127.0.0.1",
+    readOnly: env.READ_ONLY === "true" || env.READ_ONLY === "1",
     dbPath: env.DB_PATH ?? "ledger.db",
     rpcUrl: env.RPC_URL || null,
     horizonUrl: env.HORIZON_URL || null,

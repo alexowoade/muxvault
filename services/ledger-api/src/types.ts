@@ -6,7 +6,7 @@ export type EntryKind =
   | "yield"
   | "unattributed";
 
-export type Rail = "rpc" | "horizon" | "fixture";
+export type Rail = "rpc" | "horizon" | "fixture" | "checkpoint";
 
 export interface Customer {
   /** CAP-84 u64 customer id, decimal string in JSON. */

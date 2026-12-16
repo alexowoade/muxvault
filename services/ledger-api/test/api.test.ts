@@ -125,3 +125,32 @@ test("integration: provision, ingest fixtures, balances, reconcile, snapshot, SS
   const missing = await fetch(`${base}/customers/999`);
   assert.equal(missing.status, 404);
 });
+
+test("read-only mode disables POST /customers; config defaults loopback", async () => {
+  const { configFromEnv } = await import("../src/config.js");
+  assert.equal(configFromEnv({}).host, "127.0.0.1");
+  assert.equal(configFromEnv({}).readOnly, false);
+  assert.equal(configFromEnv({ HOST: "0.0.0.0", READ_ONLY: "true" }).host, "0.0.0.0");
+  assert.equal(configFromEnv({ READ_ONLY: "true" }).readOnly, true);
+
+  const roDb = new LedgerDb(":memory:");
+  const { server } = createLedgerServer({
+    db: roDb, vaultContractId: VAULT, snapshotFixture: null, readOnly: true,
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const roBase = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const post = await fetch(`${roBase}/customers`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ label: "Ada", customerId: "42" }),
+    });
+    assert.equal(post.status, 403);
+    const health = await fetch(`${roBase}/health`);
+    assert.equal(health.status, 200);
+    assert.equal(roDb.listCustomers().length, 0);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    roDb.close();
+  }
+});

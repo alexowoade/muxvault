@@ -22,14 +22,58 @@ export interface IngestSummary {
 type FetchFn = typeof fetch;
 
 /**
- * Cross-rail dedup key for deposits: same tx + amount + customer seen via
- * RPC SAC transfer event and via Horizon contract_credited counts once.
- * LIMIT: two genuinely distinct deposits in one transaction with the same
- * amount to the same customer would collide and count once. Accepted for
- * this demo scope; documented in README.
+ * Cross-rail dedup key for SAC credits to the vault.
+ *
+ * Canonical form: `sac-credit:{op_toid}:{ordinal}` where op_toid is the
+ * 64-bit operation TOID in the RPC event.id prefix (`{toid}-{event_index}`).
+ * Horizon effect id/paging_token prefix is op_toid + 1 (verified live
+ * 2026-12-16: deposit RPC event 0026949562572816384-0000000000 vs Horizon
+ * effect 0026949562572816385-0000000002), so the Horizon rail subtracts 1
+ * before keying. Ordinal is the 0-based count of
+ * credits TO THE VAULT within that operation in emission order. The
+ * suffixes do NOT match across rails (one SAC transfer is one RPC
+ * contract event but two Horizon effects), so the suffix is never used.
+ * Horizon derives contract_credited effects by walking the operation's
+ * SAC events in order, so the k-th vault credit matches across rails
+ * even when two transfers in one operation carry identical
+ * (amount, customerId) — the old `xrail:txHash:amount:customerId` key
+ * collided there and counted them once.
+ *
+ * Fallback: ids without a numeric TOID prefix (unit-test fixtures)
+ * keep the legacy xrail key so synthetic dual-rail tests still dedup.
  */
+export function sacCreditDedupKey(opToId: string, ordinal: number): string {
+  return `sac-credit:${opToId}:${ordinal}`;
+}
+
+/** Operation TOID prefix of an RPC event.id / Horizon paging_token. */
+export function parseOpToId(id: string | null | undefined): string | null {
+  if (!id) return null;
+  const match = /^0*(\d+)-\d+$/.exec(id);
+  if (!match) return null;
+  return BigInt(match[1]!).toString();
+}
+
 export function depositDedupKey(txHash: string, amount: bigint, customerId: bigint | null): string {
   return `xrail:${txHash}:${amount.toString()}:${customerId?.toString() ?? "unattributed"}`;
+}
+
+/** RPC getEvents start ledger has aged out of the retention window.
+ *  Thrown instead of silently ingesting partial history; callers must
+ *  replay a recorded checkpoint (see checkpoint.ts) and tail after it. */
+export class RetentionWindowError extends Error {
+  constructor(
+    readonly startLedger: number,
+    readonly oldestLedger: number,
+    readonly latestLedger: number,
+  ) {
+    super(
+      `RPC getEvents startLedger ${startLedger} is below oldest retained ledger ` +
+        `${oldestLedger} (latest ${latestLedger}); replay a recorded checkpoint ` +
+        `and tail strictly after it instead of ingesting partial history`,
+    );
+    this.name = "RetentionWindowError";
+  }
 }
 
 function topicSymbol(v: unknown): string | null {
@@ -63,6 +107,32 @@ export class Indexer {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopped = true;
   onEntry: ((entry: LedgerEntry) => void) | null = null;
+  /** Per-rail vault-credit ordinal counters keyed by operation TOID.
+   *  Separate per rail so the k-th credit in an operation gets the same
+   *  sac-credit dedup key on either rail. Replay of the same event is
+   *  still caught first by its rail idempotency key. */
+  private rpcCreditOrdinals = new Map<string, number>();
+  private horizonCreditOrdinals = new Map<string, number>();
+
+  private creditDedupKey(
+    rail: "rpc" | "horizon",
+    eventOrPagingId: string | null | undefined,
+    txHash: string | null,
+    amount: bigint,
+    customerId: bigint | null,
+  ): string | null {
+    const rawOpToId = parseOpToId(eventOrPagingId);
+    // Horizon paging-token prefix is operation TOID + 1; RPC is exact.
+    const opToId =
+      rawOpToId === null ? null : rail === "horizon" ? (BigInt(rawOpToId) - 1n).toString() : rawOpToId;
+    if (opToId !== null) {
+      const counters = rail === "rpc" ? this.rpcCreditOrdinals : this.horizonCreditOrdinals;
+      const ordinal = counters.get(opToId) ?? 0;
+      counters.set(opToId, ordinal + 1);
+      return sacCreditDedupKey(opToId, ordinal);
+    }
+    return txHash ? depositDedupKey(txHash, amount, customerId) : null;
+  }
 
   constructor(
     private db: LedgerDb,
@@ -100,7 +170,7 @@ export class Indexer {
       if (decoded.kind === "deposit" && decoded.toMuxedId !== null) {
         return this.record({
           idempotencyKey,
-          dedupKey: txHash ? depositDedupKey(txHash, decoded.amount, decoded.toMuxedId) : null,
+          dedupKey: this.creditDedupKey("rpc", event.id, txHash, decoded.amount, decoded.toMuxedId),
           rail: "rpc",
           kind: "deposit",
           customerId: decoded.toMuxedId,
@@ -120,7 +190,7 @@ export class Indexer {
       if (decoded.kind === "deposit_unattributed") {
         return this.record({
           idempotencyKey,
-          dedupKey: txHash ? depositDedupKey(txHash, decoded.amount, null) : null,
+          dedupKey: this.creditDedupKey("rpc", event.id, txHash, decoded.amount, null),
           rail: "rpc",
           kind: "unattributed",
           customerId: null,
@@ -174,9 +244,46 @@ export class Indexer {
     return summary;
   }
 
+  /** RPC getHealth: retention floor (oldestLedger) and latest ledger. */
+  async rpcHealth(): Promise<{
+    oldestLedger: number;
+    latestLedger: number;
+    ledgerRetentionWindow: number | null;
+  }> {
+    if (!this.config.rpcUrl) throw new Error("RPC_URL not configured");
+    const res = await this.fetchFn(this.config.rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getHealth" }),
+    });
+    if (!res.ok) throw new Error(`RPC getHealth HTTP ${res.status}`);
+    const body = (await res.json()) as {
+      result?: { oldestLedger?: number; latestLedger?: number; ledgerRetentionWindow?: number };
+      error?: { message?: string };
+    };
+    if (body.error || body.result?.oldestLedger === undefined) {
+      throw new Error(`RPC getHealth error: ${body.error?.message ?? "no oldestLedger"}`);
+    }
+    return {
+      oldestLedger: body.result.oldestLedger,
+      latestLedger: body.result.latestLedger ?? body.result.oldestLedger,
+      ledgerRetentionWindow: body.result.ledgerRetentionWindow ?? null,
+    };
+  }
+
   async pollRpcOnce(): Promise<IngestSummary> {
     if (!this.config.rpcUrl) throw new Error("RPC_URL not configured");
     const { cursor, lastLedger } = this.db.getCursor("rpc");
+    if (!cursor) {
+      // Retention floor check: never start getEvents below the oldest
+      // retained ledger (RPC errors there, and clamping would silently
+      // drop history). Caller replays a checkpoint and tails after it.
+      const startLedger = this.config.startLedger ?? lastLedger ?? 1;
+      const health = await this.rpcHealth();
+      if (startLedger < health.oldestLedger) {
+        throw new RetentionWindowError(startLedger, health.oldestLedger, health.latestLedger);
+      }
+    }
     const contractIds = [this.config.tokenContractId, this.config.vaultContractId];
     if (this.config.adapterContractId) contractIds.push(this.config.adapterContractId);
     const params: Record<string, unknown> = {
@@ -220,7 +327,7 @@ export class Indexer {
     const kind: EntryKind = customerId !== null ? "deposit" : "unattributed";
     return this.record({
       idempotencyKey: `horizon:${paging}`,
-      dedupKey: txHash ? depositDedupKey(txHash, amount, customerId) : null,
+      dedupKey: this.creditDedupKey("horizon", paging, txHash, amount, customerId),
       rail: "horizon",
       kind,
       customerId,
