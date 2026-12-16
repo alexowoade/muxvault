@@ -15,6 +15,9 @@ export default defineConfig(({ mode }) => {
   };
   return {
     plugins: [react()],
+    // cap84-kit is a symlinked file: dependency with its own node_modules;
+    // dedupe so the bundle carries exactly one @stellar/stellar-sdk copy.
+    resolve: { dedupe: ["@stellar/stellar-sdk"] },
     server: { proxy },
     preview: { proxy },
   };

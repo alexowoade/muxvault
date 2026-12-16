@@ -1,15 +1,140 @@
 # MuxVault
 
-CAP-84 (`W...`) programmable omnibus treasury for Stellar Hacks: Full Orbit.
-One Soroban contract account holds pooled customer funds; each customer gets
-a `W...` muxed contract address (base contract + u64 customer id), deposits
-are attributed off-chain from SAC `to_muxed_id` event fields, and payouts are
-gated by on-chain policy: per-transaction cap, recipient allowlist, rolling
-daily limit, reserve floor, and a post-quantum guardian freeze.
+## 1,000,000 customers. 1 contract. 0 rent per deposit address.
 
-**Status: deployed and seeded on Stellar testnet** (2026-12-16), with
-contracts, cap84-kit TypeScript SDK, ledger-api indexer, and control-room
-UI built. Submit target: Dec 28, 2026 (deadline Dec 29, 21:00 WAT).
+You run an exchange, a payments app, or an agent platform. Every customer
+needs a deposit address, but a Stellar account or contract per customer
+means a million reserves, a million TTL rents, and a million keys to
+guard. Pooling into one account with memos means one forgotten memo and
+the money is unattributed.
+
+MuxVault is the third path Protocol 30 opened: one CAP-84 omnibus vault
+contract, and each customer gets their own `W...` muxed deposit address,
+derived locally from the vault plus a u64 customer id. The customer pays
+their own address, funds pool in one contract, the SAC event carries
+`to_muxed_id`, and the sub-ledger attributes the deposit and reconciles
+against the chain to the stroop. Payouts are gated by on-chain policy
+(per-transaction cap, recipient allowlist, rolling daily limit, reserve
+floor), idle funds sweep to Blend, and a post-quantum ML-DSA-65 guardian
+can freeze the vault but never move funds.
+
+Capacity honesty: a million addresses is design capacity (u64 ids, local
+derivation, no on-chain entry per customer), not claimed traction. The
+testnet proof seeds 2 customers, plus a Judge Sandbox anyone can deposit
+into. No users, revenue, or APY is claimed anywhere in this repo.
+
+**Status: deployed and seeded on Stellar testnet** (2026-12-16), $0,
+mainnet dropped. Hosted-first web UI (`apps/web`, browser-direct static
+build: landing, operator control room, customer checkout, Judge Sandbox)
+is prepared for Cloudflare Pages in `docs/CLOUDFLARE-PAGES.md`; no hosting
+signup or deploy has been performed. Submit target: Dec 28, 2026
+(deadline Dec 29, 21:00 WAT).
+
+## V2 Blend deployment (verified live, 2026-12-16)
+
+Real Blend TestnetV2 supply, XLM reserve, Supply(0)/Withdraw(1) only.
+Mainnet dropped, testnet only, $0 spend.
+
+| Contract | ID |
+|---|---|
+| Verified Proof omnibus-vault | [`CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD`](https://stellar.expert/explorer/testnet/contract/CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD) |
+| blend-adapter | [`CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD`](https://stellar.expert/explorer/testnet/contract/CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD) |
+| pq-guardian-verifier | [`CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR`](https://stellar.expert/explorer/testnet/contract/CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR) |
+| Judge Sandbox vault (separate, identical WASM) | [`CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q`](https://stellar.expert/explorer/testnet/contract/CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q) |
+| Blend TestnetV2 pool | `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF` |
+
+Seed: deposits 120+80 XLM to W addresses, payout 10, sweep 50 XLM to
+Blend, 35s wait (yield_balance 499,999,999 -> 500,001,379 stroops,
++1,380 measured interest, no APY claimed), recall 20, guardian freeze,
+frozen payout host-simulation rejected `Error(Contract, #7)`, unfreeze.
+Final recorded snapshot liquid 1,600,000,000, yield 300,001,810,
+max_withdrawable 300,001,810, total 1,900,001,810 stroops (live total
+grows with b_rate). Two-proof: Proof A cashflow delta **0 stroops**,
+Proof B **SOLVENT_WITH_YIELD**, accrued 1,810 stroops at seed record.
+Records: `deployments/testnet-v2.json`, `deployments/checkpoint-v2.json`,
+sandbox `deployments/sandbox.json`. Verify:
+`cd scripts && npx tsx e2e-readonly-v2.ts` and
+`MUXVAULT_FORCE_EXPIRED=1 npx tsx e2e-readonly-v2.ts`.
+All 11 proof-vault TTL entries liveUntil ledger 9,386,843; sandbox
+entries 9,386,880 (code entries 9,386,843).
+
+## Unit economics
+
+| Cost | MuxVault | Why |
+|---|---|---|
+| New customer deposit address | **0 rent, 0 reserve** | Derived locally (vault + u64 id); no account, contract, or ledger entry is created |
+| On-chain footprint | 1 vault + 1 adapter + 1 verifier | TTL rent paid for those entries once, however many customers are added |
+| Deposit | 1 SAC transfer fee, paid by sender (measured 6,497 stroops on the live x402 deposit below) | Attribution travels in the event (`to_muxed_id`) |
+| Payout / sweep / recall | 1 contract-call fee each | Policy checks run inside the same call; no per-customer contract to invoke |
+| Idle pool | +1,380 stroops measured in 35s | Real Blend TestnetV2 b_rate accrual on the 50 XLM seed sweep; testnet measurement, not a rate promise |
+| What the operator still runs | indexer + operator key | ledger-api attributes events off-chain; reconciliation proves it against the chain |
+
+## Against the alternatives
+
+| | Per-customer contracts/accounts | One account + memos | MuxVault (CAP-84) |
+|---|---|---|---|
+| Address per customer | Yes, each with reserve + TTL rent | No, shared address + memo | Yes, 0 rent, derived locally |
+| Attribution failure mode | Low, but funds fragment | Missing/wrong memo = unattributed funds, manual repair | Id inside the address; event carries `to_muxed_id` |
+| Liquidity | Fragmented; yield sweep = N calls | Pooled | Pooled; one Blend sweep for the whole pool |
+| Payout policy | Per contract | Off-chain only; key holder can drain | On-chain cap, allowlist, daily limit, reserve floor, PQ guardian freeze |
+| Customer-verifiable balance | Read their contract | Trust the operator database | Merkle inclusion proof vs the reconciled root |
+
+## Integrate in 10 lines
+
+```ts
+import { deriveCustomerAddress, buildSacDepositTx } from "@muxvault/cap84-kit";
+const VAULT = "CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q"; // Judge Sandbox (testnet)
+const w = deriveCustomerAddress(VAULT, 42n); // customer 42's own W... address, 0 rent
+// show w at checkout; the customer pays it like any Stellar address
+const tx = buildSacDepositTx({ sourceAccountId, sourceSequence, destination: w, amountStroops: 5_000_000n });
+// simulate, sign, submit with @stellar/stellar-sdk on testnet
+// your indexer credits customer 42 from the SAC event's to_muxed_id field
+// operator payouts stay policy-gated on-chain: cap, allowlist, daily limit, reserve floor
+// idle pool sweeps to Blend; the ML-DSA-65 guardian can freeze, never move funds
+// reconcile any time: Proof A delta 0 stroops, Proof B SOLVENT_WITH_YIELD
+```
+
+## CLI quickstart (`cap84`)
+
+```bash
+cd packages/cap84-kit && npm ci && npm run build
+node dist/cli.js encode CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q 42
+node dist/cli.js decode <W... address printed above>
+node dist/cli.js inspect <W...|C...|G...>
+node dist/cli.js verify-proof ../../deployments/sample-proof-customer1.json
+node dist/cli.js verify-receipt ../../deployments/sample-receipt.json
+node dist/cli.js inspect-tx a6d6bde8e53bb0e0aa54551a090fe07daad41ced070aa7f166e0c316aad0f0da   # live x402 demo deposit, testnet Horizon
+```
+
+Exit codes: 0 ok, 1 verification/input failure, 2 usage error. Sample
+proof/receipt are labelled recorded seed data, not live.
+
+## x402 metered unlocks: live testnet demo
+
+For agent platforms, `services/x402-gateway` turns a fresh CAP-84 `W...`
+address into an HTTP 402 pay-per-call unlock. Run live against the Judge
+Sandbox vault (Friendbot burner, $0, testnet only):
+
+```bash
+cd services/x402-gateway && npm ci && npm run demo:live
+```
+
+Recorded live run 2026-12-16 (`deployments/x402-live-demo.json`): 402
+challenge for customer 366474167 at 100,000 stroops, unlock before deposit
+402 with live RPC event scan finding 0, real SAC deposit of 200,000
+stroops to the W address
+[tx a6d6bde8](https://stellar.expert/explorer/testnet/tx/a6d6bde8e53bb0e0aa54551a090fe07daad41ced070aa7f166e0c316aad0f0da)
+(ledger 6277306, SUCCESS), then unlock #1 200 (credited from the SAC
+event's `to_muxed_id`, `indexerSource: live-rpc-events`), idempotent
+replay 200 without double charge, unlock #2 200, unlock #3 402 shortfall.
+Live parts: challenge address, deposit, event attribution. Demo-scope
+parts: resource content, in-memory challenge/spend tracking, bounded RPC
+event scan (ledger-api is the durable indexer). The separate
+`npm run demo` uses a mocked indexer and is labelled mocked in every
+response; it is not a live payment.
+
+
+## V1 simulated deployment (historical fallback)
 
 ## Testnet deployment (verified live)
 
@@ -57,15 +182,19 @@ yield: 5 XLM). Full record: `deployments/testnet.json`. Reproduce with
 
 | Suite / check | Result |
 |---|---|
-| Contracts (`cargo test --workspace`) | 30/30 |
-| cap84-kit | 18/18 |
-| ledger-api | 21/21 |
-| apps/web (tests + typecheck + production build) | 7/7, build clean |
+| Contracts (`cargo test --workspace`, v2 tree incl. proptest) | 56/56 |
+| cap84-kit (isomorphic @noble/hashes, CLI, fast-check, two-proof) | 42/42 |
+| ledger-api | 33/33 |
+| apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 18/18, build clean |
+| services/x402-gateway (mocked demo labelled; live-rpc-events indexer) | 11/11 |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **80** |
-| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 26 checks live-window, 32 forced-expired (`MUXVAULT_FORCE_EXPIRED=1`), exit 0 |
-| Recorded tx hashes verified on Horizon | 15/15 successful |
-| Reconciliation delta | 0 stroops |
+| **Total unit/integration tests** | **164** |
+| Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s; `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
+
+Stellar Registry (testnet, `unverified` subregistry, published 2026-12-16): [`unverified/muxvault-omnibus@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-omnibus), [`unverified/muxvault-blend-adapter@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-blend-adapter), [`unverified/muxvault-pq-guardian@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-pq-guardian). WASM hashes match `deployments/testnet-v2.json`; verified by `stellar registry fetch-hash`/`current-version` (all `2.0.0`) and Horizon-successful publish txs recorded in `docs/REGISTRY-DRY-RUN.md`. `unverified/` carries no trust (anyone can publish lookalikes): verify hash and author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2` before use. Judges still only need standard stellar-cli v30 for the direct testnet deployment.
+| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | v1 23/29; v2 `e2e-readonly-v2.ts` 30 live-window, 35 forced-expired, exit 0 |
+| Recorded tx hashes verified on Horizon | v2 15/15 successful (incl. TTL) |
+| Reconciliation delta | Proof A cashflow 0 stroops; Proof B SOLVENT_WITH_YIELD (accrued 1,810 at seed) |
 
 Reconciliation equation (split lines):
 `customers + undistributed simulated yield + unattributed = vault liquid + yield value`
@@ -82,8 +211,9 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
 | Contract | Purpose |
 |---|---|
 | `contracts/omnibus-vault` | Pooled treasury. Hand-rolled `__check_auth` with three roles (Admin / Operator Ed25519, Guardian ML-DSA-65 freeze-only). Policy enforced in entrypoints. |
-| `contracts/yield-vault-adapter` | Deterministic testnet yield vault the omnibus sweeps to / recalls from. |
+| `contracts/yield-vault-adapter` | Deterministic simulated-yield adapter, CI only (v1 deployment); labelled simulated, event topic `sim_yield`. |
 | `contracts/pq-guardian-verifier` | Standalone CAP-87 ML-DSA-65 verifier (fixed context `muxvault-guardian-v1`), independently testable. |
+| `contracts/blend-adapter` | v2, deployed on testnet (proof + sandbox adapters above): real Blend TestnetV2 supply/withdraw behind the deposit/withdraw/redeemable_value interface. |
 
 ## Scope & limitations (honest)
 
@@ -92,27 +222,20 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
   0.8.0 (currently pinned to soroban-sdk 28), keeping role scoping,
   recipient allowlisting, and CAP-87 ML-DSA-65 guardian verification in one
   zero-dependency crate.
-- **Yield is simulated.** The yield adapter has no lending market and no
-  external return source. `accrue_yield` is treasury-funded simulated
-  yield, funded by a treasury account out of
-  its own balance so sweep/recall/snapshot accounting can be exercised with
-  real token movements on testnet. Accrued amounts are real tokens; they are
-  not market return. The on-chain event topic is `sim_yield`.
-- Adapter deposits credit against unaccounted surplus actually held
-  (`balance - total_liabilities`), because the vault's `__check_auth`
-  rejects non-self auth contexts and therefore cannot sign a SAC
-  `transfer_from`. An uncredited surplus could in principle be claimed by a
-  racing account; acceptable for testnet, not a mainnet design. Contract
-  v2 upgrade path (documented, not deployed): `sweep_to_yield` calls
-  `env.authorize_as_current_contract` with an exact-argument
-  `InvokerContractAuthEntry` for the adapter's nested SAC
+- **V2 yield is real Blend TestnetV2 accrual** (measured +1,380 stroops
+  in 35s on the seed sweep, no APY claimed). The older simulated adapter
+  remains CI/v1 only: `accrue_yield` is treasury-funded simulated yield,
+  never market return, on-chain event topic `sim_yield`.
+- **Adapter deposits are pull-based with zero surplus-credit.**
+  `sweep_to_yield` grants one exact-argument one-shot
+  `authorize_as_current_contract` entry for the adapter's nested SAC
   `transfer(vault, adapter, amount)` pull, keeping `__check_auth` 100%
-  self-only while the adapter becomes standard pull-based
-  (`depositor.require_auth()` + transfer + exact credit). No surplus
-  bucket, loose tokens stay unclaimable dust, authorization binds to the
-  exact (vault, adapter, amount) tuple. The same pattern would unlock a
-  real Blend v2 adapter later; simulated yield stays labelled simulated
-  and no Blend integration is claimed for this deployment.
+  self-only; loose tokens sent to an adapter are unclaimable, and a
+  malicious adapter/pool over-pull is rejected (enforcing-auth tests).
+  `contracts/blend-adapter` implements the same interface against the
+  Blend v2 pool interface (Supply=0, Withdraw=1,
+  redeemable = floor(b_tokens * b_rate / 1e12)), mock-pool tested in CI
+  and deployed live on testnet for the proof and sandbox vaults.
 - Guardian can only freeze (`set_frozen(true)`). It cannot unfreeze, move
   funds, or rotate keys. Admin unfreezes.
 - Recall from yield stays available while frozen (de-risking; funds remain
@@ -158,7 +281,7 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
 in this exact order (test fixtures and `scripts/deploy-testnet.ts`
 follow the same order):
 
-1. `yield-vault-adapter` (constructor: token SAC address) — its `C...` ID
+1. `blend-adapter` (v2; v1 used `yield-vault-adapter`) — its `C...` ID
    must exist first.
 2. `pq-guardian-verifier` (constructor: guardian ML-DSA-65 public key,
    admin address).

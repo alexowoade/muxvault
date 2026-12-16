@@ -2,7 +2,30 @@
  * Extend Soroban TTLs for all MuxVault testnet contracts to the network
  * maximum entry TTL (configSettingStateArchival.max_entry_ttl).
  * Covers instance + WASM code entries for omnibus-vault,
- * yield-vault-adapter and pq-guardian-verifier in one transaction.
+ * yield-vault-adapter and pq-guardian-verifier, PLUS the persistent
+ * entries that expire independently of the instance: vault
+ * Allowlist(payoutRecipient), adapter Balance(vault), and native SAC
+ * Balance(vault) / Balance(adapter). DailyOutflow(day) is disposable
+ * by design and intentionally skipped. Only entries below the target
+ * TTL are put in the footprint. One transaction.
+ *
+ * v2 Blend entries (only when deployments/testnet.json records a
+ * blendAdapter contract; pool id from state.blendPoolContractId or
+ * state.contracts.blendPool, defaulting to the Blend TestnetV2 pool):
+ * - blend-adapter BTokenBalance(vault): the adapter's persistent
+ *   per-account b_token attribution (DataKey::BTokenBalance in
+ *   contracts/blend-adapter/src/lib.rs; there is no "BTokens" key).
+ * - Blend pool Positions(blendAdapter): the pool's persistent
+ *   per-user position entry (blend-contracts-v2 pool storage
+ *   DataKey::Positions(Address)).
+ * Both use the standard Soroban enum-variant key encoding
+ * scvVec([scvSymbol(variant), scvAddress]) with persistent durability,
+ * same as the entries above, so both are feasible to extend from here.
+ * They are OPTIONAL: neither entry exists until the first sweep
+ * (adapter deposit writes BTokenBalance; pool submit writes
+ * Positions), so a missing optional entry is reported and skipped
+ * instead of failing the run or entering the footprint. The pool's
+ * instance/code entries are Blend's to maintain and are not extended.
  * TESTNET ONLY. Pays rent/fees from the existing deployer account in
  * deployments/testnet-keys.json (gitignored, never logged). Changes no
  * vault balances or state; verifies snapshot() after submission and
@@ -20,8 +43,12 @@ import {
 import {
   EXPLORER,
   PASSPHRASE,
+  KEYS_SANDBOX_PATH,
+  KEYS_V2_PATH,
   loadOrCreateKeys,
   loadState,
+  STATE_SANDBOX_PATH,
+  STATE_V2_PATH,
   readContract,
   saveState,
   server,
@@ -29,11 +56,18 @@ import {
   withRetry,
 } from "./lib.js";
 
+/** Blend TestnetV2 pool (see AGENTS.md); overridable via state. */
+const DEFAULT_BLEND_POOL = "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF";
+
 interface EntryRef {
   contract: string;
   contractId: string;
-  kind: "instance" | "code";
+  kind: "instance" | "code" | "persistent" | "sac-balance";
+  label: string;
   key: xdr.LedgerKey;
+  /** Entry may not exist yet (created on first Blend sweep); a missing
+   *  optional entry is skipped, a missing required entry still throws. */
+  optional?: boolean;
 }
 
 function entryRefs(state: ReturnType<typeof loadState>): EntryRef[] {
@@ -43,6 +77,7 @@ function entryRefs(state: ReturnType<typeof loadState>): EntryRef[] {
       contract: name,
       contractId: c.contractId,
       kind: "instance",
+      label: `${name} instance`,
       key: xdr.LedgerKey.contractData(
         new xdr.LedgerKeyContractData({
           contract: Address.fromString(c.contractId).toScAddress(),
@@ -55,10 +90,66 @@ function entryRefs(state: ReturnType<typeof loadState>): EntryRef[] {
       contract: name,
       contractId: c.contractId,
       kind: "code",
+      label: `${name} code`,
       key: xdr.LedgerKey.contractCode(
         new xdr.LedgerKeyContractCode({ hash: Buffer.from(c.wasmHash, "hex") }),
       ),
     });
+  }
+  const vault = state.contracts?.omnibusVault?.contractId;
+  const adapter = state.contracts?.blendAdapter?.contractId ?? state.contracts?.yieldVaultAdapter?.contractId;
+  const recipient = state.accounts?.payoutRecipient;
+  const sac = state.tokenContractId;
+  if (!vault || !adapter || !recipient || !sac) {
+    throw new Error("vault/adapter/recipient/tokenContractId missing from state");
+  }
+  const persistentKey = (contract: string, sym: string, addr: string) =>
+    xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: Address.fromString(contract).toScAddress(),
+        key: xdr.ScVal.scvVec([
+          xdr.ScVal.scvSymbol(sym),
+          Address.fromString(addr).toScVal(),
+        ]),
+        durability: xdr.ContractDataDurability.persistent,
+      }),
+    );
+  out.push(
+    { contract: "omnibusVault", contractId: vault, kind: "persistent",
+      label: "omnibusVault Allowlist(payoutRecipient)",
+      key: persistentKey(vault, "Allowlist", recipient) },
+    ...(state.contracts?.blendAdapter ? [] : [{ contract: "yieldVaultAdapter", contractId: adapter, kind: "persistent" as const,
+      label: "yieldVaultAdapter Balance(vault)",
+      key: persistentKey(adapter, "Balance", vault) }]),
+    { contract: "nativeSac", contractId: sac, kind: "sac-balance",
+      label: "native SAC Balance(vault)",
+      key: persistentKey(sac, "Balance", vault) },
+    { contract: "nativeSac", contractId: sac, kind: "sac-balance",
+      label: "native SAC Balance(adapter)",
+      key: persistentKey(sac, "Balance", adapter) },
+  );
+  // v2 Blend entries, only once a blend adapter is recorded in state.
+  // Its instance + code entries are already covered by the contracts
+  // loop above; these are the two persistent entries that expire
+  // independently. Both are optional until the first sweep creates
+  // them (see header). The pool id is read from state when recorded
+  // there, else the known Blend TestnetV2 pool.
+  const blendAdapter = state.contracts?.blendAdapter?.contractId;
+  if (blendAdapter) {
+    const blendPool =
+      (typeof state.blendPoolContractId === "string" && state.blendPoolContractId) ||
+      state.contracts?.blendPool?.contractId ||
+      DEFAULT_BLEND_POOL;
+    out.push(
+      { contract: "blendAdapter", contractId: blendAdapter, kind: "persistent",
+        label: "blendAdapter BTokenBalance(vault)",
+        key: persistentKey(blendAdapter, "BTokenBalance", vault),
+        optional: true },
+      { contract: "blendPool", contractId: blendPool, kind: "persistent",
+        label: "blendPool Positions(blendAdapter)",
+        key: persistentKey(blendPool, "Positions", blendAdapter),
+        optional: true },
+    );
   }
   return out;
 }
@@ -67,21 +158,33 @@ async function queryEntries(refs: EntryRef[]) {
   const res = await withRetry("getLedgerEntries", () =>
     server.getLedgerEntries(...refs.map((r) => r.key)),
   );
-  if (res.entries.length !== refs.length) {
-    throw new Error(`expected ${refs.length} entries, got ${res.entries.length}`);
+  // getLedgerEntries returns only entries that exist, so match by key
+  // XDR rather than by position: optional entries (Blend
+  // BTokenBalance/Positions before the first sweep) may be absent.
+  const byKey = new Map(res.entries.map((e) => [e.key.toXDR("base64"), e]));
+  const missingRequired = refs.filter((r) => !r.optional && !byKey.has(r.key.toXDR("base64")));
+  if (missingRequired.length > 0) {
+    throw new Error(
+      `missing required entries: ${missingRequired.map((r) => r.label).join(", ")}`,
+    );
   }
   return {
     latestLedger: res.latestLedger,
-    entries: refs.map((r, i) => ({
-      contract: r.contract,
-      contractId: r.contractId,
-      kind: r.kind,
-      liveUntilLedgerSeq: res.entries[i].liveUntilLedgerSeq ?? null,
-      remainingLedgers:
-        res.entries[i].liveUntilLedgerSeq != null
-          ? res.entries[i].liveUntilLedgerSeq - res.latestLedger
-          : null,
-    })),
+    entries: refs.map((r) => {
+      const entry = byKey.get(r.key.toXDR("base64"));
+      return {
+        contract: r.contract,
+        contractId: r.contractId,
+        kind: r.kind,
+        label: r.label,
+        present: entry != null,
+        liveUntilLedgerSeq: entry?.liveUntilLedgerSeq ?? null,
+        remainingLedgers:
+          entry?.liveUntilLedgerSeq != null
+            ? entry.liveUntilLedgerSeq - res.latestLedger
+            : null,
+      };
+    }),
   };
 }
 
@@ -101,11 +204,17 @@ async function maxEntryTtl(): Promise<number> {
 }
 
 async function main() {
-  const state = loadState();
-  const { keys } = loadOrCreateKeys();
+  const sandbox = process.argv.includes("--sandbox");
+  const v2 = sandbox || process.argv.includes("--v2");
+  const statePath = sandbox ? STATE_SANDBOX_PATH : v2 ? STATE_V2_PATH : undefined;
+  const state = loadState(statePath);
+  const { keys } = loadOrCreateKeys(sandbox ? KEYS_SANDBOX_PATH : v2 ? KEYS_V2_PATH : undefined);
   const source = Keypair.fromSecret(keys.deployer);
   const refs = entryRefs(state);
-  if (refs.length !== 6) throw new Error(`expected 6 entries, got ${refs.length}`);
+  // 10 entries for the v1 deployment (3 contracts x instance/code + 4
+  // persistent/SAC); +4 once a blendAdapter is recorded (its
+  // instance/code + BTokenBalance(vault) + pool Positions(blendAdapter)).
+  console.log(`tracking ${refs.length} entries`);
 
   const before = await queryEntries(refs);
   const maxTtl = await maxEntryTtl();
@@ -114,11 +223,20 @@ async function main() {
   const extendTo = argIdx >= 0 ? Number(process.argv[argIdx + 1]) : maxTtl - 1;
   console.log(`latest ledger ${before.latestLedger}, max_entry_ttl ${maxTtl}, extendTo ${extendTo}`);
   for (const e of before.entries) {
-    console.log(`  before ${e.contract} ${e.kind}: liveUntil ${e.liveUntilLedgerSeq} remaining ${e.remainingLedgers}`);
+    console.log(
+      e.present
+        ? `  before ${e.label}: liveUntil ${e.liveUntilLedgerSeq} remaining ${e.remainingLedgers}`
+        : `  before ${e.label}: not present yet (optional, created on first Blend sweep), skipping`,
+    );
   }
 
+  const toExtend = refs.filter(
+    (_, i) => before.entries[i].present && (before.entries[i].remainingLedgers ?? 0) < extendTo - 1000,
+  );
+  console.log(`extending ${toExtend.length} of ${refs.length} entries (rest already near max)`);
+  if (toExtend.length === 0) { console.log("nothing to extend"); return; }
   const account = await withRetry("getAccount", () => server.getAccount(source.publicKey()));
-  const sorobanData = new SorobanDataBuilder().setReadOnly(refs.map((r) => r.key)).build();
+  const sorobanData = new SorobanDataBuilder().setReadOnly(toExtend.map((r) => r.key)).build();
   const tx = new TransactionBuilder(account, {
     fee: "1000000",
     networkPassphrase: PASSPHRASE,
@@ -136,7 +254,7 @@ async function main() {
   // every read-only footprint entry. Set it explicitly (entry XDR sizes
   // plus margin) and pad the refundable resource fee for the read cost.
   const entryBytes = await withRetry("getLedgerEntries sizes", () =>
-    server.getLedgerEntries(...refs.map((r) => r.key)),
+    server.getLedgerEntries(...toExtend.map((r) => r.key)),
   );
   const diskReadBytes =
     entryBytes.entries.reduce((sum, e) => sum + e.val.toXdr().length, 0) + 4096;
@@ -164,7 +282,11 @@ async function main() {
 
   const after = await queryEntries(refs);
   for (const e of after.entries) {
-    console.log(`  after ${e.contract} ${e.kind}: liveUntil ${e.liveUntilLedgerSeq} remaining ${e.remainingLedgers}`);
+    console.log(
+      e.present
+        ? `  after ${e.label}: liveUntil ${e.liveUntilLedgerSeq} remaining ${e.remainingLedgers}`
+        : `  after ${e.label}: not present yet (optional), skipped`,
+    );
   }
 
   const vaultId = state.contracts?.omnibusVault?.contractId;
@@ -173,15 +295,22 @@ async function main() {
   const snap = {
     liquid: String(snapshot.liquid),
     yield_balance: String(snapshot.yield_balance),
+    max_withdrawable: String(snapshot.max_withdrawable ?? ""),
     total: String(snapshot.total),
     frozen: Boolean(snapshot.frozen),
   };
   console.log(`snapshot after: ${JSON.stringify(snap)}`);
-  if (snap.liquid !== "1600000000" || snap.yield_balance !== "350000000" || snap.total !== "1950000000" || snap.frozen) {
-    throw new Error(`snapshot changed unexpectedly: ${JSON.stringify(snap)}`);
+  // The exact 160/35/195 XLM expectation is the v1 simulated-adapter
+  // seed state. With a Blend adapter recorded the balances are
+  // BlendUSDC mark-to-market and move with b_rate, so only record the
+  // snapshot there instead of asserting v1 numbers.
+  if (!state.contracts?.blendAdapter?.contractId) {
+    if (snap.liquid !== "1600000000" || snap.yield_balance !== "350000000" || snap.total !== "1950000000" || snap.frozen) {
+      throw new Error(`snapshot changed unexpectedly: ${JSON.stringify(snap)}`);
+    }
   }
 
-  state.ttlExtension = {
+  state.persistentTtlExtension = {
     extendedAt: new Date().toISOString(),
     extendToLedgers: extendTo,
     maxEntryTtlSource: "configSettingStateArchival.max_entry_ttl via RPC getLedgerEntries",
@@ -194,10 +323,11 @@ async function main() {
     before,
     after,
     snapshotAfter: snap,
-    note: "Instance + WASM code TTLs extended to network max; no vault balance/state change (snapshot verified 160/35/195 XLM, frozen false).",
+    extendedLabels: toExtend.map((r) => r.label),
+    note: "Persistent + SAC balance TTLs extended to network max (instance/WASM already at max from ttlExtension); DailyOutflow skipped as disposable; Blend BTokenBalance(vault)/Positions(blendAdapter) included when a blendAdapter is recorded and the entries exist; no vault balance/state change (snapshot recorded after; exact 160/35/195 XLM asserted only for the v1 simulated-adapter deployment).",
   };
-  saveState(state);
-  console.log("recorded ttlExtension in deployments/testnet.json");
+  saveState(state, statePath);
+  console.log(`recorded persistentTtlExtension in deployments/${v2 ? "testnet-v2.json" : "testnet.json"}`);
 }
 
 main().catch((err) => {

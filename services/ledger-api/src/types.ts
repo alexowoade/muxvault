@@ -64,3 +64,17 @@ export interface SnapshotView {
   dailySpent: string;
   day: string;
 }
+
+/** Gross per-kind entry sums (stroops, each >= 0) for two-proof
+ *  reconciliation. `yield` entries are simulated yield only; real Blend
+ *  yield has no entry (unrealized in b_rate, realized via recall amount). */
+export interface CashflowTotals {
+  deposits: bigint;
+  payouts: bigint;
+  swept: bigint;
+  recalled: bigint;
+  simulatedYield: bigint;
+  unattributed: bigint;
+  sweepCount: number;
+  recallCount: number;
+}

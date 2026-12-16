@@ -1,0 +1,642 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "deployLedger": 6276419,
+  "version": 2,
+  "yieldMode": "blend-mark-to-market",
+  "blendPoolContractId": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+  "deployedAt": "2026-12-16T07:22:29.187Z",
+  "accounts": {
+    "deployer": "GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2",
+    "admin": "GBBTZW7IZ4A4B2R75PCOAWH4HPHGTF6SWJG77NRMXQJD4C7UY5NONBU2",
+    "operator": "GCROQJFY7QHNYGWKPLB7PGQE3PUE7LZCQXHAYXYCF3TTCZ47CJ74UFVB",
+    "treasury": "GDEGM6ZYV3MHNOGFM6Y3WH4KUGU7TBAZI3DDNQMBH2VDKBUJAMVJBIDR",
+    "payoutRecipient": "GAT355G4TOQLNCUG76JDMSKLTKU5LUEI7RSA2SCRXXVBIFNNZFJ3Z5FP",
+    "customer1Funder": "GBU3X5I4AO4FVO55LDJ2GOSJCIQRVSRRMLKBDXWFHRE2WBZS25F2TK7B",
+    "customer2Funder": "GAAKPZ6HAJ6IUP5DGHNZGRKVVEZTJWM6JCS33RIRAJDHXGQ7HYHMZB2P"
+  },
+  "guardianMlDsaPublicKeyHex": "27d6a3c4c59b8d086399efccf7b10d2426c0fa1a0739cd8babac295087a3cbf974aabbdc00611c1b0ac4c39fd2320822ecb58439a0bf640cba60e8fdaee78129cad62ce63519875b355462c756ae7e6360242191b510a224865e4561bfcc8751be5d0755055294aeb12cea2409d853ae6d6675e236e7c876ab2d3c173838c879296cd2fca158bd4671aadb1a5927d8a0cdac36bb5c482ea3491f065352bf1542921d99360319653144cee06329eae556e6e1709c716a6eb9f0f210b0a6dc7dab8d907bb337b672394a00ba5892bd3388368c78f16eb5dbea9bd545b28514630ec5fc2f18b9d5ba6b45263609f7a542cf8b6b064aac7852ddc82dc9e73b5bad588f1cb3c10a45d9c5d6b79f7d68dfeb77f835b3725abda1afe4a7530e77a0c2ca9875208f88cf3fbe9d450d5553bd061927a18035a86a6f073f5cb6b5a85c071b046528836ec6f113e48ce45e3722f9e0e8126a9e4dd36782b223040baec678ef2500d7bf38d2a640277cdd7f79c46037ffa9a0a4a74d252dc01aaeb10172be93facfcc3717c634edc07656c2184236923c3e58a816338a79aab3c96e9df64b562c9ce1b68b305d0a5a4c2019e6246ae6ce85c4d34bb8a2c543cdcfdfef5c9c7e32c6739384ab774cc2db7572a1ac11bf9f3fd8d98d21dfa94e57dd486e63067b2f47e120901da5ddf64f91b5d2cf68fb36f819459ce8731205d62b85e2ed76f6ae029443455aed99337c82279bdc5a5115f1d8dde9a6838fe6cefabb9c8e05f9330da900bfc09d6f8f39bdc24d90e7b5669ca99d74d6e4a07579888026da99b8910e829b7f07977cbe71e8ed6d5014bc40d92693dcf673a81d2a9bd5dcc27e33ed4309c63a1351adb3b20c379d10207190fb67f2e167efc0f82f3fab362b3c039e48983682e185b10004cb40789dedc1ff355a30ed69881f88d2f9993ca9ad526bef7a2084da2da111128e411a777c6e3cdeed1ebc80fa927b463b12b2faa48ae3f529c7392d6d44a81f7d9eb96e025e92e99e23d355781d248c7ecd272392a4051d53fc510d1509d1bf07ecb099a8c206b7793f3fb94818b0efcf58e49d582c357dd0e671ab65f0de4da13a553972df00cc947e2eb97ebb9d24fc6f8f80badd891aebaaa7d9054e2eee96f7a64c33d55704fce2f0fa9b53ccaa8ef26a53b4e8154a30e6a0b5ce2325ce3605e747a064719b4399c287c58069a2bc3b088e2e9ab56cadf6d161e75727d5520aea6242b9d773b722a5c988478086d250588d3eb7f47770821f15265a7abe0a3bb31daf69e099f6ed18adad7c932a42bbc4d2a61c285a0f3589ef2e439a49382418271ae0584f5ecf1258ed9233435ffc18c787596f52e8495e4da382c6e73dea13a1920bedb238e00463f3a5993cf52001fc0ca59177f00a429627fa8e0f9627cfc23974a762b5dd99b917f2eeaba202b29644d3766dea261b2bd28323f3b92ef8cf45e19186f0b78c7c4e14cd7d46ab99ab84bacada9995166a245149dbb3f93706a547db559784a3aae5f02aa70c774bcca40ea9efca662d6f97ae6258ba2fe0997e225576cd68f893821d8ef44bb4dd547fd9290bb23c74856134daf3b272c7c43b86c95d3114293f12596b3a40ca844f77fe9f73c44ea8d0c95db43ab1659685750f34ae42469012edd048fcc53c1355879dcf8cce16c7cbb1f3a29830d4a32763529ec584b91c75cfb2ee53b7af20067d5c90c38998eb337ec15ebed5676f24654a845107dc49dcce50243e9e18a1d7a7b3a5d5f3b36402a6e1566c663e889c25f8420874b484139c946ad0d05923fe7d8fcc1eac1c0cb0ce174cb41cbc3e848639dcf8dfb65370641cb9d2c906ffa98f03cca8b93dee467599103a3307a6cd88452b85b736315f47858375722c847de652fab51a5a6fac5e9f58c4471b60e1aaf879512c90b6f6df4490b6d57d1891f45648e4fb233a1ace2089be2b1c8b6883b8e57458ed0e7e19b13834c179a8da083addbc43e3cdbb02685d2ac80e77ff9788c8e9b59f4a6bee9a2f97bcd96ea66809640c54f4d33924e24ad810109f419863330a7139e2bad0e1e77af94dd5485067a005b43d269924ede6a0df75c5b98a15b0212b5868c80ede3b7fcd596fd3bf9fbbce7ce7a70d9b2ebd56b4de1fa76fac668ba4d29479630ea8781b362a16459f74babe0447d30c5c7d394d3c0baac8bd04fbeeb2f39c31e4d29b7afa4c9cfa12631dcbf6d65bf56bd55ed233e4a27ced7812b0809411a41bc22bf3b6b04ea30c95367de2e69651d4629a198f1e238847e191944554bed53e95d9a345f8d94dc931af9247f8255362d84c9275774de511c0bde3a81fec86438bc1b6893c4626e86e26880ff391c2a29543eb25792f1b07a1111b952413b11ab4f276f59269defae9a6d73ab5dd2273ab6521a29123c246d1caf2ad7d645dfdf8ebe350f35c102f902bf506fb6131cfda70ece716e9146851b253f19b8baa39bd96ed7f9e7a418244b2cfab3732b77715806e60ed6e796c5c1b656672526ccdadd797a27fa59fd4fc9585bdfb53aaf552caa39af69c9a0b9b085d07ca93dfafd72b93af06232711c9ba583885478ed8718e04e19d194f25fc9f0ca03eef5b04335d9d4240e889d99d97d44a4ee00ab205cad134e22c403b8f31f32cb8a431ae0cef5aa9ea37e94e86bd91c7e6b9625daf8c20ce8b81753dd9fcca944a5f3bc48e7a7f48b272080274f947396c010ba47fb2c12b999f66f56acae65f8c43fa09c7b199410f81d864",
+  "tokenContractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "contracts": {
+    "blendAdapter": {
+      "contractId": "CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD",
+      "wasmHash": "53ff24b604bdded118d98a782953d66b7472268fe882cc75c045f9a7e70ac105",
+      "wasmBytes": 13325,
+      "uploadTxHash": "62b0a37977fddb5d76b28bb1111e02125a794b43bc62fd136b74abbf98e1a4e3",
+      "deployTxHash": "9695082bdf08ee0a9caf28dff3f838049ad5e2636a825909a617cb586bfee151"
+    },
+    "pqGuardianVerifier": {
+      "contractId": "CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR",
+      "wasmHash": "bf82ca0dac77867a39460891e925c5035ade81df2b3df39f619a0576d6607bcb",
+      "wasmBytes": 2726,
+      "uploadTxHash": "926114027a207bdf9ddec4cfdba566c9dce14c8dc2c9670c3e07b8908817ec85",
+      "deployTxHash": "6f40bfbe000a35e7571d974f9a3bd524b77b72f0f2b1fe1ded557fd227ea8f26"
+    },
+    "omnibusVault": {
+      "contractId": "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD",
+      "wasmHash": "7203dce6b0cb5e2f016619874a7dfa531d8f497f36b542fb69fe160b55ac7ab9",
+      "wasmBytes": 18261,
+      "uploadTxHash": "338c5a212172de0fe7b609191f24075deb1713e0c8c011ffc218a6a73bd6d9b5",
+      "deployTxHash": "13f87d4ab97d16fb16007411125ed1d665c854aeb5fae4c47496195410df6975"
+    }
+  },
+  "policy": {
+    "maxTxAmountStroops": "500000000",
+    "dailyLimitStroops": "1000000000",
+    "reserveFloorBps": 2000
+  },
+  "operatorExpiryLedger": 7276413,
+  "customers": [
+    {
+      "id": 1,
+      "label": "Customer 1",
+      "wAddress": "WDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ6AAAAAAAAAAAAFMSW"
+    },
+    {
+      "id": 2,
+      "label": "Customer 2",
+      "wAddress": "WDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ6AAAAAAAAAAAAI5BW"
+    }
+  ],
+  "authCredentials": "address-v2",
+  "seed": {
+    "steps": [
+      {
+        "step": "admin_set_recipient_allowlist",
+        "status": "success",
+        "txHash": "90b55759fc228e8ab971c117e344942354f8b59052b0978655e7a0a89126d2fd",
+        "ledger": 6276422,
+        "detail": "allowlist GAT355G4TOQLNCUG76JDMSKLTKU5LUEI7RSA2SCRXXVBIFNNZFJ3Z5FP"
+      },
+      {
+        "step": "customer1_deposit_cap84",
+        "status": "success",
+        "txHash": "815257efa0193c88887d2a154ddbb61e133014ded607cab2f48c4a17f6a2c543",
+        "ledger": 6276423,
+        "detail": "1200000000 stroops to WDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ6AAAAAAAAAAAAFMSW"
+      },
+      {
+        "step": "customer2_deposit_cap84",
+        "status": "success",
+        "txHash": "362ad9eb82442c17679c890a10eca1f78d7c9980fb874ad9af90ef7c8decf62c",
+        "ledger": 6276424,
+        "detail": "800000000 stroops to WDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ6AAAAAAAAAAAAI5BW"
+      },
+      {
+        "step": "operator_payout_customer1",
+        "status": "success",
+        "txHash": "eeb69afe3aaad88fbcb0bf4f58e865a9995dd77c1c9f7bc223a5bd7ad40a9210",
+        "ledger": 6276425,
+        "detail": "10 XLM"
+      },
+      {
+        "step": "operator_sweep_to_blend",
+        "status": "success",
+        "txHash": "0d7f4978a9c913bf4e305fbbb102c32f0904ff09fc80f8d4a37386c6e085ab1a",
+        "ledger": 6276426,
+        "detail": "50 XLM supplied to Blend TestnetV2 XLM reserve (Supply=0)"
+      },
+      {
+        "step": "operator_recall_from_blend",
+        "status": "success",
+        "txHash": "e2d8cbf63b14569963c19dca0b2ed74a11fcfb3b87cc2ded2222be0d264d3012",
+        "ledger": 6276434,
+        "detail": "20 XLM recalled from Blend (Withdraw=1)"
+      },
+      {
+        "step": "guardian_mldsa_set_frozen_true",
+        "status": "success",
+        "txHash": "11f452ee50a109b850d636e655eb06c8a7d2b08675d49c0282ffe929f9c38f4b",
+        "ledger": 6276435,
+        "detail": "ML-DSA-65 guardian"
+      },
+      {
+        "step": "operator_payout_while_frozen_must_fail",
+        "status": "failed-as-expected",
+        "error": "HostError: Error(Contract, #7)",
+        "detail": "host simulation rejected (VaultFrozen); not submitted"
+      },
+      {
+        "step": "admin_set_frozen_false",
+        "status": "success",
+        "txHash": "146ee69b3007e5b50c7f626c3b5de1c59736ea8bdcc3f012820dba58cbaf3d41",
+        "ledger": 6276436
+      }
+    ],
+    "snapshot": {
+      "daily_spent": "100000000",
+      "day": "20803",
+      "frozen": false,
+      "liquid": "1600000000",
+      "max_withdrawable": "300001810",
+      "policy": {
+        "daily_limit": "1000000000",
+        "max_tx_amount": "500000000",
+        "reserve_floor_bps": 2000
+      },
+      "total": "1900001810",
+      "yield_balance": "300001810"
+    },
+    "reconcile": {
+      "indexerInserted": 5,
+      "indexerDuplicates": 0,
+      "indexerSkipped": 1337,
+      "entries": [
+        {
+          "kind": "deposit",
+          "customerId": "1",
+          "amountStroops": "1200000000",
+          "txHash": "815257efa0193c88887d2a154ddbb61e133014ded607cab2f48c4a17f6a2c543",
+          "ledgerSeq": 6276423
+        },
+        {
+          "kind": "deposit",
+          "customerId": "2",
+          "amountStroops": "800000000",
+          "txHash": "362ad9eb82442c17679c890a10eca1f78d7c9980fb874ad9af90ef7c8decf62c",
+          "ledgerSeq": 6276424
+        },
+        {
+          "kind": "payout",
+          "customerId": "1",
+          "amountStroops": "100000000",
+          "txHash": "eeb69afe3aaad88fbcb0bf4f58e865a9995dd77c1c9f7bc223a5bd7ad40a9210",
+          "ledgerSeq": 6276425
+        },
+        {
+          "kind": "sweep",
+          "customerId": null,
+          "amountStroops": "500000000",
+          "txHash": "0d7f4978a9c913bf4e305fbbb102c32f0904ff09fc80f8d4a37386c6e085ab1a",
+          "ledgerSeq": 6276426
+        },
+        {
+          "kind": "recall",
+          "customerId": null,
+          "amountStroops": "200000000",
+          "txHash": "e2d8cbf63b14569963c19dca0b2ed74a11fcfb3b87cc2ded2222be0d264d3012",
+          "ledgerSeq": 6276434
+        }
+      ],
+      "customerBalances": [
+        {
+          "id": 1,
+          "balanceStroops": "1100000000"
+        },
+        {
+          "id": 2,
+          "balanceStroops": "800000000"
+        }
+      ],
+      "customersTotalStroops": "1900000000",
+      "unattributedStroops": "0",
+      "cashflow": {
+        "deposits": "2000000000",
+        "payouts": "100000000",
+        "swept": "500000000",
+        "recalled": "200000000",
+        "simulatedYield": "0",
+        "unattributed": "0",
+        "sweepCount": 1,
+        "recallCount": 1
+      },
+      "blendMtm": {
+        "mode": "blend-mark-to-market",
+        "blendValue": "300001810",
+        "accruedYield": "1810",
+        "assets": "1900001810",
+        "liabilities": "1900000000",
+        "surplus": "1810",
+        "roundingBound": "2",
+        "cycles": 1,
+        "accruedNonNegative": true,
+        "accruedWithinRounding": true,
+        "solvent": true,
+        "solventWithinRounding": true,
+        "reconciled": true
+      },
+      "twoProof": {
+        "classification": "SOLVENT_WITH_YIELD",
+        "two_proof_verified": true,
+        "proof_a": {
+          "cashflow_delta": "0",
+          "verified": true,
+          "liquid": "1600000000",
+          "net_swept_principal": "300000000",
+          "customer_principal": "1900000000",
+          "deposits": "2000000000",
+          "payouts": "100000000",
+          "swept": "500000000",
+          "recalled": "200000000",
+          "unattributed": "0",
+          "simulated_yield": "0",
+          "sweep_count": 1,
+          "recall_count": 1
+        },
+        "proof_b": {
+          "surplus": "1810",
+          "liquid": "1600000000",
+          "blend_mtm": "300001810",
+          "liabilities": "1900000000",
+          "dust_bound_stroops": "2",
+          "k_sweeps": "2",
+          "cycles": 1,
+          "max_rounding_per_cycle_stroops": "2"
+        },
+        "cashflow_delta": "0",
+        "net_swept_principal": "300000000",
+        "customer_principal": "1900000000",
+        "blend_mtm": "300001810",
+        "dust_bound_stroops": "2",
+        "k_sweeps": "2",
+        "max_withdrawable": "300001810",
+        "serviceable_assets": "1900001810",
+        "serviceable_coverage_bps": "10000",
+        "net_supplied_principal_ledger": "300000000",
+        "net_supplied_principal_matches_ledger": true
+      },
+      "classification": "SOLVENT_WITH_YIELD",
+      "cashflowDeltaStroops": "0",
+      "accruedYieldStroops": "1810",
+      "note": "accruedYield = blendValue - net swept principal, measured live; may be 0 or negative dust, reported as measured, no APY claimed"
+    },
+    "seededAt": "2026-12-16T07:23:58.404Z",
+    "blend": {
+      "poolContractId": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+      "adapterContractId": "CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD",
+      "asset": "XLM SAC (testnet)",
+      "reserveBeforeSweep": {
+        "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "config": {
+          "c_factor": 9000000,
+          "decimals": 7,
+          "enabled": true,
+          "index": 0,
+          "l_factor": 9000000,
+          "max_util": 9500000,
+          "r_base": 5000,
+          "r_one": 300000,
+          "r_three": 10000000,
+          "r_two": 2000000,
+          "reactivity": 50,
+          "supply_cap": "170141183460469231731687303715884105727",
+          "util": 5000000
+        },
+        "data": {
+          "b_rate": "3326719120480",
+          "b_supply": "530636737213979",
+          "backstop_credit": "80339882914781",
+          "d_rate": "4677599224859",
+          "d_supply": "368439790889510",
+          "ir_mod": "100000000",
+          "last_time": "1797405779"
+        },
+        "scalar": "10000000"
+      },
+      "snapAfterSweep": {
+        "daily_spent": "100000000",
+        "day": "20803",
+        "frozen": false,
+        "liquid": "1400000000",
+        "max_withdrawable": "499999999",
+        "policy": {
+          "daily_limit": "1000000000",
+          "max_tx_amount": "500000000",
+          "reserve_floor_bps": 2000
+        },
+        "total": "1899999999",
+        "yield_balance": "499999999"
+      },
+      "bTokensAfterSweep": "150298172",
+      "snapAfterWait": {
+        "daily_spent": "100000000",
+        "day": "20803",
+        "frozen": false,
+        "liquid": "1400000000",
+        "max_withdrawable": "500001379",
+        "policy": {
+          "daily_limit": "1000000000",
+          "max_tx_amount": "500000000",
+          "reserve_floor_bps": 2000
+        },
+        "total": "1900001379",
+        "yield_balance": "500001379"
+      },
+      "reserveAfterWait": {
+        "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "config": {
+          "c_factor": 9000000,
+          "decimals": 7,
+          "enabled": true,
+          "index": 0,
+          "l_factor": 9000000,
+          "max_util": 9500000,
+          "r_base": 5000,
+          "r_one": 300000,
+          "r_three": 10000000,
+          "r_two": 2000000,
+          "reactivity": 50,
+          "supply_cap": "170141183460469231731687303715884105727",
+          "util": 5000000
+        },
+        "data": {
+          "b_rate": "3326729615262",
+          "b_supply": "530636887512151",
+          "backstop_credit": "80340501683508",
+          "d_rate": "4677616019156",
+          "d_supply": "368439790889510",
+          "ir_mod": "100000000",
+          "last_time": "1797405819"
+        },
+        "scalar": "10000000"
+      },
+      "waitSeconds": 35,
+      "snapAfterRecall": {
+        "daily_spent": "100000000",
+        "day": "20803",
+        "frozen": false,
+        "liquid": "1600000000",
+        "max_withdrawable": "300001574",
+        "policy": {
+          "daily_limit": "1000000000",
+          "max_tx_amount": "500000000",
+          "reserve_floor_bps": 2000
+        },
+        "total": "1900001574",
+        "yield_balance": "300001574"
+      },
+      "finalReserve": {
+        "asset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "config": {
+          "c_factor": 9000000,
+          "decimals": 7,
+          "enabled": true,
+          "index": 0,
+          "l_factor": 9000000,
+          "max_util": 9500000,
+          "r_base": 5000,
+          "r_one": 300000,
+          "r_three": 10000000,
+          "r_two": 2000000,
+          "reactivity": 50,
+          "supply_cap": "170141183460469231731687303715884105727",
+          "util": 5000000
+        },
+        "data": {
+          "b_rate": "3326733550859",
+          "b_supply": "530636827393071",
+          "backstop_credit": "80340733724972",
+          "d_rate": "4677622317104",
+          "d_supply": "368439790889510",
+          "ir_mod": "100000000",
+          "last_time": "1797405834"
+        },
+        "scalar": "10000000"
+      },
+      "finalBTokens": "90179092",
+      "interestObservedStroops": "1380"
+    }
+  },
+  "persistentTtlExtension": {
+    "extendedAt": "2026-12-16T07:24:34.973Z",
+    "extendToLedgers": 3110399,
+    "maxEntryTtlSource": "configSettingStateArchival.max_entry_ttl via RPC getLedgerEntries",
+    "txHash": "0ec7411720bffe6caba7dafabe984a9c1d715ee959b685d70aa3ef21e5eebab0",
+    "txLedger": 6276444,
+    "explorerUrl": "https://stellar.expert/explorer/testnet/tx/0ec7411720bffe6caba7dafabe984a9c1d715ee959b685d70aa3ef21e5eebab0",
+    "feeStroops": "1551550125",
+    "simulatedMinResourceFeeStroops": "1540550125",
+    "sourceAccount": "GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2",
+    "before": {
+      "latestLedger": 6276443,
+      "entries": [
+        {
+          "contract": "blendAdapter",
+          "contractId": "CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD",
+          "kind": "instance",
+          "label": "blendAdapter instance",
+          "present": true,
+          "liveUntilLedgerSeq": 9276415,
+          "remainingLedgers": 2999972
+        },
+        {
+          "contract": "blendAdapter",
+          "contractId": "CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD",
+          "kind": "code",
+          "label": "blendAdapter code",
+          "present": true,
+          "liveUntilLedgerSeq": 9276415,
+          "remainingLedgers": 2999972
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR",
+          "kind": "instance",
+          "label": "pqGuardianVerifier instance",
+          "present": true,
+          "liveUntilLedgerSeq": 6397376,
+          "remainingLedgers": 120933
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR",
+          "kind": "code",
+          "label": "pqGuardianVerifier code",
+          "present": true,
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3109063
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD",
+          "kind": "instance",
+          "label": "omnibusVault instance",
+          "present": true,
+          "liveUntilLedgerSeq": 6397378,
+          "remainingLedgers": 120935
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD",
+          "kind": "code",
+          "label": "omnibusVault code",
+          "present": true,
+          "liveUntilLedgerSeq": 6397377,
+          "remainingLedgers": 120934
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD",
+          "kind": "persistent",
+          "label": "omnibusVault Allowlist(payoutRecipient)",
+          "present": true,
+          "liveUntilLedgerSeq": 6397381,
+          "remainingLedgers": 120938
+        },
+        {
+          "contract": "nativeSac",
+          "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "kind": "sac-balance",
+          "label": "native SAC Balance(vault)",
+          "present": true,
+          "liveUntilLedgerSeq": 6794823,
+          "remainingLedgers": 518380
+        },
+        {
+          "contract": "nativeSac",
+          "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "kind": "sac-balance",
+          "label": "native SAC Balance(adapter)",
+          "present": true,
+          "liveUntilLedgerSeq": 6794826,
+          "remainingLedgers": 518383
+        },
+        {
+          "contract": "blendAdapter",
+          "contractId": "CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD",
+          "kind": "persistent",
+          "label": "blendAdapter BTokenBalance(vault)",
+          "present": true,
+          "liveUntilLedgerSeq": 9276426,
+          "remainingLedgers": 2999983
+        },
+        {
+          "contract": "blendPool",
+          "contractId": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+          "kind": "persistent",
+          "label": "blendPool Positions(blendAdapter)",
+          "present": true,
+          "liveUntilLedgerSeq": 8350026,
+          "remainingLedgers": 2073583
+        }
+      ]
+    },
+    "after": {
+      "latestLedger": 6276444,
+      "entries": [
+        {
+          "contract": "blendAdapter",
+          "contractId": "CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD",
+          "kind": "instance",
+          "label": "blendAdapter instance",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "blendAdapter",
+          "contractId": "CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD",
+          "kind": "code",
+          "label": "blendAdapter code",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR",
+          "kind": "instance",
+          "label": "pqGuardianVerifier instance",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR",
+          "kind": "code",
+          "label": "pqGuardianVerifier code",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD",
+          "kind": "instance",
+          "label": "omnibusVault instance",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD",
+          "kind": "code",
+          "label": "omnibusVault code",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD",
+          "kind": "persistent",
+          "label": "omnibusVault Allowlist(payoutRecipient)",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "nativeSac",
+          "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "kind": "sac-balance",
+          "label": "native SAC Balance(vault)",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "nativeSac",
+          "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "kind": "sac-balance",
+          "label": "native SAC Balance(adapter)",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "blendAdapter",
+          "contractId": "CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD",
+          "kind": "persistent",
+          "label": "blendAdapter BTokenBalance(vault)",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "blendPool",
+          "contractId": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+          "kind": "persistent",
+          "label": "blendPool Positions(blendAdapter)",
+          "present": true,
+          "liveUntilLedgerSeq": 9386843,
+          "remainingLedgers": 3110399
+        }
+      ]
+    },
+    "snapshotAfter": {
+      "liquid": "1600000000",
+      "yield_balance": "300002757",
+      "max_withdrawable": "300002757",
+      "total": "1900002757",
+      "frozen": false
+    },
+    "extendedLabels": [
+      "blendAdapter instance",
+      "blendAdapter code",
+      "pqGuardianVerifier instance",
+      "pqGuardianVerifier code",
+      "omnibusVault instance",
+      "omnibusVault code",
+      "omnibusVault Allowlist(payoutRecipient)",
+      "native SAC Balance(vault)",
+      "native SAC Balance(adapter)",
+      "blendAdapter BTokenBalance(vault)",
+      "blendPool Positions(blendAdapter)"
+    ],
+    "note": "Persistent + SAC balance TTLs extended to network max (instance/WASM already at max from ttlExtension); DailyOutflow skipped as disposable; Blend BTokenBalance(vault)/Positions(blendAdapter) included when a blendAdapter is recorded and the entries exist; no vault balance/state change (snapshot recorded after; exact 160/35/195 XLM asserted only for the v1 simulated-adapter deployment)."
+  }
+}

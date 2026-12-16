@@ -38,3 +38,22 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
 dt { color: #7d8b7f; } dd { margin: 0; text-align: right; }
 a { color: #7ee2a0; }
 footer { margin: 20px 0 8px; }
+
+h3 { font-size: 13px; color: #d7e0d8; margin: 18px 0 8px; }
+.badge.testnet { color: #ffb454; border-color: #ffb454; background: #241a08; vertical-align: middle; }
+select, textarea { background: #050807; border: 1px solid #35503c; color: #d7e0d8; padding: 8px 10px; border-radius: 4px; font-family: inherit; }
+textarea.wide { width: 100%; margin: 6px 0; }
+button:disabled { opacity: .5; cursor: wait; }
+.proof-json { overflow-x: auto; background: #050807; border: 1px solid #1d2b21; padding: 10px; border-radius: 4px; }
+.sandbox .row { align-items: center; flex-wrap: wrap; }
+
+/* Landing / market-fit layer: screenshot-ready at 1280 and mobile. */
+.hero { padding: 28px 4px 8px; }
+.hero-title { font-size: clamp(26px, 4.5vw, 44px); line-height: 1.15; color: #f2f7f2; text-transform: none; letter-spacing: 0; margin: 10px 0 14px; max-width: 20ch; }
+.hero-lede { font-size: 15px; line-height: 1.65; color: #c9d6cb; max-width: 72ch; }
+.cta { display: inline-block; background: #0f1f13; border: 1px solid #2f9e5f; color: #7ee2a0; padding: 10px 14px; border-radius: 4px; text-decoration: none; font-size: 13px; }
+.cta.ghost { background: transparent; border-color: #35503c; color: #9db8a4; }
+.hero .row { margin: 16px 0 10px; }
+.panel p.small { line-height: 1.65; color: #c9d6cb; }
+.panel table td { line-height: 1.5; }
+@media (max-width: 700px) { .grid3 { grid-template-columns: 1fr; } .panel { overflow-x: auto; } }

@@ -23,7 +23,7 @@ export interface LedgerEntry {
  *  on-chain snapshot() read; the API currently returns fixture or
  *  not_configured, and the UI displays the source verbatim. */
 export interface Snapshot {
-  source: "fixture" | "not_configured" | "live";
+  source: "fixture" | "not_configured" | "live" | "recorded-manifest";
   liquid: string;
   yieldBalance: string;
   total: string;
@@ -44,6 +44,7 @@ export interface Reconcile {
   unattributed?: string;
   onChainTotal: string;
   onChainTotalSource: string;
+  ledger?: number | null;
 }
 
-export type Mode = "demo" | "api";
+export type Mode = "demo" | "api" | "browser";

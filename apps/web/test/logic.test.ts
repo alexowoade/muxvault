@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { explorerTxUrl, stroopsToXlm, truncateAddress, xlmToStroops } from "../src/format.js";
 import { resolveMode, snapshotSourceLabel } from "../src/mode.js";
 import { simulateGuardianFreeze, simulatePayout, simulateSweep, type PolicyState } from "../src/policy.js";
+import { proofPath } from "../src/api.js";
 
 test("stroops formatting is exact, no floats", () => {
   assert.equal(stroopsToXlm(0n), "0");
@@ -67,4 +68,10 @@ test("reserve floor sweep simulation", () => {
 test("guardian freeze simulation", () => {
   assert.equal(simulateGuardianFreeze(base).ok, true);
   assert.match(simulateGuardianFreeze({ ...base, frozen: true }).detail, /already frozen/);
+});
+
+test("proof path is the ledger-api route, not the vite proxy prefix", () => {
+  assert.equal(proofPath("1"), "/customers/1/proof");
+  assert.equal(proofPath("42"), "/customers/42/proof");
+  assert.ok(!proofPath("1").startsWith("/api/"));
 });

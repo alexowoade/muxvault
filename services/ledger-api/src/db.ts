@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { deriveCustomerAddress, assertU64 } from "@muxvault/cap84-kit";
-import type { Customer, EntryKind, InsertResult, LedgerEntry, NewEntry } from "./types.js";
+import type { CashflowTotals, Customer, EntryKind, InsertResult, LedgerEntry, NewEntry } from "./types.js";
 
 /**
  * SQLite sub-ledger via node:sqlite (built into Node 24, no native build).
@@ -104,11 +104,41 @@ export class LedgerDb {
     return balance;
   }
 
+  /**
+   * Balances for provisioned customers UNION customer ids discovered in
+   * ledger entries. A deposit to a W address whose id was never
+   * provisioned (e.g. a judge deposit) is indexed with its customer_id;
+   * it must appear here or reconciliation/proofs would miss real money.
+   * Sorted by customerId ascending (bigint order, safe past 2^53).
+   */
   allBalances(): { customerId: bigint; balance: bigint }[] {
-    return this.listCustomers().map((c) => ({
-      customerId: BigInt(c.id),
-      balance: this.customerBalance(c.id),
-    }));
+    const ids = new Set<string>(this.listCustomers().map((c) => c.id));
+    const rows = this.db
+      .prepare(
+        "SELECT DISTINCT customer_id FROM ledger_entries WHERE customer_id IS NOT NULL",
+      )
+      .all() as { customer_id: string }[];
+    for (const r of rows) ids.add(r.customer_id);
+    return [...ids]
+      .map((id) => ({ customerId: BigInt(id), balance: this.customerBalance(id) }))
+      .sort((a, b) => (a.customerId < b.customerId ? -1 : a.customerId > b.customerId ? 1 : 0));
+  }
+
+  /** True if the id is provisioned or has any ledger entry. */
+  knownCustomer(id: string): boolean {
+    if (this.getCustomer(id)) return true;
+    const row = this.db
+      .prepare("SELECT 1 AS one FROM ledger_entries WHERE customer_id = ? LIMIT 1")
+      .get(id) as { one: number } | undefined;
+    return row !== undefined;
+  }
+
+  /** Highest ledger_seq among entries, or null if none carry one. */
+  maxLedgerSeq(): number | null {
+    const row = this.db
+      .prepare("SELECT MAX(ledger_seq) AS max_seq FROM ledger_entries")
+      .get() as { max_seq: number | null };
+    return row.max_seq;
   }
 
   private sumKind(kind: string): bigint {
@@ -131,6 +161,60 @@ export class LedgerDb {
   /** unattributed + undistributed simulated yield. */
   undistributed(): bigint {
     return this.unattributed() + this.undistributedYield();
+  }
+
+  /** Gross per-kind sums for two-proof cashflow reconciliation (Proof A).
+   *  Derived from entries like every other balance; sweep/recall are
+   *  internal moves for customer balances but are the cashflow legs that
+   *  tie liquid to customer principal.
+   *
+   *  Single SELECT statement = single read snapshot: net swept
+   *  (swept - recalled) and sweep/recall counts can never straddle a
+   *  concurrent insert the way per-kind queries could. Amounts are
+   *  summed in JS as bigint (TEXT stroops may exceed SQLite int64). */
+  cashflowTotals(): CashflowTotals {
+    const rows = this.db
+      .prepare(
+        "SELECT kind, amount_stroops FROM ledger_entries " +
+          "WHERE kind IN ('deposit','payout','sweep','recall','yield','unattributed')",
+      )
+      .all() as { kind: string; amount_stroops: string }[];
+    const totals: CashflowTotals = {
+      deposits: 0n,
+      payouts: 0n,
+      swept: 0n,
+      recalled: 0n,
+      simulatedYield: 0n,
+      unattributed: 0n,
+      sweepCount: 0,
+      recallCount: 0,
+    };
+    for (const row of rows) {
+      const amount = BigInt(row.amount_stroops);
+      switch (row.kind) {
+        case "deposit":
+          totals.deposits += amount;
+          break;
+        case "payout":
+          totals.payouts += amount;
+          break;
+        case "sweep":
+          totals.swept += amount;
+          totals.sweepCount += 1;
+          break;
+        case "recall":
+          totals.recalled += amount;
+          totals.recallCount += 1;
+          break;
+        case "yield":
+          totals.simulatedYield += amount;
+          break;
+        case "unattributed":
+          totals.unattributed += amount;
+          break;
+      }
+    }
+    return totals;
   }
 
   // ---- entries ----

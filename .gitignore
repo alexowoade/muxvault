@@ -7,3 +7,9 @@ dist/
 
 deployments/testnet-keys.json
 deployments/*.db
+
+deployments/testnet-v2-keys.json
+deployments/*.db
+deployments/sandbox-keys.json
+
+/.tmp/

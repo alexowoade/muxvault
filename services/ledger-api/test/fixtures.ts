@@ -60,9 +60,10 @@ export function vaultPayoutEvent(opts: {
   customerId: bigint;
   amount: bigint;
   ledger?: number;
+  id?: string;
 }): RpcEventLike & { id?: string } {
   return {
-    id: `${opts.txHash}-1`,
+    id: opts.id ?? `${opts.txHash}-1`,
     contractId: VAULT,
     ledger: opts.ledger ?? 1001,
     txHash: opts.txHash,
@@ -76,10 +77,10 @@ export function vaultPayoutEvent(opts: {
 
 export function vaultAmountEvent(
   name: "sweep" | "recall",
-  opts: { txHash: string; amount: bigint; ledger?: number },
+  opts: { txHash: string; amount: bigint; ledger?: number; id?: string },
 ): RpcEventLike & { id?: string } {
   return {
-    id: `${opts.txHash}-1`,
+    id: opts.id ?? `${opts.txHash}-1`,
     contractId: VAULT,
     ledger: opts.ledger ?? 1002,
     txHash: opts.txHash,

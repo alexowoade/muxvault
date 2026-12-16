@@ -321,5 +321,199 @@
       }
     ],
     "totalFeeChargedStroops": "1867905498"
+  },
+  "persistentTtlExtension": {
+    "extendedAt": "2026-12-16T06:00:39.602Z",
+    "extendToLedgers": 3110399,
+    "maxEntryTtlSource": "configSettingStateArchival.max_entry_ttl via RPC getLedgerEntries",
+    "txHash": "24547cd2014f244f9c66f04859217d322d6c5406c0f61abc789fba7be4eebe94",
+    "txLedger": 6275437,
+    "explorerUrl": "https://stellar.expert/explorer/testnet/tx/24547cd2014f244f9c66f04859217d322d6c5406c0f61abc789fba7be4eebe94",
+    "feeStroops": "18586436",
+    "simulatedMinResourceFeeStroops": "7586436",
+    "sourceAccount": "GDBXIGIDIMFJIAFZMNYUH5PY7YJPUE5IJZOJXMVSQUA3N3JPFBUVCVWO",
+    "before": {
+      "latestLedger": 6275435,
+      "entries": [
+        {
+          "contract": "yieldVaultAdapter",
+          "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+          "kind": "instance",
+          "label": "yieldVaultAdapter instance",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110071
+        },
+        {
+          "contract": "yieldVaultAdapter",
+          "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+          "kind": "code",
+          "label": "yieldVaultAdapter code",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110071
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CCBWQ6GU3YCJW5E5EIGI4UZVEKLHJHKOJCZ4EX7HJ6CEOFTXUO7SJTN7",
+          "kind": "instance",
+          "label": "pqGuardianVerifier instance",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110071
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CCBWQ6GU3YCJW5E5EIGI4UZVEKLHJHKOJCZ4EX7HJ6CEOFTXUO7SJTN7",
+          "kind": "code",
+          "label": "pqGuardianVerifier code",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110071
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+          "kind": "instance",
+          "label": "omnibusVault instance",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110071
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+          "kind": "code",
+          "label": "omnibusVault code",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110071
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+          "kind": "persistent",
+          "label": "omnibusVault Allowlist(payoutRecipient)",
+          "liveUntilLedgerSeq": 6395642,
+          "remainingLedgers": 120207
+        },
+        {
+          "contract": "yieldVaultAdapter",
+          "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+          "kind": "persistent",
+          "label": "yieldVaultAdapter Balance(vault)",
+          "liveUntilLedgerSeq": 6395646,
+          "remainingLedgers": 120211
+        },
+        {
+          "contract": "nativeSac",
+          "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "kind": "sac-balance",
+          "label": "native SAC Balance(vault)",
+          "liveUntilLedgerSeq": 6793084,
+          "remainingLedgers": 517649
+        },
+        {
+          "contract": "nativeSac",
+          "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "kind": "sac-balance",
+          "label": "native SAC Balance(adapter)",
+          "liveUntilLedgerSeq": 6793087,
+          "remainingLedgers": 517652
+        }
+      ]
+    },
+    "after": {
+      "latestLedger": 6275437,
+      "entries": [
+        {
+          "contract": "yieldVaultAdapter",
+          "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+          "kind": "instance",
+          "label": "yieldVaultAdapter instance",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110069
+        },
+        {
+          "contract": "yieldVaultAdapter",
+          "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+          "kind": "code",
+          "label": "yieldVaultAdapter code",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110069
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CCBWQ6GU3YCJW5E5EIGI4UZVEKLHJHKOJCZ4EX7HJ6CEOFTXUO7SJTN7",
+          "kind": "instance",
+          "label": "pqGuardianVerifier instance",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110069
+        },
+        {
+          "contract": "pqGuardianVerifier",
+          "contractId": "CCBWQ6GU3YCJW5E5EIGI4UZVEKLHJHKOJCZ4EX7HJ6CEOFTXUO7SJTN7",
+          "kind": "code",
+          "label": "pqGuardianVerifier code",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110069
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+          "kind": "instance",
+          "label": "omnibusVault instance",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110069
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+          "kind": "code",
+          "label": "omnibusVault code",
+          "liveUntilLedgerSeq": 9385506,
+          "remainingLedgers": 3110069
+        },
+        {
+          "contract": "omnibusVault",
+          "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+          "kind": "persistent",
+          "label": "omnibusVault Allowlist(payoutRecipient)",
+          "liveUntilLedgerSeq": 9385836,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "yieldVaultAdapter",
+          "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+          "kind": "persistent",
+          "label": "yieldVaultAdapter Balance(vault)",
+          "liveUntilLedgerSeq": 9385836,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "nativeSac",
+          "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "kind": "sac-balance",
+          "label": "native SAC Balance(vault)",
+          "liveUntilLedgerSeq": 9385836,
+          "remainingLedgers": 3110399
+        },
+        {
+          "contract": "nativeSac",
+          "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "kind": "sac-balance",
+          "label": "native SAC Balance(adapter)",
+          "liveUntilLedgerSeq": 9385836,
+          "remainingLedgers": 3110399
+        }
+      ]
+    },
+    "snapshotAfter": {
+      "liquid": "1600000000",
+      "yield_balance": "350000000",
+      "total": "1950000000",
+      "frozen": false
+    },
+    "extendedLabels": [
+      "omnibusVault Allowlist(payoutRecipient)",
+      "yieldVaultAdapter Balance(vault)",
+      "native SAC Balance(vault)",
+      "native SAC Balance(adapter)"
+    ],
+    "note": "Persistent + SAC balance TTLs extended to network max (instance/WASM already at max from ttlExtension); DailyOutflow skipped as disposable; no vault balance/state change (snapshot verified 160/35/195 XLM, frozen false)."
   }
 }

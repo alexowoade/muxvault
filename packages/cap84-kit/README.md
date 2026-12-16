@@ -5,7 +5,12 @@ SAC deposit building, transfer-event attribution, `VaultSignature`
 authorization entries for the omnibus vault's hand-rolled `__check_auth`,
 and reconciliation receipts.
 
-Pinned: `@stellar/stellar-sdk` 17.4.0, `@noble/post-quantum` 0.6.1.
+Pinned: `@stellar/stellar-sdk` 17.4.0, `@noble/post-quantum` 0.6.1,
+`@noble/hashes` 2.2.0 (SHA-256). The package index is
+browser-isomorphic: no `node:*` imports and no `Buffer` in any module
+reachable from `index.ts`; Node-only APIs live solely in `src/cli.ts`.
+Hash outputs are unchanged from the previous `node:crypto`
+implementation (same preimages/encodings; existing vectors pass).
 Strict TypeScript. Tests: `node:test` via `tsx` (`npm test`),
 typecheck: `npm run typecheck`, build: `npm run build`.
 
@@ -132,3 +137,46 @@ const receipt = buildReconciliationReceipt({
 
 Canonical JSON has fixed key order, customers sorted by id, bigints as
 decimal strings, so the hash is reproducible by any verifier.
+
+## Two-proof reconciliation (Blend / real yield)
+
+`reconcileTwoProof` / `verifyTwoProof` (in `reconcile.ts`) split what the
+simulated-yield receipt checks as one equation into two proofs, because
+real Blend yield has no ledger entry:
+
+- Proof A, exact cashflow: `liquid + netSweptPrincipal - customerPrincipal
+  == 0`, where `netSweptPrincipal = swept - recalled` (full recall cash,
+  so recall > swept after interest is realized gives a negative net swept
+  and delta still 0) and `customerPrincipal = deposits - payouts +
+  unattributed`. Simulated yield is excluded from both sides. Non-zero
+  delta classifies `LEDGER_DRIFT` and takes precedence.
+- Proof B, MTM solvency: `surplus = liquid + blendMtm - liabilities`,
+  classified `SOLVENT_WITH_YIELD` (> 0), `SOLVENT_WITHIN_DUST`
+  (-k..0, k = cycles * per-cycle allowance capped at 2 stroops), or
+  `SOLVENCY_DEFICIT` (< -k).
+- `serviceableCoverageBps = floor((liquid + maxWithdrawable) * 10000 /
+  liabilities)`, exact BigInt; null when `maxWithdrawable` is unknown
+  (never substituted with `blendMtm`) or liabilities <= 0.
+
+## CLI (`cap84`)
+
+```bash
+npm run build
+node dist/cli.js encode <vaultC...> <customerId> [--json]
+node dist/cli.js decode <W...>
+node dist/cli.js inspect <W...|C...|G...>
+node dist/cli.js verify-proof <proof.json|->     # kit, ledger-api snake_case, or {proof:{...}} wrapper
+node dist/cli.js verify-receipt <receipt.json|-> # bare receipt or {receipt:{...}} wrapper
+node dist/cli.js inspect-tx <txHash> [--network testnet|mainnet] [--horizon-url <url>]
+```
+
+Exit codes: 0 ok, 1 verification/input failure, 2 usage error.
+`verify-receipt` recomputes all arithmetic from the customer list inside
+the receipt (`auditReconciliationReceipt`); embedded totals, delta,
+root and hash are never trusted, so a forged receipt with a
+self-consistent hash over forged canonical JSON still fails.
+`inspect-tx` is a read-only Horizon lookup; testnet is the default and
+`--network mainnet` only changes which Horizon is read, never writes.
+Recorded seed samples (labelled recorded data, not live):
+`deployments/sample-proof-customer1.json` and
+`deployments/sample-receipt.json` in the repo root.

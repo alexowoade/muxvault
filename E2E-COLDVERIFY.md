@@ -125,6 +125,13 @@ total fee charged 186.79 testnet XLM. Snapshot unchanged
 `deployments/testnet.json` (`ttlExtension`); repeatable via
 `scripts/extend-ttl.ts`.
 
+Persistent entries (vault Allowlist, adapter Balance, native SAC
+Balance(vault)/Balance(adapter)) were extended separately to
+liveUntil 9,385,836 (3,110,399 remaining), tx
+[24547cd2](https://stellar.expert/explorer/testnet/tx/24547cd2014f244f9c66f04859217d322d6c5406c0f61abc789fba7be4eebe94),
+fee 1.86 testnet XLM, snapshot unchanged 160/35/195. Record:
+`deployments/testnet.json` (`persistentTtlExtension`).
+
 ## Pre-freeze patch verification (2026-12-16)
 
 - Checkpoint captured live from RPC inside the retention window:

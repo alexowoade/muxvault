@@ -15,3 +15,7 @@ soroban-sdk = { workspace = true, features = ["testutils"] }
 ed25519-dalek = "=3.0.0"
 fips204 = { version = "=0.5.1", default-features = false, features = ["ml-dsa-65"] }
 yield-vault-adapter = { path = "../yield-vault-adapter" }
+sha2 = "=0.10.9"
+blend-adapter = { path = "../blend-adapter" }
+# Property-based stateful invariant tests only; never in the WASM build.
+proptest = "=1.12.0"

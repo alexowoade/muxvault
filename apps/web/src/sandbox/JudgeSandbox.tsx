@@ -1,0 +1,397 @@
+import { useMemo, useState } from "react";
+import { parseCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
+import { formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "../format.js";
+import type { Customer } from "../types.js";
+import { createBurnerDeps, runBurnerDeposit, type BurnerState } from "./burner.js";
+import {
+  BLEND_TESTNET_POOL_ID,
+  BLEND_USDC_TESTNET_ID,
+  RECORDED_VAULT_FROZEN_TRACE,
+  VAULTS,
+  sandboxConfig,
+  type VaultChoice,
+} from "./config.js";
+import {
+  buildInclusionProof,
+  verifyInclusionProof,
+  type InclusionProof,
+  type InclusionProofInput,
+} from "@muxvault/cap84-kit/dist/merkle.js";
+import { runLiveRedTeam, type RedTeamResult } from "./redteam.js";
+import { deriveWAddress, parseUint64 } from "./uint64.js";
+
+interface Props {
+  /** Vault id from the control room view (fixture id in DEMO FIXTURE mode). */
+  viewVaultId: string | null;
+  customers: Customer[];
+  reconcileMerkleRoot: string | null;
+  dataBadge: string;
+}
+
+export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRoot, dataBadge }: Props) {
+  const config = useMemo(
+    () =>
+      sandboxConfig({
+        VITE_VAULT_CONTRACT_ID: import.meta.env.VITE_VAULT_CONTRACT_ID as string | undefined,
+        VITE_TOKEN_CONTRACT_ID: import.meta.env.VITE_TOKEN_CONTRACT_ID as string | undefined,
+        VITE_TOKEN_LABEL: import.meta.env.VITE_TOKEN_LABEL as string | undefined,
+      }),
+    [],
+  );
+  const [vaultChoice, setVaultChoice] = useState<VaultChoice>("sandbox");
+  const vaultId = vaultChoice === "proof" ? VAULTS.proof.vaultContractId : config.vaultContractId;
+  const depositsAllowed = VAULTS[vaultChoice].depositsAllowed;
+
+  const [customerIdInput, setCustomerIdInput] = useState("42");
+  const [depositW, setDepositW] = useState("");
+  const [depositAmount, setDepositAmount] = useState("1");
+  const [burner, setBurner] = useState<BurnerState | null>(null);
+  const [burnerRunning, setBurnerRunning] = useState(false);
+  const [redTeam, setRedTeam] = useState<RedTeamResult[] | null>(null);
+  const [redTeamMeta, setRedTeamMeta] = useState<string | null>(null);
+  const [redTeamRunning, setRedTeamRunning] = useState(false);
+  const [proofCustomer, setProofCustomer] = useState<string>("");
+  const [proof, setProof] = useState<InclusionProof | null>(null);
+  const [proofMsg, setProofMsg] = useState<string | null>(null);
+  const [pastedProof, setPastedProof] = useState("");
+
+  const parsedId = parseUint64(customerIdInput);
+  let derived: string | null = null;
+  let deriveError: string | null = null;
+  if (parsedId.ok) {
+    try {
+      derived = deriveWAddress(vaultId, parsedId.value).wAddress;
+    } catch (err) {
+      deriveError = err instanceof Error ? err.message : String(err);
+    }
+  } else {
+    deriveError = parsedId.error;
+  }
+
+  async function runBurner() {
+    const targetW = (depositW.trim() || derived || "").trim();
+    let customerId: bigint;
+    try {
+      const parsed = parseCustomerAddress(targetW);
+      if (parsed.baseContractId !== vaultId) {
+        setBurner({
+          stage: "failed",
+          detail: "refused: W address base is not the sandbox vault",
+          burnerPublicKey: null,
+          wAddress: targetW,
+          customerId: parsed.customerId.toString(),
+          amountStroops: "0",
+          txHash: null,
+          explorerUrl: null,
+          ledger: null,
+          eventObserved: false,
+          attributionPending: false,
+          error: `base ${parsed.baseContractId} != vault ${vaultId}`,
+        });
+        return;
+      }
+      customerId = parsed.customerId;
+    } catch {
+      setBurner({
+        stage: "failed",
+        detail: "refused: not a valid W... muxed contract address",
+        burnerPublicKey: null,
+        wAddress: targetW,
+        customerId: "?",
+        amountStroops: "0",
+        txHash: null,
+        explorerUrl: null,
+        ledger: null,
+        eventObserved: false,
+        attributionPending: false,
+        error: "derive a W address above or paste a valid one",
+      });
+      return;
+    }
+    const amount = xlmToStroops(depositAmount);
+    if (amount === null || amount <= 0n) {
+      setBurner({
+        stage: "failed",
+        detail: "refused: invalid amount",
+        burnerPublicKey: null,
+        wAddress: targetW,
+        customerId: customerId.toString(),
+        amountStroops: "0",
+        txHash: null,
+        explorerUrl: null,
+        ledger: null,
+        eventObserved: false,
+        attributionPending: false,
+        error: "enter an amount > 0 with at most 7 decimals",
+      });
+      return;
+    }
+    setBurnerRunning(true);
+    try {
+      await runBurnerDeposit(
+        config,
+        createBurnerDeps(config),
+        { wAddress: targetW, customerId, amountStroops: amount },
+        setBurner,
+      );
+    } finally {
+      setBurnerRunning(false);
+    }
+  }
+
+  async function runRedTeam() {
+    setRedTeamRunning(true);
+    setRedTeamMeta(null);
+    try {
+      const { state, results } = await runLiveRedTeam({ ...config, vaultContractId: vaultId, adapterContractId: VAULTS[vaultChoice].adapterContractId });
+      setRedTeam(results);
+      setRedTeamMeta(
+        `live snapshot at ledger ${state.latestLedger}: liquid ${formatStroops(state.liquid.toString())} stroops, ` +
+          `maxTx ${formatStroops(state.maxTxAmount.toString())}, reserve floor ${state.reserveFloorBps} bps, frozen=${state.frozen}. ` +
+          `simulateTransaction only, nothing submitted.`,
+      );
+    } catch (err) {
+      setRedTeam(null);
+      setRedTeamMeta(`live red-team failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setRedTeamRunning(false);
+    }
+  }
+
+  async function buildAndVerifyProof() {
+    const selected = proofCustomer || customers[0]?.id || "";
+    const customer = customers.find((c) => c.id === selected);
+    if (!customer) {
+      setProofMsg("no customer selected (customer list is empty)");
+      return;
+    }
+    try {
+      const leaves = customers.map((c) => ({
+        customerId: BigInt(c.id),
+        balance: BigInt(c.balanceStroops),
+      }));
+      // Proof vault binding: use the view vault so fixture proofs bind to
+      // the fixture vault and API proofs to the deployed vault.
+      const proofVault = viewVaultId ?? vaultId;
+      const built = buildInclusionProof(proofVault, leaves, BigInt(customer.id));
+      setProof(built);
+      const verified = verifyInclusionProof(built);
+      const rootNote =
+        reconcileMerkleRoot && reconcileMerkleRoot === built.merkleRoot
+          ? " Root matches the reconciliation panel root."
+          : reconcileMerkleRoot
+            ? " Root differs from reconciliation panel root (different customer set/balances or fixture data)."
+            : "";
+      setProofMsg(
+        `proof for customer ${customer.id} over ${customers.length} displayed customer(s) ` +
+          `(${dataBadge} data): cap84-kit verify ${verified ? "VALID" : "INVALID"}.${rootNote}`,
+      );
+    } catch (err) {
+      setProofMsg(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function verifyPasted() {
+    try {
+      const parsed = JSON.parse(pastedProof) as InclusionProofInput;
+      const valid = verifyInclusionProof(parsed);
+      setProofMsg(
+        `pasted proof: ${valid ? "VALID" : "INVALID"} — cap84-kit verifyInclusionProof ` +
+          `(leaf + siblings fold ${valid ? "to" : "do not fold to"} the claimed root)`,
+      );
+    } catch (err) {
+      setProofMsg(`pasted proof is not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  async function tamperDemo() {
+    if (!proof) {
+      setProofMsg("build a proof first, then tamper with it");
+      return;
+    }
+    const tampered = { ...proof, balance: (BigInt(proof.balance) + 1n).toString() };
+    const valid = verifyInclusionProof(tampered);
+    setProofMsg(
+      `tamper check (balance +1 stroop): ${valid ? "VALID (unexpected!)" : "INVALID as expected"}`,
+    );
+  }
+
+  return (
+    <section className="panel sandbox">
+      <h2>
+        Judge Sandbox <span className="badge testnet">TESTNET ONLY</span>
+      </h2>
+      <div className="dim small">
+        No mainnet switcher exists in this UI. Sandbox vault{" "}
+        <span className="mono">{truncateAddress(vaultId, 10, 8)}</span> · deposit token{" "}
+        {config.tokenLabel} <span className="mono">{truncateAddress(config.tokenContractId, 10, 8)}</span>.
+        Blend TestnetV2 pool <span className="mono">{truncateAddress(BLEND_TESTNET_POOL_ID, 10, 8)}</span> ·
+        BlendUSDC (Blend test token, not plain USDC){" "}
+        <span className="mono">{truncateAddress(BLEND_USDC_TESTNET_ID, 10, 8)}</span>. Panels above may show{" "}
+        {dataBadge} data; sandbox actions below hit testnet RPC / Friendbot for real and say so per step.
+      </div>
+
+      <div className="row wrap">
+        <label>vault{" "}
+          <select value={vaultChoice} onChange={(e) => setVaultChoice(e.target.value as VaultChoice)}>
+            <option value="sandbox">{VAULTS.sandbox.label}</option>
+            <option value="proof">{VAULTS.proof.label}</option>
+          </select>
+        </label>
+        <span className="dim small mono">{vaultId}</span>
+      </div>
+      {!depositsAllowed && <div className="notice">Proof vault is immutable: derive/proof/red-team only, deposits disabled so judge funds never pollute cold-clone e2e.</div>}
+      <h3>1 · Derive a CAP-84 W address (any uint64)</h3>
+      <div className="row">
+        <input
+          value={customerIdInput}
+          onChange={(e) => setCustomerIdInput(e.target.value)}
+          placeholder="customer id, 0 .. 18446744073709551615"
+          className="mono"
+          inputMode="numeric"
+        />
+        <button
+          onClick={() =>
+            setCustomerIdInput(
+              BigInt(Math.floor(Math.random() * 1_000_000_000)).toString(),
+            )
+          }
+        >
+          random id
+        </button>
+      </div>
+      {derived ? (
+        <div className="notice mono small">
+          customer {parsedId.ok ? parsedId.value.toString() : "?"} → {derived}{" "}
+          <button onClick={() => void navigator.clipboard?.writeText(derived)}>copy</button>{" "}
+          <button onClick={() => setDepositW(derived)}>use for deposit</button>
+          <div className="dim">round-trip verified locally (base vault + id parse back exactly)</div>
+        </div>
+      ) : (
+        <div className="notice err">{deriveError}</div>
+      )}
+
+      <h3>2 · Friendbot burner deposit (real testnet tx)</h3>
+      <div className="dim small">
+        Generates an ephemeral burner keypair in your browser (secret never shown or stored), funds it with
+        Friendbot testnet XLM, and SAC-transfers the vault token to the W address. Success is claimed only
+        after getTransaction reports SUCCESS; attribution is claimed only if the SAC event with matching
+        to_muxed_id is observed. Burner funds are testnet-only and worthless; do not reuse the burner.
+      </div>
+      <input
+        value={depositW}
+        onChange={(e) => setDepositW(e.target.value)}
+        placeholder="W... destination (blank = derived address above)"
+        className="wide mono"
+      />
+      <div className="row">
+        <input
+          value={depositAmount}
+          onChange={(e) => setDepositAmount(e.target.value)}
+          placeholder="amount in token units, e.g. 1"
+          className="mono"
+        />
+        <button onClick={() => void runBurner()} disabled={burnerRunning || !depositsAllowed}>
+          {burnerRunning ? "running…" : "fund burner + deposit"}
+        </button>
+      </div>
+      {burner && (
+        <div className={`notice mono small ${burner.stage === "failed" ? "err" : ""}`}>
+          stage: {burner.stage} — {burner.detail}
+          {burner.burnerPublicKey && <div>burner {burner.burnerPublicKey}</div>}
+          <div>
+            to {truncateAddress(burner.wAddress, 12, 8)} · customer {burner.customerId} ·{" "}
+            {stroopsToXlm(BigInt(burner.amountStroops || "0"))} token units (
+            {formatStroops(burner.amountStroops || "0")} stroops)
+          </div>
+          {burner.txHash && (
+            <div>
+              tx {truncateAddress(burner.txHash, 16, 8)}{" "}
+              {burner.explorerUrl && (
+                <a href={burner.explorerUrl} target="_blank" rel="noreferrer">
+                  stellar.expert testnet
+                </a>
+              )}{" "}
+              {burner.stage !== "confirmed" && <span className="dim">(pending until SUCCESS)</span>}
+            </div>
+          )}
+          {burner.ledger !== null && <div>ledger {burner.ledger}</div>}
+          {burner.attributionPending && <div>attribution pending: event not observed yet</div>}
+          {burner.error && <div>error: {burner.error}</div>}
+        </div>
+      )}
+
+      <h3>3 · Live policy red-team (simulateTransaction)</h3>
+      <div className="dim small">
+        Four rejections simulated by the real host against the deployed vault (unsigned, auth-recording,
+        nothing submitted): ExceedsMaxTx #10, RecipientNotAllowlisted #9, ReserveFloorBreach #12,
+        AmountNotPositive #8. VaultFrozen #7 is not live-triggerable without actually freezing the vault,
+        which this UI refuses to do. {RECORDED_VAULT_FROZEN_TRACE} The local mirror above stays labelled
+        SIMULATED POLICY CHECK.
+      </div>
+      <div className="row">
+        <button onClick={() => void runRedTeam()} disabled={redTeamRunning}>
+          {redTeamRunning ? "simulating…" : "run live red-team"}
+        </button>
+      </div>
+      {redTeamMeta && <div className="notice mono small">{redTeamMeta}</div>}
+      {redTeam && (
+        <table>
+          <thead>
+            <tr><th>case</th><th>expected</th><th>observed</th><th>result</th></tr>
+          </thead>
+          <tbody>
+            {redTeam.map((r) => (
+              <tr key={r.id}>
+                <td>{r.title}<div className="dim small">{r.detail}</div></td>
+                <td className="mono">{r.expectedError} #{r.expectedCode}</td>
+                <td className="mono">
+                  {r.observedError ? `${r.observedError} #${r.observedCode}` : "—"}
+                  {r.latestLedger !== null && <div className="dim small">ledger {r.latestLedger}</div>}
+                </td>
+                <td className="mono">{r.status}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <h3>4 · Merkle proof verifier drawer (local)</h3>
+      <div className="dim small">
+        Verifies cap84-kit inclusion proofs fully in your browser (the kit itself is browser-isomorphic:
+        SHA-256 via @noble/hashes, no node:crypto/Buffer). Build a proof from the displayed customers
+        ({dataBadge} balances) or paste a proof JSON from ledger-api GET /customers/:id/proof
+        (snake_case accepted; the /api prefix in this app is only the Vite dev proxy, stripped before
+        it reaches ledger-api).
+      </div>
+      <div className="row wrap">
+        <select
+          value={proofCustomer || customers[0]?.id || ""}
+          onChange={(e) => setProofCustomer(e.target.value)}
+        >
+          {customers.map((c) => (
+            <option key={c.id} value={c.id}>
+              customer {c.id} ({c.label}) — {stroopsToXlm(BigInt(c.balanceStroops))} units
+            </option>
+          ))}
+        </select>
+        <button onClick={() => void buildAndVerifyProof()}>build + verify proof</button>
+        <button onClick={() => void tamperDemo()}>tamper check (+1 stroop)</button>
+      </div>
+      {proof && (
+        <pre className="mono small proof-json">{JSON.stringify(proof, null, 2)}</pre>
+      )}
+      <textarea
+        value={pastedProof}
+        onChange={(e) => setPastedProof(e.target.value)}
+        placeholder='paste proof JSON {"vault":"C...","customer":"1","balance":"...","merkle_root":"...","siblings":[...]}'
+        className="wide mono"
+        rows={4}
+      />
+      <div className="row">
+        <button onClick={() => void verifyPasted()}>verify pasted proof</button>
+      </div>
+      {proofMsg && <div className="notice mono small">{proofMsg}</div>}
+    </section>
+  );
+}

@@ -19,13 +19,28 @@
 //!   recall_from_yield.
 //! - Guardian (ML-DSA-65, CAP-87): set_frozen(true) only. Freeze-only
 //!   circuit breaker; cannot unfreeze, move funds, or rotate keys.
+//!
+//! v2 payout liquidity: payout serves liquid first; if liquid is short it
+//! auto-recalls exactly the shortfall from the yield adapter, but only up
+//! to the adapter's `max_withdrawable` (Blend utilization/cash bound, or
+//! held-cash bound for the simulated adapter). Above that it fails typed
+//! `YieldLiquidityUnavailable` (16) with no state change — redeemable
+//! value alone is never treated as payable. Frozen vaults never
+//! auto-recall for payout (freeze check precedes everything); explicit
+//! `recall_from_yield` remains available while frozen.
+//!
+//! v2 sweep: the adapter deposit is pull-based. `sweep_to_yield` grants a
+//! single exact-argument one-shot invoker-auth entry
+//! (`authorize_as_current_contract`) for the nested SAC
+//! `transfer(vault, adapter, amount)`; `__check_auth` itself is unchanged
+//! and remains 100% self-only (every context must target this contract).
 #![no_std]
 
 use soroban_sdk::{
-    auth::{Context, CustomAccountInterface},
+    auth::{Context, ContractContext, CustomAccountInterface, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     crypto::Hash,
-    token, Address, Bytes, BytesN, Env, Symbol, TryFromVal, Val, Vec,
+    token, vec, Address, Bytes, BytesN, Env, IntoVal, Symbol, TryFromVal, Val, Vec,
 };
 
 pub const GUARDIAN_CONTEXT: &[u8] = b"muxvault-guardian-v1";
@@ -51,6 +66,11 @@ pub enum VaultError {
     InsufficientLiquid = 13,
     InvalidPolicy = 14,
     Overflow = 15,
+    /// Payout (or recall) needs more from the yield adapter than its
+    /// `max_withdrawable` right now: liquid + max_withdrawable < amount,
+    /// even if redeemable value would cover it (e.g. Blend reserve too
+    /// utilized). Appended; existing codes 1-15 unchanged.
+    YieldLiquidityUnavailable = 16,
 }
 
 #[contracttype]
@@ -66,6 +86,10 @@ pub struct Policy {
 pub struct Snapshot {
     pub liquid: i128,
     pub yield_balance: i128,
+    /// Adapter `max_withdrawable` for the vault right now: the part of
+    /// `yield_balance` that can actually be recalled at this ledger.
+    /// `liquid + max_withdrawable` is the largest payout payable now.
+    pub max_withdrawable: i128,
     pub total: i128,
     pub frozen: bool,
     pub policy: Policy,
@@ -147,13 +171,23 @@ pub enum DataKey {
     DailyOutflow(u64),
 }
 
-/// Interface of the yield-vault-adapter as called by this vault.
-/// Errors inside the adapter propagate as invocation traps.
+/// Interface of the yield adapter as called by this vault (v2).
+/// `deposit` is pull-based: the adapter pulls exactly `amount` from the
+/// vault under the vault's exact-argument one-shot
+/// `authorize_as_current_contract` entry (see `sweep_to_yield`).
+/// `redeemable_value` is the mark-to-market value of the vault's adapter
+/// position (1:1 liability for the simulated adapter; b_tokens * b_rate
+/// for the Blend adapter). `max_withdrawable` is the part of it payable
+/// right now under the adapter's liquidity bound (Blend utilization/cash;
+/// held cash for the simulated adapter) and is always
+/// <= `redeemable_value`. Errors inside the adapter propagate as
+/// invocation traps.
 #[contractclient(name = "YieldAdapterClient")]
 pub trait YieldAdapterInterface {
-    fn deposit(env: Env, from: Address, amount: i128);
+    fn deposit(env: Env, depositor: Address, amount: i128);
     fn withdraw(env: Env, account: Address, amount: i128);
-    fn balance(env: Env, account: Address) -> i128;
+    fn redeemable_value(env: Env, account: Address) -> i128;
+    fn max_withdrawable(env: Env, account: Address) -> i128;
 }
 
 #[contract]
@@ -212,8 +246,33 @@ impl OmnibusVault {
             return Err(VaultError::ExceedsDailyLimit);
         }
         let token_client = token::Client::new(&env, &Self::token(env.clone()));
-        if token_client.balance(&env.current_contract_address()) < amount {
-            return Err(VaultError::InsufficientLiquid);
+        let liquid = token_client.balance(&env.current_contract_address());
+        if liquid < amount {
+            // Serve liquid first, auto-recall exactly the shortfall —
+            // but only up to what the adapter can actually pay right now
+            // (max_withdrawable, the utilization/cash bound), never on
+            // redeemable value alone. Above that: typed error, and the
+            // daily outflow below is not recorded (no state change).
+            // Freeze was already checked first, so a frozen vault never
+            // reaches this auto-recall.
+            let shortfall = amount - liquid;
+            let adapter =
+                YieldAdapterClient::new(&env, &Self::yield_adapter(env.clone()));
+            if adapter.max_withdrawable(&env.current_contract_address()) < shortfall {
+                return Err(VaultError::YieldLiquidityUnavailable);
+            }
+            // Same auth shape as recall_from_yield: adapter withdraw with
+            // the vault as direct caller (invoker auth, no __check_auth),
+            // nested SAC transfer adapter -> vault. No
+            // authorize_as_current_contract entry: the vault authorizes
+            // no pull from itself here.
+            adapter.withdraw(&env.current_contract_address(), &shortfall);
+            Recall { amount: shortfall }.publish(&env);
+            // Defence against a short-paying adapter: never pay out
+            // against funds that did not actually arrive.
+            if token_client.balance(&env.current_contract_address()) < amount {
+                return Err(VaultError::YieldLiquidityUnavailable);
+            }
         }
         env.storage()
             .persistent()
@@ -241,8 +300,9 @@ impl OmnibusVault {
         if amount > liquid {
             return Err(VaultError::InsufficientLiquid);
         }
-        let adapter = YieldAdapterClient::new(&env, &Self::yield_adapter(env.clone()));
-        let yield_balance = adapter.balance(&env.current_contract_address());
+        let adapter_addr = Self::yield_adapter(env.clone());
+        let adapter = YieldAdapterClient::new(&env, &adapter_addr);
+        let yield_balance = adapter.redeemable_value(&env.current_contract_address());
         let total = liquid
             .checked_add(yield_balance)
             .ok_or(VaultError::Overflow)?;
@@ -257,12 +317,19 @@ impl OmnibusVault {
         if lhs < rhs {
             return Err(VaultError::ReserveFloorBreach);
         }
-        // Transfer first (invoker-authorized), then credit in the adapter,
-        // which bounds credit by surplus actually received.
-        token_client.transfer(
+        // Pull-based deposit (v2): authorize exactly one nested SAC
+        // transfer(vault, adapter, amount) — exact contract, function and
+        // arguments, one-shot — then let the adapter pull it. This does NOT
+        // widen `__check_auth`, which stays 100% self-only: the entry is
+        // invoker auth granted by this contract for this call only, and a
+        // malicious adapter pulling any other amount/recipient, or pulling
+        // a second time, fails authorization and traps the sweep.
+        authorize_exact_sac_transfer(
+            &env,
+            &Self::token(env.clone()),
             &env.current_contract_address(),
-            &Self::yield_adapter(env.clone()),
-            &amount,
+            &adapter_addr,
+            amount,
         );
         adapter.deposit(&env.current_contract_address(), &amount);
         Sweep { amount }.publish(&env);
@@ -277,9 +344,21 @@ impl OmnibusVault {
             return Err(VaultError::AmountNotPositive);
         }
         let adapter = YieldAdapterClient::new(&env, &Self::yield_adapter(env.clone()));
-        if adapter.balance(&env.current_contract_address()) < amount {
+        if adapter.redeemable_value(&env.current_contract_address()) < amount {
             return Err(VaultError::InsufficientLiquid);
         }
+        // Redeemable but not currently payable (utilization/cash bound):
+        // typed error instead of an adapter/pool trap. Recall while
+        // frozen is still allowed up to max_withdrawable.
+        if adapter.max_withdrawable(&env.current_contract_address()) < amount {
+            return Err(VaultError::YieldLiquidityUnavailable);
+        }
+        // No authorize_as_current_contract entry is needed (or correct)
+        // here: the adapter's withdraw does account.require_auth() with the
+        // vault as direct caller (invoker auth, no __check_auth), and the
+        // nested SAC transfer is adapter -> vault, authorized by the
+        // adapter as direct caller of the SAC. The vault authorizes no
+        // pull from itself on the recall path.
         adapter.withdraw(&env.current_contract_address(), &amount);
         Recall { amount }.publish(&env);
         Ok(())
@@ -326,11 +405,14 @@ impl OmnibusVault {
         let token_client = token::Client::new(&env, &Self::token(env.clone()));
         let liquid = token_client.balance(&env.current_contract_address());
         let adapter = YieldAdapterClient::new(&env, &Self::yield_adapter(env.clone()));
-        let yield_balance = adapter.balance(&env.current_contract_address());
+        let yield_balance = adapter.redeemable_value(&env.current_contract_address());
+        let max_withdrawable =
+            adapter.max_withdrawable(&env.current_contract_address());
         let day = current_day(&env);
         Snapshot {
             liquid,
             yield_balance,
+            max_withdrawable,
             total: liquid + yield_balance,
             frozen: Self::is_frozen(env.clone()),
             policy: Self::policy(env.clone()),
@@ -506,6 +588,30 @@ fn check_contexts(
         }
     }
     Ok(())
+}
+
+/// Authorize exactly one nested SAC `transfer(from, to, amount)` call made
+/// by the next contract this contract invokes (the yield adapter's pull in
+/// `deposit`). Exact-argument and one-shot: the host matches contract,
+/// function name and every argument, and consumes the entry on use, so the
+/// adapter cannot over-pull, redirect, or pull twice.
+fn authorize_exact_sac_transfer(env: &Env, token: &Address, from: &Address, to: &Address, amount: i128) {
+    env.authorize_as_current_contract(vec![
+        env,
+        InvokerContractAuthEntry::Contract(SubContractInvocation {
+            context: ContractContext {
+                contract: token.clone(),
+                fn_name: Symbol::new(env, "transfer"),
+                args: vec![
+                    env,
+                    from.clone().into_val(env),
+                    to.clone().into_val(env),
+                    amount.into_val(env),
+                ],
+            },
+            sub_invocations: vec![env],
+        }),
+    ]);
 }
 
 fn validate_policy(policy: &Policy) -> Result<(), VaultError> {

@@ -35,7 +35,7 @@ export function vaultSignatureScVal(role: VaultRole, signature: Uint8Array): xdr
   if (signature.length !== variant.sigLen) {
     throw new RangeError(`${variant.name} signature must be ${variant.sigLen} bytes, got ${signature.length}`);
   }
-  return xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(variant.name), xdr.ScVal.scvBytes(Buffer.from(signature))]);
+  return xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(variant.name), xdr.ScVal.scvBytes(Uint8Array.from(signature))]);
 }
 
 export interface ParsedVaultSignature {
@@ -148,7 +148,7 @@ export function signPayloadForRole(signer: VaultSigner, payload: Uint8Array): xd
     });
     return vaultSignatureScVal("guardian", signature);
   }
-  return vaultSignatureScVal(signer.role, signer.keypair.sign(Buffer.from(payload)));
+  return vaultSignatureScVal(signer.role, signer.keypair.sign(Uint8Array.from(payload)));
 }
 
 export interface SignVaultAuthEntryParams {

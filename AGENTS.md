@@ -24,17 +24,26 @@
 - `symbol_short!` max 9 chars: set_frozen / update_policy / sweep_to_yield /
   recall_from_yield / set_recipient_allowlist need `Symbol::new`.
 
-## Honesty rules
-- Yield is SIMULATED (treasury-funded simulated yield). Never claim market
-  yield or any external lending integration. Event topic stays `sim_yield`.
-- Never present saved/simulated data as live. Contract IDs and tx hashes in
-  docs must come from real deployments.
+## Honesty rules (v2, Alex 2026-12-16: mainnet dropped)
+- TESTNET ONLY, $0 spend, no mainnet transaction or funding. Mainnet was
+  adopted then dropped by Alex 2026-12-16; do not revive it without his
+  explicit new word.
+- v2 yield is real Blend TestnetV2 pool supply
+  (`CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF`) in native XLM
+  SAC (Friendbot sandbox + Blend same vault). BlendUSDC
+  (`CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU`) is Blend's test
+  token, never labelled plain USDC; Circle testnet USDC has no Blend
+  reserve. Never quote an APY; report measured stroops only. The simulated adapter remains for CI
+  only, labelled simulated, event topic `sim_yield`.
+- Never present saved/simulated/mocked data as live. Contract IDs and tx
+  hashes in docs must come from real deployments. x402 gateway mocked
+  indexer parts stay labelled mocked until wired to live ledger-api.
 - If a blueprint detail cannot compile on SDK 30, implement the closest
   honest equivalent and record the deviation in BUILD-REPORT.md.
 
 ## Deployment order (locked)
 - `yield_adapter` is immutable in the omnibus-vault constructor (no
-  setter). Deploy `yield-vault-adapter` first, then
+  setter). Deploy `blend-adapter` first (v2; v1 used yield-vault-adapter), then
   `pq-guardian-verifier`, then `omnibus-vault` with the adapter `C...` ID.
   Test fixtures and `deploy-testnet.ts` keep this exact order.
 - Adapter `withdraw` enforces `owner.require_auth()`; the vault's direct
@@ -52,15 +61,19 @@
 
 | Suite / check | Result |
 |---|---|
-| Contracts (`cargo test --workspace`) | 30/30 |
-| cap84-kit | 18/18 |
-| ledger-api | 21/21 |
-| apps/web (tests + typecheck + production build) | 7/7, build clean |
+| Contracts (`cargo test --workspace`, v2 tree incl. proptest) | 56/56 |
+| cap84-kit (isomorphic @noble/hashes, CLI, fast-check, two-proof) | 42/42 |
+| ledger-api | 33/33 |
+| apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 18/18, build clean |
+| services/x402-gateway (mocked demo labelled; live-rpc-events indexer) | 11/11 |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **80** |
-| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | 26 checks live-window, 32 forced-expired (`MUXVAULT_FORCE_EXPIRED=1`), exit 0 |
-| Recorded tx hashes verified on Horizon | 15/15 successful |
-| Reconciliation delta | 0 stroops |
+| **Total unit/integration tests** | **164** |
+| Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s; `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
+
+Stellar Registry (testnet, `unverified` subregistry, published 2026-12-16): [`unverified/muxvault-omnibus@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-omnibus), [`unverified/muxvault-blend-adapter@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-blend-adapter), [`unverified/muxvault-pq-guardian@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-pq-guardian). WASM hashes match `deployments/testnet-v2.json`; verified by `stellar registry fetch-hash`/`current-version` (all `2.0.0`) and Horizon-successful publish txs recorded in `docs/REGISTRY-DRY-RUN.md`. `unverified/` carries no trust (anyone can publish lookalikes): verify hash and author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2` before use. Judges still only need standard stellar-cli v30 for the direct testnet deployment.
+| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | v1 23/29; v2 `e2e-readonly-v2.ts` 30 live-window, 35 forced-expired, exit 0 |
+| Recorded tx hashes verified on Horizon | v2 15/15 successful (incl. TTL) |
+| Reconciliation delta | Proof A cashflow 0 stroops; Proof B SOLVENT_WITH_YIELD (accrued 1,810 at seed) |
 
 Reconciliation equation (split lines):
 `customers + undistributed simulated yield + unattributed = vault liquid + yield value`
@@ -71,6 +84,36 @@ Policy error codes: `VaultFrozen` #7, `RecipientNotAllowlisted` #9,
 `ExceedsMaxTx` #10, `ReserveFloorBreach` #12. The last three are
 simulation-only proofs (`deployments/policy-proofs.json`, nothing
 submitted); `VaultFrozen` was a host-simulation rejection during seeding.
+
+## V2 Blend deployment (verified live, 2026-12-16)
+
+Real Blend TestnetV2 supply, XLM reserve, Supply(0)/Withdraw(1) only.
+Mainnet dropped, testnet only, $0 spend.
+
+| Contract | ID |
+|---|---|
+| Verified Proof omnibus-vault | [`CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD`](https://stellar.expert/explorer/testnet/contract/CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD) |
+| blend-adapter | [`CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD`](https://stellar.expert/explorer/testnet/contract/CAJJ4GFHGRMFUZPSBKFETTTB74U6MIPFHBVWCGR3VDRPZA2CFFJO3ACD) |
+| pq-guardian-verifier | [`CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR`](https://stellar.expert/explorer/testnet/contract/CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR) |
+| Judge Sandbox vault (separate, identical WASM) | [`CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q`](https://stellar.expert/explorer/testnet/contract/CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q) |
+| Blend TestnetV2 pool | `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF` |
+
+Seed: deposits 120+80 XLM to W addresses, payout 10, sweep 50 XLM to
+Blend, 35s wait (yield_balance 499,999,999 -> 500,001,379 stroops,
++1,380 measured interest, no APY claimed), recall 20, guardian freeze,
+frozen payout host-simulation rejected `Error(Contract, #7)`, unfreeze.
+Final recorded snapshot liquid 1,600,000,000, yield 300,001,810,
+max_withdrawable 300,001,810, total 1,900,001,810 stroops (live total
+grows with b_rate). Two-proof: Proof A cashflow delta **0 stroops**,
+Proof B **SOLVENT_WITH_YIELD**, accrued 1,810 stroops at seed record.
+Records: `deployments/testnet-v2.json`, `deployments/checkpoint-v2.json`,
+sandbox `deployments/sandbox.json`. Verify:
+`cd scripts && npx tsx e2e-readonly-v2.ts` and
+`MUXVAULT_FORCE_EXPIRED=1 npx tsx e2e-readonly-v2.ts`.
+All 11 proof-vault TTL entries liveUntil ledger 9,386,843; sandbox
+entries 9,386,880 (code entries 9,386,843).
+
+## V1 simulated deployment (historical fallback)
 
 ## Testnet deployment (verified 2026-12-16)
 - omnibus-vault `CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF`,
@@ -108,6 +151,7 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
   Horizon effect paging prefix = operation TOID + 1 (subtract 1 for
   sac-credit dedup keys). ledger-api binds 127.0.0.1 by default;
   READ_ONLY=true disables POST /customers.
-- Surplus-credit v2 path (documented, not deployed):
-  authorize_as_current_contract exact-argument auth for adapter SAC
-  pull; do not redeploy contracts for it before freeze.
+- Surplus-credit is deleted in v2: sweep uses
+  authorize_as_current_contract exact-argument auth, adapter is pull-based
+  with depositor.require_auth, loose tokens are unclaimable. Blend adapter
+  uses Supply(0)/Withdraw(1) only, never collateral.

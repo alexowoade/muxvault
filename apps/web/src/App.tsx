@@ -1,13 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { parseCustomerAddress, deriveCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
+import { buildReconciliationReceipt } from "@muxvault/cap84-kit/dist/reconcile.js";
 import { api } from "./api.js";
 import { FIXTURE_VAULT_ID, fixtureCustomers, fixtureEntries, fixtureReconcile, fixtureSnapshot } from "./fixture.js";
+import { MANIFEST_VAULT_ID, manifestCustomers, manifestEntries, manifestReconcile, manifestSnapshot } from "./manifest.js";
 import { explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "./format.js";
 import { resolveMode, snapshotSourceLabel, type ModeDecision } from "./mode.js";
 import { simulateGuardianFreeze, simulatePayout, simulateSweep, type PolicyResult, type PolicyState } from "./policy.js";
 import type { Customer, LedgerEntry, Mode, Reconcile, Snapshot } from "./types.js";
+import Landing from "./Landing.js";
+// Lazy: keeps the Stellar SDK chunk out of the initial control-room bundle.
+const JudgeSandbox = lazy(() => import("./sandbox/JudgeSandbox.js"));
 
 const DEMO_FLAG = import.meta.env.VITE_DEMO === "1";
+const DATA_MODE = import.meta.env.VITE_DATA_MODE as string | undefined;
 const CONFIG_VAULT = (import.meta.env.VITE_VAULT_CONTRACT_ID as string | undefined) || null;
 
 interface ViewState {
@@ -44,6 +50,15 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      if (DATA_MODE === "browser-direct") {
+        setView({
+          decision: resolveMode({ demoFlag: false, apiReachable: false, dataMode: DATA_MODE }),
+          vaultId: MANIFEST_VAULT_ID, snapshot: manifestSnapshot,
+          customers: manifestCustomers(), entries: manifestEntries,
+          reconcile: manifestReconcile, reconcileError: null,
+        });
+        return;
+      }
       if (DEMO_FLAG) {
         setView(demoState(resolveMode({ demoFlag: true, apiReachable: false }).reason));
         return;
@@ -110,6 +125,7 @@ export default function App() {
   if (!view || !policyState) return <div className="boot">$ muxvault control-room --connecting…</div>;
 
   const { snapshot, customers, entries, reconcile } = view;
+  const viewVaultId = view.vaultId;
   const total = BigInt(snapshot.total);
   const liquid = BigInt(snapshot.liquid);
   const yieldBal = BigInt(snapshot.yieldBalance);
@@ -158,14 +174,45 @@ export default function App() {
   }
 
   function verifyReconcile() {
-    if (!reconcile) return;
-    const recomputed =
-      BigInt(reconcile.customersTotal) + BigInt(reconcile.undistributed) - BigInt(reconcile.onChainTotal);
-    setVerifyMsg(
-      recomputed === BigInt(reconcile.delta)
-        ? `local arithmetic check: customers + undistributed - onChainTotal = ${recomputed} stroops, matches reported delta (receipt hash verified by ledger-api/cap84-kit, not recomputed in browser)`
-        : `MISMATCH: recomputed delta ${recomputed} != reported ${reconcile.delta}`,
-    );
+    if (!reconcile || !viewVaultId) return;
+    try {
+      // cap84-kit is browser-isomorphic (@noble/hashes SHA-256), so the
+      // receipt is rebuilt here from the displayed customers and split
+      // lines and compared field by field; nothing reported is trusted.
+      const rebuilt = buildReconciliationReceipt({
+        vaultContractId: viewVaultId,
+        customers: customers.map((c) => ({
+          customerId: BigInt(c.id),
+          balance: BigInt(c.balanceStroops),
+        })),
+        undistributedYield: BigInt(reconcile.undistributedYield ?? "0"),
+        unattributed: BigInt(reconcile.unattributed ?? reconcile.undistributed),
+        onChainTotal: BigInt(reconcile.onChainTotal),
+        ledger: reconcile.ledger ?? undefined,
+      });
+      const mismatches: string[] = [];
+      if (rebuilt.customersTotal !== reconcile.customersTotal) mismatches.push("customersTotal");
+      if (rebuilt.delta !== reconcile.delta) mismatches.push("delta");
+      if (reconcile.merkleRoot && rebuilt.merkleRoot !== reconcile.merkleRoot) {
+        mismatches.push("merkleRoot");
+      }
+      if (reconcile.receiptHash && rebuilt.receiptHash !== reconcile.receiptHash) {
+        mismatches.push("receiptHash");
+      }
+      setVerifyMsg(
+        mismatches.length === 0
+          ? `cap84-kit receipt rebuilt in browser: delta ${rebuilt.delta} stroops, ` +
+              `merkle root ${truncateAddress(rebuilt.merkleRoot, 16, 8)}, ` +
+              `receipt hash ${truncateAddress(rebuilt.receiptHash, 16, 8)}` +
+              (reconcile.receiptHash
+                ? " — matches ledger-api report"
+                : " (fixture report carries no hash/root to compare)")
+          : `MISMATCH vs reported receipt: ${mismatches.join(", ")} ` +
+              `(rebuilt delta ${rebuilt.delta}, customersTotal ${rebuilt.customersTotal})`,
+      );
+    } catch (err) {
+      setVerifyMsg(`receipt rebuild failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   let checkoutInfo: string | null = null;
@@ -187,10 +234,10 @@ export default function App() {
     <div className="room">
       <header>
         <div>
-          <h1>MuxVault <span className="dim">Control Room</span></h1>
+          <h1>MuxVault <span className="dim">one vault, a deposit address per customer</span></h1>
           <div className="mono dim">
             vault {view.vaultId ? truncateAddress(view.vaultId, 10, 8) : "not configured"} · Stellar testnet ·{" "}
-            {snapshot.source === "live" ? "deployed" : "not deployed yet"} · {snapshotSourceLabel(snapshot.source)}
+            {snapshot.source === "live" ? "deployed" : snapshot.source === "recorded-manifest" ? "deployed (recorded seed below, live sandbox further down)" : "not deployed yet"} · {snapshotSourceLabel(snapshot.source)}
           </div>
         </div>
         <div className="badges">
@@ -202,8 +249,10 @@ export default function App() {
         </div>
       </header>
 
-      <section className="panel">
-        <h2>Pooled liquidity</h2>
+      <Landing />
+
+      <section className="panel" id="operator">
+        <h2>Operator control room: pooled liquidity</h2>
         <div className="bar" role="img" aria-label={`liquid ${liquidPct}%`}>
           <div className="bar-liquid" style={{ width: `${liquidPct}%` }} />
           <div className="bar-yield" style={{ width: `${100 - liquidPct}%` }} />
@@ -211,7 +260,7 @@ export default function App() {
         </div>
         <div className="grid3 mono">
           <div>liquid<br /><strong>{stroopsToXlm(liquid)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.liquid)} stroops</span></div>
-          <div>deployed (treasury-funded simulated yield)<br /><strong>{stroopsToXlm(yieldBal)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.yieldBalance)} stroops</span></div>
+          <div>{snapshot.source === "recorded-manifest" ? "deployed in Blend TestnetV2 (real b_rate accrual, recorded seed)" : "deployed (treasury-funded simulated yield)"}<br /><strong>{stroopsToXlm(yieldBal)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.yieldBalance)} stroops</span></div>
           <div>total · reserve floor {reservePct}%<br /><strong>{stroopsToXlm(total)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.total)} stroops</span></div>
         </div>
         <div className="dim small">
@@ -258,13 +307,13 @@ export default function App() {
               </div>
               <dl className="mono small">
                 <dt>customers total</dt><dd>{formatStroops(reconcile.customersTotal)}</dd>
-                <dt>undistributed simulated yield</dt><dd>{formatStroops(reconcile.undistributedYield ?? "0")}</dd>
+                <dt>{snapshot.source === "recorded-manifest" ? "undistributed Blend yield (accrued, recorded)" : "undistributed simulated yield"}</dt><dd>{formatStroops(reconcile.undistributedYield ?? "0")}</dd>
                 <dt>unattributed deposits</dt><dd>{formatStroops(reconcile.unattributed ?? reconcile.undistributed)}</dd>
                 <dt>on-chain total ({reconcile.onChainTotalSource})</dt><dd>{formatStroops(reconcile.onChainTotal)}</dd>
                 <dt>receipt hash</dt><dd>{reconcile.receiptHash ? truncateAddress(reconcile.receiptHash, 16, 8) : "none (fixture)"}</dd>
                 <dt>merkle root</dt><dd>{reconcile.merkleRoot ? truncateAddress(reconcile.merkleRoot, 16, 8) : "none (fixture)"}</dd>
               </dl>
-              <button onClick={verifyReconcile}>verify delta locally</button>
+              <button onClick={verifyReconcile}>rebuild + verify receipt locally</button>
               {verifyMsg && <div className="notice">{verifyMsg}</div>}
             </>
           ) : (
@@ -325,9 +374,20 @@ export default function App() {
         </section>
       </div>
 
+      <div id="sandbox" />
+      <Suspense fallback={<section className="panel dim">loading Judge Sandbox…</section>}>
+        <JudgeSandbox
+          viewVaultId={view.vaultId}
+          customers={customers}
+          reconcileMerkleRoot={reconcile?.merkleRoot ?? null}
+          dataBadge={view.decision.badge}
+        />
+      </Suspense>
+
       <footer className="dim small">
-        Yield shown is treasury-funded simulated yield, never market yield. Fixture data is badged DEMO FIXTURE and is
-        never live testnet data. No keys are held in this UI.
+        V2 yield is real Blend TestnetV2 b_rate accrual (recorded seed surplus 1,810 stroops, no APY claimed); simulated adapter is CI-only. Fixture data is badged DEMO FIXTURE and is
+        never live testnet data. Judge Sandbox is testnet-only; its burner secret exists only in browser memory
+        during a deposit and is never displayed or stored.
       </footer>
     </div>
   );

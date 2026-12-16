@@ -275,3 +275,35 @@ test("dedup cross-rail: Horizon effects (TOID+1 prefix) match RPC sac-credit key
   assert.equal(db.entryCount(), 2);
   db.close();
 });
+
+test("auto-recall: vault Recall event in a payout tx is indexed, SAC legs skipped", () => {
+  // Payout that first auto-recalls from yield: one tx carries the vault
+  // Recall event, the adapter->vault SAC leg, the vault Payout event and
+  // the vault->payee SAC leg. The indexer must record recall + payout
+  // (cashflow Proof A needs the recall) and skip both SAC legs.
+  const { db, indexer } = setup();
+  db.provisionCustomer(VAULT, "Ada", 42n);
+  indexer.ingestRpcEvents([
+    sacDepositEvent({ txHash: "txdep", customerId: 42n, amount: 10_000n }),
+    vaultAmountEvent("sweep", { txHash: "txsweep", amount: 8_000n }),
+  ]);
+  const s = indexer.ingestRpcEvents([
+    vaultAmountEvent("recall", { txHash: "txpay", amount: 3_000n, id: "txpay-0" }),
+    sacPlainTransferEvent({ txHash: "txpay", from: ADAPTER, to: VAULT, amount: 3_000n }),
+    vaultPayoutEvent({ txHash: "txpay", customerId: 42n, amount: 2_500n, id: "txpay-2" }),
+    sacPlainTransferEvent({ txHash: "txpay", from: VAULT, to: PAYEE, amount: 2_500n }),
+  ]);
+  assert.equal(s.skipped, 2);
+  assert.deepEqual(
+    s.inserted.map((e) => e.kind),
+    ["recall", "payout"],
+  );
+  assert.equal(db.customerBalance("42"), 7_500n);
+  const totals = db.cashflowTotals();
+  assert.equal(totals.swept, 8_000n);
+  assert.equal(totals.recalled, 3_000n);
+  assert.equal(totals.sweepCount, 1);
+  assert.equal(totals.recallCount, 1);
+  assert.equal(db.undistributed(), 0n);
+  db.close();
+});

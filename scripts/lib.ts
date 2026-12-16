@@ -33,6 +33,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DEPLOY_DIR = join(ROOT, "deployments");
 export const KEYS_PATH = join(DEPLOY_DIR, "testnet-keys.json");
 export const STATE_PATH = join(DEPLOY_DIR, "testnet.json");
+export const KEYS_V2_PATH = join(DEPLOY_DIR, "testnet-v2-keys.json");
+export const STATE_V2_PATH = join(DEPLOY_DIR, "testnet-v2.json");
+export const CHECKPOINT_V2_PATH = join(DEPLOY_DIR, "checkpoint-v2.json");
+export const KEYS_SANDBOX_PATH = join(DEPLOY_DIR, "sandbox-keys.json");
+export const STATE_SANDBOX_PATH = join(DEPLOY_DIR, "sandbox.json");
 export const WASM_DIR = join(ROOT, "target/wasm32v1-none/release");
 
 export const server = new rpc.Server(RPC_URL);
@@ -67,10 +72,11 @@ export interface TestnetKeys {
   guardianMlDsaSecretHex: string;
 }
 
-export function loadOrCreateKeys(): { keys: TestnetKeys; created: boolean } {
+export function loadOrCreateKeys(path: string = KEYS_PATH): { keys: TestnetKeys; created: boolean } {
   mkdirSync(DEPLOY_DIR, { recursive: true });
-  if (existsSync(KEYS_PATH)) {
-    return { keys: JSON.parse(readFileSync(KEYS_PATH, "utf8")) as TestnetKeys, created: false };
+  if (existsSync(path)) {
+    chmodSync(path, 0o600);
+    return { keys: JSON.parse(readFileSync(path, "utf8")) as TestnetKeys, created: false };
   }
   const guardian = ml_dsa65.keygen();
   const keys: TestnetKeys = {
@@ -83,8 +89,8 @@ export function loadOrCreateKeys(): { keys: TestnetKeys; created: boolean } {
     customer2Funder: Keypair.random().secret(),
     guardianMlDsaSecretHex: Buffer.from(guardian.secretKey).toString("hex"),
   };
-  writeFileSync(KEYS_PATH, JSON.stringify(keys, null, 2));
-  chmodSync(KEYS_PATH, 0o600);
+  writeFileSync(path, JSON.stringify(keys, null, 2), { mode: 0o600 });
+  chmodSync(path, 0o600);
   return { keys, created: true };
 }
 
@@ -150,8 +156,8 @@ export interface DeploymentState {
   [key: string]: unknown;
 }
 
-export function loadState(): DeploymentState {
-  if (existsSync(STATE_PATH)) return JSON.parse(readFileSync(STATE_PATH, "utf8")) as DeploymentState;
+export function loadState(path: string = STATE_PATH): DeploymentState {
+  if (existsSync(path)) return JSON.parse(readFileSync(path, "utf8")) as DeploymentState;
   return { network: "testnet", networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, horizonUrl: HORIZON_URL };
 }
 
@@ -174,7 +180,8 @@ export function deployGuardDecision(
   const recorded = Boolean(
     state.contracts?.omnibusVault?.contractId ||
     state.contracts?.yieldVaultAdapter?.contractId ||
-    state.contracts?.pqGuardianVerifier?.contractId,
+    state.contracts?.pqGuardianVerifier?.contractId ||
+    state.contracts?.blendAdapter?.contractId,
   );
   if (!recorded) return { allowed: true, reason: "no recorded deployment" };
   if (argv.includes("--force-redeploy")) {

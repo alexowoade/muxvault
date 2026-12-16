@@ -35,9 +35,30 @@ until the vault is deployed and `snapshot()` is read on-chain.
 - `GET /customers`, `POST /customers {label, customerId?}` (derives `W...`),
   `GET /customers/:id` — includes `balanceStroops`
 - `GET /entries?customer=&kind=&limit=`
+- `GET /customers/:id/proof` — Merkle inclusion proof for one customer
+  (snake_case: `ledger_seq`, `vault`, `on_chain_total`, `merkle_root`,
+  `customer`, `balance`, `siblings`, `leaf_index`, `leaf_count`);
+  verifies offline with cap84-kit `verifyInclusionProof` or
+  `cap84 verify-proof`. This is the ledger-api path; `/api/...` exists
+  only as the apps/web Vite dev-proxy prefix and is stripped there.
 - `GET /reconcile?onChainTotal=&ledger=` — cap84-kit receipt: delta
   stroops, receipt hash, Merkle root. Without `onChainTotal`, falls back
   to the fixture snapshot total and says so (`onChainTotalSource`).
+- `GET /reconcile?mode=blend&liquid=&bTokens=&bRate=&netSuppliedPrincipal=&cycles=&max_withdrawable=`
+  — Blend mark-to-market (old fields unchanged) plus additive two-proof
+  fields: `classification` (`SOLVENT_WITH_YIELD` / `SOLVENT_WITHIN_DUST` /
+  `SOLVENCY_DEFICIT` / `LEDGER_DRIFT`), `proof_a` (exact cashflow:
+  `liquid + net_swept_principal - customer_principal == 0`, net swept =
+  gross sweep entries - gross recall entries and may be negative once
+  interest is realized; customer principal = deposits - payouts +
+  unattributed; simulated yield excluded), `proof_b` (MTM surplus vs
+  dust bound `k_sweeps` = cycles * per-cycle allowance capped at
+  2 stroops), and `serviceable_coverage_bps` =
+  floor((liquid + max_withdrawable) * 10000 / liabilities), null when
+  `max_withdrawable` is not supplied or liabilities are 0.
+  `netSuppliedPrincipal` may be negative (recall > swept);
+  `net_supplied_principal_matches_ledger` flags when the caller's value
+  disagrees with the ledger-derived net swept principal.
 - `GET /snapshot` — contract Snapshot shape; `source` is `fixture` or
   `not_configured`, never presented as a live read.
 - `GET /events/stream` — SSE `entry` events for newly inserted entries.

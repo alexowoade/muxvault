@@ -22,11 +22,14 @@
  * - Yield is treasury-funded SIMULATED yield, labelled as such.
  *
  * Checks: (a) CAP-84 W addresses re-derived with cap84-kit match the
- * recorded values; (b) live snapshot() liquid/yield_balance/total/frozen
- * match the recorded snapshot; (c) retention-aware replay into a fresh
- * DB reconciles (customer balances + undistributed simulated yield -
- * live on-chain total = recorded delta, expected 0 stroops), with
- * per-entry Horizon cross-verification on the expired path;
+ * recorded values; (b) live snapshot() read (values may legitimately
+ * differ from the recorded seed after post-seed deposits, e.g. a judge
+ * depositing to a customer W address); (c) retention-aware replay into
+ * a fresh DB, then the dynamic invariant (ledger-api
+ * dynamic-invariant.ts): recorded seed equation verbatim + live sum
+ * invariant (all live customer balances incl. entry-discovered ids +
+ * undistributed simulated yield + unattributed - live on-chain total
+ * = 0), with per-entry Horizon cross-verification on the expired path;
  * (d) every recorded tx hash exists on Horizon with successful=true.
  * Exits non-zero if any check fails.
  *
@@ -46,6 +49,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { deriveCustomerAddress, parseCustomerAddress } from "@muxvault/cap84-kit";
 import { LedgerDb } from "../services/ledger-api/src/db.js";
+import { evaluateDynamicInvariant } from "../services/ledger-api/src/dynamic-invariant.js";
 import { Indexer } from "../services/ledger-api/src/indexer.js";
 import {
   planReplay,
@@ -109,7 +113,8 @@ async function main(): Promise<void> {
     );
   }
 
-  // (b) Live snapshot() via RPC simulation only. The transaction is
+  // (b) Live snapshot() via RPC simulation only. No verbatim equality
+  // with the recorded seed: post-seed deposits move live totals. The transaction is
   // unsigned and is never submitted; simulateTransaction is a read.
   const server = new rpc.Server(state.rpcUrl);
   const source = await server.getAccount(state.accounts.deployer);
@@ -142,13 +147,12 @@ async function main(): Promise<void> {
     `live snapshot: liquid=${live.liquid} yield_balance=${live.yield_balance} ` +
       `total=${live.total} frozen=${live.frozen} (stroops; yield is simulated)`,
   );
-  for (const key of ["liquid", "yield_balance", "total", "frozen"] as const) {
-    check(
-      `snapshot ${key}`,
-      String(live[key]) === String(state.seed.snapshot[key]),
-      `live=${live[key]} recorded=${state.seed.snapshot[key]}`,
-    );
-  }
+  console.log(
+    `recorded seed snapshot: liquid=${state.seed.snapshot.liquid} ` +
+      `yield_balance=${state.seed.snapshot.yield_balance} total=${state.seed.snapshot.total} ` +
+      `frozen=${state.seed.snapshot.frozen} (live may differ after post-seed deposits; ` +
+      `the dynamic invariant below is the check, not verbatim equality)`,
+  );
 
   // (c) Retention-aware replay into a fresh temp SQLite + reconcile.
   const dir = mkdtempSync(join(tmpdir(), "muxvault-e2e-"));
@@ -238,28 +242,32 @@ async function main(): Promise<void> {
       console.log("indexer RPC tail skipped: tail start past latest ledger");
     }
 
-    let customerSum = 0n;
-    for (const expected of state.seed.reconcile.customerBalances) {
-      const balance = db.customerBalance(String(expected.id));
-      customerSum += balance;
-      check(
-        `customer ${expected.id} balance`,
-        balance === BigInt(expected.balanceStroops),
-        `${balance} stroops (recorded ${expected.balanceStroops})`,
-      );
-    }
-    const undistributed = db.undistributed();
-    check(
-      "undistributed simulated yield",
-      undistributed === BigInt(state.seed.reconcile.undistributedStroops),
-      `${undistributed} stroops (recorded ${state.seed.reconcile.undistributedStroops}; treasury-funded simulated yield, not market yield)`,
-    );
-    const delta = customerSum + undistributed - BigInt(live.total);
-    check(
-      "reconcile delta vs live total",
-      delta === BigInt(state.seed.reconcile.deltaStroops),
-      `${delta} stroops (customers ${customerSum} + undistributed ${undistributed} - live total ${live.total})`,
-    );
+    const invariant = evaluateDynamicInvariant({
+      historicalSeed: {
+        customerBalances: state.seed.reconcile.customerBalances.map((c) => ({
+          id: String(c.id),
+          balanceStroops: BigInt(c.balanceStroops),
+        })),
+        undistributedStroops: BigInt(state.seed.reconcile.undistributedStroops),
+        deltaStroops: BigInt(state.seed.reconcile.deltaStroops),
+        snapshot: {
+          liquid: BigInt(state.seed.snapshot.liquid),
+          yieldBalance: BigInt(state.seed.snapshot.yield_balance),
+          total: BigInt(state.seed.snapshot.total),
+        },
+      },
+      live: {
+        // Union of provisioned + entry-discovered ids: a judge deposit
+        // to a never-provisioned W id is counted, not missed.
+        customers: db.allBalances(),
+        undistributedYield: db.undistributedYield(),
+        unattributed: db.unattributed(),
+        onChainTotal: BigInt(live.total),
+        liquid: BigInt(live.liquid),
+        yieldBalance: BigInt(live.yield_balance),
+      },
+    });
+    for (const c of invariant.checks) check(c.label, c.ok, c.detail);
   } finally {
     db.close();
     rmSync(dir, { recursive: true, force: true });
