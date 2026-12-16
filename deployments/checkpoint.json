@@ -1,0 +1,162 @@
+{
+  "kind": "muxvault-recorded-checkpoint",
+  "version": 1,
+  "label": "Recorded checkpoint of seed entries captured from RPC getEvents inside the retention window. Recorded data, not a live read. Yield entry is treasury-funded SIMULATED yield.",
+  "capturedAt": "2026-12-16T05:43:52.926Z",
+  "captureLedger": 6275233,
+  "rpcOldestLedgerAtCapture": 6154274,
+  "rpcRetentionWindowLedgers": 120960,
+  "deployLedger": 6274669,
+  "checkpointLedger": 6274689,
+  "vaultContractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+  "adapterContractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+  "tokenContractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "entries": [
+    {
+      "kind": "deposit",
+      "customerId": "1",
+      "amountStroops": "1200000000",
+      "ledgerSeq": 6274684,
+      "txHash": "092ddd1577c3110a92e0b02334ec9dc6fcd148d9573e9ef9ed4b91527a9b3a2f",
+      "eventId": "0026949562572816384-0000000000",
+      "dedupKey": "sac-credit:26949562572816384:0",
+      "rawEvent": {
+        "type": "contract",
+        "ledger": 6274684,
+        "ledgerClosedAt": "2026-12-16T04:57:53Z",
+        "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "id": "0026949562572816384-0000000000",
+        "operationIndex": 0,
+        "transactionIndex": 20,
+        "txHash": "092ddd1577c3110a92e0b02334ec9dc6fcd148d9573e9ef9ed4b91527a9b3a2f",
+        "topic": [
+          "AAAADwAAAAh0cmFuc2Zlcg==",
+          "AAAAEgAAAAAAAAAAB7DPbbmYxZGOU73+3bkBL/VvhF/Pr0QsECLVWAXosgA=",
+          "AAAAEgAAAAEMK91x1Y8R9XueqEDDElBk5JvLsJziSZ/Lx8Q+ySbxqg==",
+          "AAAADgAAAAZuYXRpdmUAAA=="
+        ],
+        "value": "AAAAEQAAAAEAAAACAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAABHhowAAAAADwAAAAt0b19tdXhlZF9pZAAAAAAFAAAAAAAAAAE="
+      }
+    },
+    {
+      "kind": "deposit",
+      "customerId": "2",
+      "amountStroops": "800000000",
+      "ledgerSeq": 6274685,
+      "txHash": "7765fa32f21cd92cc1ea390e0f02506ea1972939e61cfdc00a75b3c17ab67088",
+      "eventId": "0026949566867746816-0000000000",
+      "dedupKey": "sac-credit:26949566867746816:0",
+      "rawEvent": {
+        "type": "contract",
+        "ledger": 6274685,
+        "ledgerClosedAt": "2026-12-16T04:57:58Z",
+        "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "id": "0026949566867746816-0000000000",
+        "operationIndex": 0,
+        "transactionIndex": 11,
+        "txHash": "7765fa32f21cd92cc1ea390e0f02506ea1972939e61cfdc00a75b3c17ab67088",
+        "topic": [
+          "AAAADwAAAAh0cmFuc2Zlcg==",
+          "AAAAEgAAAAAAAAAAck0mp+MgWBJHZ+/Ysu6HH6OMgBlK52zlaEeBGL5kwRM=",
+          "AAAAEgAAAAEMK91x1Y8R9XueqEDDElBk5JvLsJziSZ/Lx8Q+ySbxqg==",
+          "AAAADgAAAAZuYXRpdmUAAA=="
+        ],
+        "value": "AAAAEQAAAAEAAAACAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAAAvrwgAAAAADwAAAAt0b19tdXhlZF9pZAAAAAAFAAAAAAAAAAI="
+      }
+    },
+    {
+      "kind": "payout",
+      "customerId": "1",
+      "amountStroops": "100000000",
+      "ledgerSeq": 6274686,
+      "txHash": "d298756839f6c61184a1c58f79e88c2f625c7525d205be03e3eb69cbe2ce04e2",
+      "eventId": "0026949571162750976-0000000001",
+      "dedupKey": null,
+      "rawEvent": {
+        "type": "contract",
+        "ledger": 6274686,
+        "ledgerClosedAt": "2026-12-16T04:58:03Z",
+        "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+        "id": "0026949571162750976-0000000001",
+        "operationIndex": 0,
+        "transactionIndex": 20,
+        "txHash": "d298756839f6c61184a1c58f79e88c2f625c7525d205be03e3eb69cbe2ce04e2",
+        "topic": [
+          "AAAADwAAAAZwYXlvdXQAAA==",
+          "AAAABQAAAAAAAAAB"
+        ],
+        "value": "AAAAEQAAAAEAAAACAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAAAF9eEAAAAADwAAAAJ0bwAAAAAAEgAAAAAAAAAAgPpBWCBD2i83N1mUrd2KhcoJOcBVebFP46PwvOSjva8="
+      }
+    },
+    {
+      "kind": "sweep",
+      "customerId": null,
+      "amountStroops": "500000000",
+      "ledgerSeq": 6274687,
+      "txHash": "c98504b9fa441c090e00b249acc3f663dfdb64cb677bdadcf0f80913c8f1ece2",
+      "eventId": "0026949575457665024-0000000002",
+      "dedupKey": null,
+      "rawEvent": {
+        "type": "contract",
+        "ledger": 6274687,
+        "ledgerClosedAt": "2026-12-16T04:58:08Z",
+        "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+        "id": "0026949575457665024-0000000002",
+        "operationIndex": 0,
+        "transactionIndex": 7,
+        "txHash": "c98504b9fa441c090e00b249acc3f663dfdb64cb677bdadcf0f80913c8f1ece2",
+        "topic": [
+          "AAAADwAAAAVzd2VlcAAAAA=="
+        ],
+        "value": "AAAAEQAAAAEAAAABAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAAAdzWUA"
+      }
+    },
+    {
+      "kind": "yield",
+      "customerId": null,
+      "amountStroops": "50000000",
+      "ledgerSeq": 6274688,
+      "txHash": "a78fed9160891071a20b747bd77fc28809b772fc0d98ebaa9cbc53ab712b1493",
+      "eventId": "0026949579752648704-0000000001",
+      "dedupKey": null,
+      "rawEvent": {
+        "type": "contract",
+        "ledger": 6274688,
+        "ledgerClosedAt": "2026-12-16T04:58:13Z",
+        "contractId": "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY",
+        "id": "0026949579752648704-0000000001",
+        "operationIndex": 0,
+        "transactionIndex": 11,
+        "txHash": "a78fed9160891071a20b747bd77fc28809b772fc0d98ebaa9cbc53ab712b1493",
+        "topic": [
+          "AAAADwAAAAlzaW1feWllbGQAAAA=",
+          "AAAAEgAAAAEMK91x1Y8R9XueqEDDElBk5JvLsJziSZ/Lx8Q+ySbxqg=="
+        ],
+        "value": "AAAAEQAAAAEAAAACAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAAAC+vCAAAAADwAAAARmcm9tAAAAEgAAAAAAAAAAuV/eUHVxbgr/4iRSGx35764O5DVtw+U4pYdVkwCFI5U="
+      }
+    },
+    {
+      "kind": "recall",
+      "customerId": null,
+      "amountStroops": "200000000",
+      "ledgerSeq": 6274689,
+      "txHash": "443e5502c013452fcfac4c80485c0753fe2db65030bf50ad30b83ba12a6b46fc",
+      "eventId": "0026949584047599616-0000000002",
+      "dedupKey": null,
+      "rawEvent": {
+        "type": "contract",
+        "ledger": 6274689,
+        "ledgerClosedAt": "2026-12-16T04:58:18Z",
+        "contractId": "CAGCXXLR2WHRD5L3T2UEBQYSKBSOJG6LWCOOESM7ZPD4IPWJE3Y2VTVF",
+        "id": "0026949584047599616-0000000002",
+        "operationIndex": 0,
+        "transactionIndex": 7,
+        "txHash": "443e5502c013452fcfac4c80485c0753fe2db65030bf50ad30b83ba12a6b46fc",
+        "topic": [
+          "AAAADwAAAAZyZWNhbGwAAA=="
+        ],
+        "value": "AAAAEQAAAAEAAAABAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAAAL68IA"
+      }
+    }
+  ]
+}

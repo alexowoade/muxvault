@@ -1,0 +1,22 @@
+{
+  "label": "recorded seed data (not live): customer 1 inclusion proof over the v2 testnet seed balances in deployments/testnet-v2.json; verify offline with: cap84 verify-proof deployments/sample-proof-customer1.json",
+  "source": "deployments/testnet-v2.json seed.reconcile.customerBalances + seed.snapshot (recorded 2026-12-16)",
+  "network": "testnet",
+  "proof": {
+    "ledger_seq": null,
+    "vault": "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD",
+    "on_chain_total": "1900001810",
+    "on_chain_total_source": "recorded seed snapshot (deployments/testnet-v2.json seed.snapshot.total)",
+    "merkle_root": "2ca518093247d1e4fbe7cac5164464596c0ee7089b78a5694adcdc8010be786a",
+    "customer": "1",
+    "balance": "1100000000",
+    "siblings": [
+      {
+        "hash": "b98bf0247d405df1853f0843f56499f4fd87c7db2d81dead15392a499d251b39",
+        "position": "right"
+      }
+    ],
+    "leaf_index": 0,
+    "leaf_count": 2
+  }
+}

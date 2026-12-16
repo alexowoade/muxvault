@@ -1,0 +1,26 @@
+{
+  "label": "recorded seed data (not live): reconciliation receipt over the v2 testnet seed balances and recorded snapshot in deployments/testnet-v2.json; verify offline with: cap84 verify-receipt deployments/sample-receipt.json",
+  "source": "deployments/testnet-v2.json seed.reconcile.customerBalances + seed.snapshot (recorded 2026-12-16)",
+  "network": "testnet",
+  "snapshot": {
+    "liquid": "1600000000",
+    "yield_balance": "300001810",
+    "total": "1900001810"
+  },
+  "note": "undistributedYield line = accrued Blend yield at the recorded snapshot (total - customersTotal = 1810 stroops), not simulated yield and not an APY; ledger is null because the recorded snapshot carries no single ledger sequence",
+  "receipt": {
+    "vaultContractId": "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD",
+    "ledger": null,
+    "customerCount": 2,
+    "customersTotal": "1900000000",
+    "undistributed": "1810",
+    "undistributedYield": "1810",
+    "unattributed": "0",
+    "onChainTotal": "1900001810",
+    "delta": "0",
+    "reconciled": true,
+    "merkleRoot": "2ca518093247d1e4fbe7cac5164464596c0ee7089b78a5694adcdc8010be786a",
+    "receiptHash": "073d2504e80e814695c1e11d2f1ba3b757dd17bad3eca4e7c1d51ce8fbfc299e",
+    "canonicalJson": "{\"vaultContractId\":\"CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD\",\"ledger\":null,\"customers\":[{\"customerId\":\"1\",\"balance\":\"1100000000\"},{\"customerId\":\"2\",\"balance\":\"800000000\"}],\"customersTotal\":\"1900000000\",\"undistributed\":\"1810\",\"undistributedYield\":\"1810\",\"unattributed\":\"0\",\"onChainTotal\":\"1900001810\",\"delta\":\"0\",\"merkleRoot\":\"2ca518093247d1e4fbe7cac5164464596c0ee7089b78a5694adcdc8010be786a\"}"
+  }
+}

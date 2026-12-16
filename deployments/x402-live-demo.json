@@ -1,0 +1,38 @@
+{
+  "network": "stellar:testnet",
+  "live": true,
+  "mocked": false,
+  "indexerSource": "live-rpc-events",
+  "demoScope": "resource content + in-memory challenge/spend tracking + bounded RPC event scan; ledger-api is the durable indexer",
+  "vaultContractId": "CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q",
+  "tokenContractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "customerId": "366474167",
+  "payToWAddress": "WCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BAAAAAAABLV7TW5P7M",
+  "priceStroops": "100000",
+  "depositStroops": "200000",
+  "depositTxHash": "a6d6bde8e53bb0e0aa54551a090fe07daad41ced070aa7f166e0c316aad0f0da",
+  "depositLedger": 6277306,
+  "explorerTxUrl": "https://stellar.expert/explorer/testnet/tx/a6d6bde8e53bb0e0aa54551a090fe07daad41ced070aa7f166e0c316aad0f0da",
+  "burnerPublicKey": "GBEIDYZNYQQISMOJNRVGW25R3ECAJO2TJ5PHX5K2UP2OI2A5D3OL6RPM",
+  "startLedger": 6277300,
+  "unlocks": {
+    "beforeDeposit": 402,
+    "first": 200,
+    "replayReplayed": true,
+    "second": 200,
+    "third": 402
+  },
+  "recordedAt": "2026-12-16T08:36:25.774Z",
+  "transcript": [
+    "gateway http://127.0.0.1:39851 indexer=live-rpc-events vault=CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q (Judge Sandbox, testnet) startLedger=6277300",
+    "GET /resource/market-brief -> HTTP 402 payTo=WCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BAAAAAAABLV7TW5P7M customerId=366474167 price=100000 stroops indexerSource=live-rpc-events",
+    "unlock before deposit (expect 402, live scan finds 0) -> HTTP 402 {\"status\":402,\"reason\":\"insufficient-credit\",\"creditedStroops\":\"0\",\"spentTotalStroops\":\"0\",\"requiredStroops\":\"100000\",\"shortfallStroops\":\"100000\",\"indexerSource\":\"live-rpc-events\",\"indexerDetail\":\"live RPC SAC-event scan from ledger 6277300: 0 deposit(s) with to_muxed_id=366474167 to sandbox vault\",",
+    "burner GBEIDYZNYQQISMOJNRVGW25R3ECAJO2TJ5PHX5K2UP2OI2A5D3OL6RPM (public only) requesting Friendbot funding",
+    "deposit 200000 stroops to W address submitted tx=a6d6bde8e53bb0e0aa54551a090fe07daad41ced070aa7f166e0c316aad0f0da (pending, not yet success)",
+    "deposit confirmed SUCCESS ledger=6277306 https://stellar.expert/explorer/testnet/tx/a6d6bde8e53bb0e0aa54551a090fe07daad41ced070aa7f166e0c316aad0f0da",
+    "unlock #1 (expect 200 once RPC event scan sees to_muxed_id) -> HTTP 200 {\"challengeId\":\"c2f6db51-e202-4990-ab26-0ef2a7fa5948\",\"resourceId\":\"market-brief\",\"customerId\":\"366474167\",\"payTo\":\"WCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BAAAAAAABLV7TW5P7M\",\"priceStroops\":\"100000\",\"creditedStroops\":\"200000\",\"spentTotalStroops\":\"100000\",\"remainingStroops\":\"100000\",\"unlo",
+    "unlock #1 idempotent replay (expect 200 replayed, no double charge) -> HTTP 200 {\"challengeId\":\"c2f6db51-e202-4990-ab26-0ef2a7fa5948\",\"resourceId\":\"market-brief\",\"customerId\":\"366474167\",\"payTo\":\"WCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BAAAAAAABLV7TW5P7M\",\"priceStroops\":\"100000\",\"creditedStroops\":\"200000\",\"spentTotalStroops\":\"100000\",\"remainingStroops\":\"100000\",\"unlo",
+    "unlock #2 (expect 200, credit now exhausted) -> HTTP 200 {\"challengeId\":\"c2f6db51-e202-4990-ab26-0ef2a7fa5948\",\"resourceId\":\"market-brief\",\"customerId\":\"366474167\",\"payTo\":\"WCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BAAAAAAABLV7TW5P7M\",\"priceStroops\":\"100000\",\"creditedStroops\":\"200000\",\"spentTotalStroops\":\"200000\",\"remainingStroops\":\"0\",\"unlockCou",
+    "unlock #3 (expect 402 shortfall) -> HTTP 402 {\"status\":402,\"reason\":\"insufficient-credit\",\"creditedStroops\":\"200000\",\"spentTotalStroops\":\"200000\",\"requiredStroops\":\"100000\",\"shortfallStroops\":\"100000\",\"indexerSource\":\"live-rpc-events\",\"indexerDetail\":\"live RPC SAC-event scan from ledger 6277300: 1 deposit(s) with to_muxed_id=366474167 to sandb"
+  ]
+}
