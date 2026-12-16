@@ -25,7 +25,7 @@ const tx = buildSacDepositTx({ sourceAccountId, sourceSequence, destination: w, 
 
 function FlowDiagram() {
   return (
-    <svg className="flow" viewBox="0 0 520 360" role="img"
+    <svg className="flow" viewBox="0 0 540 300" role="img"
       aria-label="Customers pay their own W addresses, funds pool in one vault, idle pool sweeps to Blend yield">
       <defs>
         <linearGradient id="flowGrad" x1="0" y1="0" x2="1" y2="1">
@@ -34,22 +34,22 @@ function FlowDiagram() {
       </defs>
       {["Customer 1", "Customer 2", "Customer 1,000,000"].map((label, i) => (
         <g key={label}>
-          <rect x="8" y={28 + i * 108} width="128" height="56" rx="10" className="flow-box" />
-          <text x="72" y={52 + i * 108} textAnchor="middle" className="flow-text">{label}</text>
-          <text x="72" y={72 + i * 108} textAnchor="middle" className="flow-dim">W... address · 0 rent</text>
-          <path d={`M136 ${56 + i * 108} C 200 ${56 + i * 108}, 210 180, 268 180`} className="flow-line" />
-          <circle r="4" className="flow-dot" style={{ offsetPath: `path("M136 ${56 + i * 108} C 200 ${56 + i * 108}, 210 180, 268 180")`, animationDelay: `${i * 0.7}s` }} />
+          <rect x="4" y={18 + i * 104} width="158" height="56" rx="10" className="flow-box" />
+          <text x="83" y={42 + i * 104} textAnchor="middle" className="flow-text">{label}</text>
+          <text x="83" y={62 + i * 104} textAnchor="middle" className="flow-dim">W… address · 0 rent</text>
+          <path d={`M162 ${46 + i * 104} C 215 ${46 + i * 104}, 225 150, 285 150`} className="flow-line" />
+          <circle r="4" className="flow-dot" style={{ offsetPath: `path("M162 ${46 + i * 104} C 215 ${46 + i * 104}, 225 150, 285 150")`, animationDelay: `${i * 0.7}s` }} />
         </g>
       ))}
-      <rect x="268" y="128" width="132" height="104" rx="14" className="flow-vault" />
-      <text x="334" y="168" textAnchor="middle" className="flow-title">1 VAULT</text>
-      <text x="334" y="192" textAnchor="middle" className="flow-dim">pooled · policy-gated</text>
-      <text x="334" y="212" textAnchor="middle" className="flow-dim">delta 0 stroops</text>
-      <path d="M400 180 L452 180" className="flow-line" />
-      <circle r="4" className="flow-dot" style={{ offsetPath: 'path("M400 180 L452 180")', animationDelay: "0.4s" }} />
-      <rect x="452" y="140" width="62" height="80" rx="12" className="flow-box" />
-      <text x="483" y="176" textAnchor="middle" className="flow-text">Blend</text>
-      <text x="483" y="196" textAnchor="middle" className="flow-dim">yield</text>
+      <rect x="285" y="100" width="140" height="100" rx="14" className="flow-vault" />
+      <text x="355" y="138" textAnchor="middle" className="flow-title">1 VAULT</text>
+      <text x="355" y="162" textAnchor="middle" className="flow-vault-dim">pooled · policy-gated</text>
+      <text x="355" y="182" textAnchor="middle" className="flow-vault-dim">delta 0 stroops</text>
+      <path d="M425 150 L460 150" className="flow-line" />
+      <circle r="4" className="flow-dot" style={{ offsetPath: 'path("M425 150 L460 150")', animationDelay: "0.4s" }} />
+      <rect x="460" y="112" width="72" height="76" rx="12" className="flow-box" />
+      <text x="496" y="146" textAnchor="middle" className="flow-text">Blend</text>
+      <text x="496" y="168" textAnchor="middle" className="flow-yield">yield</text>
     </svg>
   );
 }
@@ -79,7 +79,7 @@ function WGenerator() {
       <div className="mono small gen-out" aria-live="polite">
         {result.address ? truncateAddress(result.address, 18, 12) : <span className="gen-err">{result.error}</span>}
       </div>
-      <div className="dim small">Derived locally in your browser against the Judge Sandbox vault. No account, no rent, no transaction.</div>
+      <div className="dim small">Derived locally · sandbox vault · no transaction.</div>
     </div>
   );
 }
