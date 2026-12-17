@@ -6,6 +6,7 @@ members = [
     "contracts/pq-guardian-verifier",
     "contracts/blend-adapter",
     "contracts/ml-dsa-echo-verifier",
+    "contracts/solvency-verifier",
 ]
 
 [workspace.dependencies]

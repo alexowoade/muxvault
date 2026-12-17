@@ -13,3 +13,7 @@ deployments/*.db
 deployments/sandbox-keys.json
 
 /.tmp/
+build/
+*.ptau
+*.zkey
+*.wtns
