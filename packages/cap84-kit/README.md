@@ -251,8 +251,11 @@ Recorded seed samples (labelled recorded data, not live):
 BN254 Groth16 proof that a customer holds at least a threshold inside a
 reconciled MuxVault Merkle root, without revealing the exact balance.
 Verified live on Soroban testnet via simulateTransaction against
-solvency-verifier `CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU`
-(valid `Ok(true)`, threshold +1 stroop tamper `Ok(false)`).
+solvency-verifier `CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY`
+(anchored-root + nullifier replay guard; stateless `verify_proof`
+valid `Ok(true)`, threshold +1 stroop tamper `Ok(false)`, replay of
+the on-chain-spent fixture nullifier rejects `Error(Contract, #4)`,
+flipped root rejects `#3`; consume tx `28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6`).
 DEV SINGLE-PARTY SETUP, NOT FOR REAL FUNDS. The kit itself does not
 generate ZK proofs; fixture + verifier live in `circuits/`,
 `contracts/solvency-verifier/`, `apps/web/src/sandbox/zk.ts`.

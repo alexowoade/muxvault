@@ -14,7 +14,7 @@
  * docs/ZK-SPRINT2-KILLGATE.md).
  */
 import { Account, Networks, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { SIM_SOURCE_ACCOUNT, SOLVENCY_VERIFIER_ID, type SandboxConfig } from "./config.js";
+import { SIM_SOURCE_ACCOUNT, SOLVENCY_VERIFIER_ID, ZK_CONSUME_TX, type SandboxConfig } from "./config.js";
 
 export const ZK_LABEL = "DEV SINGLE-PARTY SETUP · NOT FOR REAL FUNDS";
 export const ZK_VK_FINGERPRINT_HEX =
@@ -42,6 +42,19 @@ export function hexToBytes(hex: string): Uint8Array {
 export function zkPublicInputs(tamperThreshold: boolean): Uint8Array[] {
   const inputs = ZK_PUBLIC_INPUTS_HEX.map(hexToBytes);
   if (tamperThreshold) inputs[2]![31] = (inputs[2]![31] ?? 0) ^ 0x01;
+  return inputs;
+}
+
+/** Public inputs for verify_and_consume replay/root checks. "replay"
+ *  reuses the exact fixture inputs whose nullifier was already spent
+ *  on-chain (ZK_CONSUME_TX): host must reject Error(Contract, #4)
+ *  NullifierAlreadySpent. "rootMismatch" flips 1 bit in merkleRoot:
+ *  host must reject Error(Contract, #3) RootMismatch. Both are
+ *  simulateTransaction only, so judges can click indefinitely with
+ *  zero state collision. */
+export function zkConsumeInputs(mode: "replay" | "rootMismatch"): Uint8Array[] {
+  const inputs = ZK_PUBLIC_INPUTS_HEX.map(hexToBytes);
+  if (mode === "rootMismatch") inputs[0]![31] = (inputs[0]![31] ?? 0) ^ 0x01;
   return inputs;
 }
 
@@ -95,4 +108,24 @@ export async function simulateZkVerify(config: SandboxConfig, tamperThreshold: b
     ok, cpuInstructions: cpu, latestLedger: sim.latestLedger, vkFingerprint,
     detail: `Soroban host simulateTransaction verify_proof: Ok(${String(ok)}) · cpuInstructions ${cpu ?? "n/a"} · latestLedger ${sim.latestLedger} · vk_fingerprint ${vkFingerprint ?? ZK_VK_FINGERPRINT_HEX}`,
   };
+}
+
+/** Live simulateTransaction verify_and_consume: replay of the spent
+ *  fixture nullifier must reject #4, flipped root must reject #3. */
+export async function simulateZkConsume(config: SandboxConfig, mode: "replay" | "rootMismatch"): Promise<ZkSimResult> {
+  const sim = await simulate(config, "verify_and_consume", [
+    proofScVal(),
+    xdr.ScVal.scvVec(zkConsumeInputs(mode).map((b) => nativeToScVal(b))),
+  ]);
+  const expected = mode === "replay"
+    ? "Error(Contract, #4) NullifierAlreadySpent (fixture nullifier spent in consume tx " + ZK_CONSUME_TX + ")"
+    : "Error(Contract, #3) RootMismatch (root != anchored root)";
+  if (rpc.Api.isSimulationError(sim)) {
+    return { ok: false, cpuInstructions: null, latestLedger: sim.latestLedger ?? null, vkFingerprint: null,
+      detail: `Soroban host simulateTransaction verify_and_consume (${mode}): REJECTED ${sim.error.slice(0, 200)} · expected ${expected} · latestLedger ${sim.latestLedger}` };
+  }
+  const retval = sim.result?.retval;
+  const ok = retval ? (scValToNative(retval) as boolean) : null;
+  return { ok, cpuInstructions: null, latestLedger: sim.latestLedger, vkFingerprint: null,
+    detail: `Soroban host simulateTransaction verify_and_consume (${mode}): Ok(${String(ok)}) · UNEXPECTED, expected ${expected} · latestLedger ${sim.latestLedger}` };
 }

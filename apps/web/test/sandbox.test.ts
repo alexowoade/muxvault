@@ -254,7 +254,7 @@ test("x402 challenge and unlock receipt", () => {
   assert.equal(r.status, 200); assert.equal(r.settlement.attributionObserved, true); assert.equal(r.settlement.to_muxed_id, "777"); assert.ok(!("vaultDeltaStroops" in r));
 });
 
-import { ZK_PROOF_HEX, ZK_PUBLIC_INPUTS_HEX, hexToBytes, zkPublicInputs } from "../src/sandbox/zk.js";
+import { ZK_PROOF_HEX, ZK_PUBLIC_INPUTS_HEX, hexToBytes, zkConsumeInputs, zkPublicInputs } from "../src/sandbox/zk.js";
 test("ZK Proof C fixture shape and threshold tamper", () => {
   assert.equal(hexToBytes(ZK_PROOF_HEX.a).length, 64);
   assert.equal(hexToBytes(ZK_PROOF_HEX.b).length, 128);
@@ -263,4 +263,8 @@ test("ZK Proof C fixture shape and threshold tamper", () => {
   const good = zkPublicInputs(false); const bad = zkPublicInputs(true);
   assert.equal(good[2]![31], 0x00); assert.equal(bad[2]![31], 0x01);
   assert.deepEqual(bad[0], good[0]); assert.deepEqual(bad[1], good[1]);
+  const replay = zkConsumeInputs("replay"); const flipped = zkConsumeInputs("rootMismatch");
+  assert.deepEqual(replay, good);
+  assert.equal(flipped[0]![31], (good[0]![31] ?? 0) ^ 0x01);
+  assert.deepEqual(flipped[1], good[1]); assert.deepEqual(flipped[2], good[2]);
 });

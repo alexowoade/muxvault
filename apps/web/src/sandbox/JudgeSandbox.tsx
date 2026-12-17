@@ -19,8 +19,8 @@ import { runLiveRedTeam, type RedTeamResult } from "./redteam.js";
 import { deriveWAddress, parseUint64 } from "./uint64.js";
 import { runMlDsaDemo, simulateEchoVerify } from "./mldsa.js";
 import { buildX402Challenge, unlockReceipt } from "./x402.js";
-import { simulateZkVerify, ZK_LABEL } from "./zk.js";
-import { ML_DSA_ECHO_VERIFIER_ID, SOLVENCY_VERIFIER_ID } from "./config.js";
+import { simulateZkConsume, simulateZkVerify, ZK_LABEL } from "./zk.js";
+import { ML_DSA_ECHO_VERIFIER_ID, SOLVENCY_VERIFIER_ID, ZK_CONSUME_TX } from "./config.js";
 import { explorerContractUrl } from "../format.js";
 
 interface Props {
@@ -463,10 +463,12 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
       {x402Msg && <pre className="notice mono small proof-json">{x402Msg}</pre>}
       {x402TxHash && <div className="dim small">settlement tx: <a href={explorerTxUrl(x402TxHash) ?? undefined} target="_blank" rel="noreferrer">{x402TxHash}</a></div>}
       <h3>7 · Proof C · BN254 Groth16 ZK Solvency on Soroban host</h3>
-      <div className="dim small">{ZK_LABEL}. Proves "I hold at least 1,000,000,000 stroops inside this reconciled MuxVault root" without revealing the exact balance or any other customer. Embedded fixture proof verified live via simulateTransaction against <a href={explorerContractUrl(SOLVENCY_VERIFIER_ID)} target="_blank" rel="noreferrer">{SOLVENCY_VERIFIER_ID}</a>; tampering the threshold by +1 stroop must return Ok(false).</div>
+      <div className="dim small">{ZK_LABEL}. Proves "I hold at least 1,000,000,000 stroops inside this reconciled MuxVault root" without revealing the exact balance or any other customer. Embedded fixture proof verified live via simulateTransaction against <a href={explorerContractUrl(SOLVENCY_VERIFIER_ID)} target="_blank" rel="noreferrer">{SOLVENCY_VERIFIER_ID}</a>; tampering the threshold by +1 stroop must return Ok(false). Anchored-root + nullifier replay guard: the fixture nullifier was already spent on-chain in consume tx <a href={explorerTxUrl(ZK_CONSUME_TX) ?? undefined} target="_blank" rel="noreferrer">{ZK_CONSUME_TX}</a>, so replaying verify_and_consume must reject Error(Contract, #4) NullifierAlreadySpent and a flipped root must reject Error(Contract, #3) RootMismatch (simulate only, click as often as you like).</div>
       <div className="row wrap">
         <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating verify_proof on Soroban host..."); void simulateZkVerify(config, false).then((r) => setZkMsg(r.detail)).catch((e) => setZkMsg(`ZK simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>{zkRunning ? "running ZK..." : "Verify BN254 Groth16 proof on Soroban"}</button>
         <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating tampered threshold (+1 stroop)..."); void simulateZkVerify(config, true).then((r) => setZkMsg(`tamper threshold (+1 stroop): ${r.detail}`)).catch((e) => setZkMsg(`ZK simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>Tamper threshold (+1 stroop)</button>
+        <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating verify_and_consume replay (spent nullifier)..."); void simulateZkConsume(config, "replay").then((r) => setZkMsg(r.detail)).catch((e) => setZkMsg(`ZK consume simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>Replay spent nullifier (expect #4)</button>
+        <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating verify_and_consume flipped root..."); void simulateZkConsume(config, "rootMismatch").then((r) => setZkMsg(r.detail)).catch((e) => setZkMsg(`ZK consume simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>Flipped root (expect #3)</button>
       </div>
       {zkMsg && <div className="notice mono small">{zkMsg}</div>}
     </section>

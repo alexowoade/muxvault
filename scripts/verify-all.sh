@@ -9,7 +9,7 @@
 #
 # Read-only: no transaction is submitted, nothing is spent, no keys needed.
 # The E2E steps only read Stellar testnet RPC/Horizon. Expected totals:
-# 174 tests (contracts 63, cap84-kit 42, ledger-api 33, web 21,
+# 179 tests (contracts 68, cap84-kit 42, ledger-api 33, web 21,
 # x402-gateway 11, scripts 4), E2E 30/30 live + 35/35 forced-expired.
 # First full run compiles Rust dependencies once (opt-level=2 test profile);
 # later cargo runs take seconds. npm ci runs only where node_modules is
@@ -86,9 +86,9 @@ record() { # name passed expected
 
 # --- contracts --------------------------------------------------------------
 if [ "$QUICK" -eq 0 ]; then
-  step "Contracts: cargo test --workspace (expect 63)"
+  step "Contracts: cargo test --workspace (expect 68)"
   run_logged contracts cargo test --workspace
-  record "contracts (cargo)" "$(cargo_passed "$LOGDIR/contracts.log")" 63
+  record "contracts (cargo)" "$(cargo_passed "$LOGDIR/contracts.log")" 68
 fi
 
 # --- cap84-kit first: web and ledger-api import its built dist/ -------------
@@ -140,12 +140,12 @@ fi
 step "PASS summary"
 printf '%s\n' "${SUMMARY[@]}"
 if [ "$QUICK" -eq 1 ]; then
-  echo "  TS suites total: $TOTAL passed (full total with contracts: 174)"
-  echo "SCORECARD (quick) TS: $TOTAL/111 · Contracts/E2E: skipped (--quick) · Full total with contracts: 174"
+  echo "  TS suites total: $TOTAL passed (full total with contracts: 179)"
+  echo "SCORECARD (quick) TS: $TOTAL/111 · Contracts/E2E: skipped (--quick) · Full total with contracts: 179"
   echo "PASS (quick): TS suites + web browser-direct build. Run without --quick for contracts + E2E."
 else
-  echo "  TOTAL: $TOTAL/174 tests"
+  echo "  TOTAL: $TOTAL/179 tests"
   echo "  E2E: 30/30 live-window, 35/35 forced-expired"
-  echo "SCORECARD Contracts: 63/63 · TS: 111/111 · E2E: 30/30 live + 35/35 forced-expired · Live RPC delta: 0 · Verifiers: ML-DSA-65 + BN254 Groth16 LIVE (testnet simulate)"
+  echo "SCORECARD Contracts: 68/68 · TS: 111/111 · E2E: 30/30 live + 35/35 forced-expired · Live RPC delta: 0 · Verifiers: ML-DSA-65 + BN254 Groth16 LIVE (testnet simulate)"
   echo "PASS: MuxVault verified (read-only, testnet, delta 0)."
 fi

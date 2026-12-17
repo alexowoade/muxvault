@@ -71,5 +71,7 @@ export const VAULTS: Record<VaultChoice, { label: string; vaultContractId: strin
 export const RECORDED_VAULT_FROZEN_TRACE = "recorded (not live): guardian freeze 11f452ee… -> payout simulation Error(Contract, #7) VaultFrozen -> admin unfreeze 146ee69b…";
 /** Stateless ML-DSA echo verifier (testnet, deployed 2026-12-17, caller-supplied key, never authorization). */
 export const ML_DSA_ECHO_VERIFIER_ID = "CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56";
-/** BN254 Groth16 solvency verifier (testnet, deployed 2026-12-17, DEV SINGLE-PARTY SETUP, never real funds). */
-export const SOLVENCY_VERIFIER_ID = "CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU";
+/** BN254 Groth16 solvency verifier, anchored-root + nullifier replay guard (testnet, deployed 2026-12-17, DEV SINGLE-PARTY SETUP, never real funds). Fixture nullifier already consumed on-chain; Step 7 replay simulate must reject Error(Contract, #4). */
+export const SOLVENCY_VERIFIER_ID = "CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY";
+/** Real on-chain verify_and_consume tx that spent the fixture nullifier. */
+export const ZK_CONSUME_TX = "28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6";

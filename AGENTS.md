@@ -1,6 +1,6 @@
 # AGENTS.md — MuxVault
 
-Judge verification: `./scripts/verify-all.sh` (174 tests + web build +
+Judge verification: `./scripts/verify-all.sh` (179 tests + web build +
 read-only E2E 30/30 live, 35/35 forced-expired; `--quick` skips cargo/E2E).
 Expected exit status 0 on pass, non-zero on any failure.
 No ZK toolchain needed to verify: `verify-all` uses committed circuit
@@ -73,13 +73,13 @@ All contract IDs and tx hashes: [PROOF.md](PROOF.md).
 
 | Suite / check | Result |
 |---|---|
-| Contracts (`cargo test --workspace`, v3 tree incl. proptest, echo + solvency verifiers) | 63/63 |
+| Contracts (`cargo test --workspace`, v3 tree incl. proptest, echo + solvency verifiers) | 68/68 |
 | cap84-kit (isomorphic @noble/hashes, CLI, fast-check, two-proof) | 42/42 |
 | ledger-api | 33/33 |
 | apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 21/21, build clean |
 | services/x402-gateway (mocked demo labelled; live-rpc-events indexer) | 11/11 |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **174** |
+| **Total unit/integration tests** | **179** |
 | Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s; `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
 
 
@@ -87,10 +87,15 @@ V3 branch (`feat/v3-sprint1-sandbox`, not main): Sandbox Step 5 ML-DSA
 echo verifier `CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56`,
 Step 6 browser-direct x402 (receipt = verified settlement only, no
 hardcoded delta), Step 7 Proof C BN254 Groth16 solvency-verifier
-`CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU` (DEV
-SINGLE-PARTY SETUP, never real funds; live simulate Ok(true)/tamper
-Ok(false), record `deployments/zk-solvency.json`). Both verifier
-instance/code TTLs liveUntil ledger 9405606.
+`CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY` anchored-root + nullifier replay guard (DEV
+SINGLE-PARTY SETUP, never real funds; verify_proof stateless
+Ok(true)/tamper Ok(false); fixture nullifier spent on-chain in
+consume tx `28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6`, replay simulate rejects #4, flipped root
+#3; anchored root is fixture root, consumption unauthenticated,
+production must anchor live root + bind caller; record
+`deployments/zk-solvency.json`, admin key gitignored
+`deployments/zk-solvency-keys.json`). Solvency instance/code/
+nullifier TTL liveUntil 9405875, echo verifier 9405606.
 
 Stellar Registry (testnet, `unverified` subregistry, published 2026-12-16): [`unverified/muxvault-omnibus@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-omnibus), [`unverified/muxvault-blend-adapter@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-blend-adapter), [`unverified/muxvault-pq-guardian@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-pq-guardian). WASM hashes match `deployments/testnet-v2.json`; verified by `stellar registry fetch-hash`/`current-version` (all `2.0.0`) and Horizon-successful publish txs recorded in `docs/REGISTRY-DRY-RUN.md`. `unverified/` carries no trust (anyone can publish lookalikes): verify hash and author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2` before use. Judges still only need standard stellar-cli v30 for the direct testnet deployment.
 | Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | v1 23/29; v2 `e2e-readonly-v2.ts` 30 live-window, 35 forced-expired, exit 0 |

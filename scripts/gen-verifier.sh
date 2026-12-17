@@ -11,6 +11,9 @@
 # writable (the shared workspace is), so generate under a private /tmp dir
 # and copy the crate into contracts/.
 set -euo pipefail
+# WARNING: generator emits ONLY the stateless template. Never overwrite
+# contracts/solvency-verifier/src/lib.rs with it: anchored-root +
+# nullifier replay guard, constructor and stateful tests are hand-added.
 # Guard: in the integrated repo this script would replace
 # contracts/solvency-verifier/ (incl. negative pairing tests and the
 # workspace-ified Cargo.toml) with raw generator output. Refuse unless

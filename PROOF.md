@@ -5,7 +5,7 @@ One page, every claim checkable. Values copied exactly from `deployments/testnet
 ## Verify in one command
 
 ```bash
-./scripts/verify-all.sh          # 174 tests + web build + E2E 30/30 live, 35/35 forced-expired
+./scripts/verify-all.sh          # 179 tests + web build + E2E 30/30 live, 35/35 forced-expired
 ./scripts/verify-all.sh --quick  # TS suites + web build only
 ```
 
@@ -109,22 +109,37 @@ Author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2`. `unverified/`
 - Step 6 x402: browser-direct verifier, real testnet SAC settlement;
   receipt reports only verified settlement (tx, ledger, to_muxed_id,
   attributionObserved), no hardcoded vault delta.
-- Step 7 Proof C BN254 Groth16 ZK solvency: solvency-verifier
-  [`CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU`](https://stellar.expert/explorer/testnet/contract/CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU),
-  WASM 4346 bytes optimized, hash
-  `b30e63f48fc691a537fbc01c9308e91e4cc84431519b218d7aedfcee107aded1`,
-  upload tx [`7c785bc5ed06dc039bcd70168d18484fa15014809d8f7e00f549553821adc4ef`](https://stellar.expert/explorer/testnet/tx/7c785bc5ed06dc039bcd70168d18484fa15014809d8f7e00f549553821adc4ef),
-  deploy tx [`e5ff61281eca4b3acda17e6ae68a83ce81f6bdf59f2ff11797ec9983e796c7d3`](https://stellar.expert/explorer/testnet/tx/e5ff61281eca4b3acda17e6ae68a83ce81f6bdf59f2ff11797ec9983e796c7d3)
-  (ledger 6295204). Live simulateTransaction at ledger 6295212: valid
-  fixture `Ok(true)`, threshold +1 stroop tamper `Ok(false)`,
-  cpuInstructions 30780810, vk_fingerprint
-  `39b3fe375fe8f9f2276f117827d13ce470795af3dcb9120853f40894a3193ac2`.
-  DEV SINGLE-PARTY SETUP, NOT FOR REAL FUNDS; record
-  `deployments/zk-solvency.json`, design `docs/ZK-SPRINT2-KILLGATE.md`.
-- TTL: solvency-verifier + ml-dsa-echo-verifier instance/code entries
-  extended to liveUntil ledger 9405606 in tx
-  [`81a6a6cdabcb1213051ad46c3b9e660630eca0673e8aacf5f9354f571e8d581c`](https://stellar.expert/explorer/testnet/tx/81a6a6cdabcb1213051ad46c3b9e660630eca0673e8aacf5f9354f571e8d581c)
-  (ledger 6295207).
+- Step 7 Proof C BN254 Groth16 ZK solvency, anchored-root + nullifier
+  replay guard: solvency-verifier
+  [`CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY`](https://stellar.expert/explorer/testnet/contract/CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY),
+  WASM 7874 bytes, hash
+  `6910ee133ca3010289a6f069ec2403979c184651b0825c25c27387eacd53230d`,
+  upload tx [`0fc02b88b4b493376e46fc289bd017bdddd2c6a2dea08fd621e2298569930eec`](https://stellar.expert/explorer/testnet/tx/0fc02b88b4b493376e46fc289bd017bdddd2c6a2dea08fd621e2298569930eec),
+  deploy tx [`5750b6e947d002c33d2bafae1ec4c79a87dfcc108860c852bd68b154807d1f57`](https://stellar.expert/explorer/testnet/tx/5750b6e947d002c33d2bafae1ec4c79a87dfcc108860c852bd68b154807d1f57)
+  (ledger 6295474, constructor admin + anchored fixture root
+  `2ed5317d...e89de`). One real on-chain `verify_and_consume` tx
+  [`28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6`](https://stellar.expert/explorer/testnet/tx/28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6)
+  (ledger 6295475) spent the fixture nullifier. Live
+  simulateTransaction at ledger 6295476, all four proofs:
+  `verify_proof` valid `Ok(true)`, threshold +1 stroop `Ok(false)`
+  (cpuInstructions 30853923), `verify_and_consume` replay rejected
+  `Error(Contract, #4)` NullifierAlreadySpent, flipped root rejected
+  `Error(Contract, #3)` RootMismatch; `anchored_root` and
+  `is_nullifier_spent=true` read back live. `verify_proof` stays
+  stateless. Honest limits: anchored root is the committed fixture
+  root, not yet the live reconciled vault root; consumption is
+  unauthenticated, so production must bind caller/context or anyone
+  holding a valid proof can burn its nullifier; nullifier entry TTL
+  extended to liveUntil 9405875 (replay possible again after expiry
+  if not re-extended). DEV SINGLE-PARTY SETUP, NOT FOR REAL FUNDS;
+  record `deployments/zk-solvency.json`, design
+  `docs/ZK-SPRINT2-KILLGATE.md`. Superseded stateless-only verifier
+  `CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU` is no longer wired in the sandbox.
+- TTL: new solvency-verifier instance/code/spent-nullifier entries
+  extended to liveUntil ledger 9405875 in tx
+  [`b265e13da031830512332b1e5f075f95f80a9adc20ecee74b06fcac4bfdc0bf4`](https://stellar.expert/explorer/testnet/tx/b265e13da031830512332b1e5f075f95f80a9adc20ecee74b06fcac4bfdc0bf4)
+  (ledger 6295476); ml-dsa-echo-verifier instance/code liveUntil
+  9405606 (tx 81a6a6cd..., ledger 6295207).
 
 ## Pre-merge gate smoke + TTL audit (2026-12-17, branch, testnet)
 
@@ -153,4 +168,4 @@ Steps 2/6 are real submitted testnet txs:
 
 ## Test totals
 
-174 total: contracts 63, cap84-kit 42, ledger-api 33, apps/web 21 (+ browser-direct build), x402-gateway 11, scripts 4. E2E read-only: 30/30 live-window, 35/35 forced-expired, delta 0.
+179 total: contracts 68, cap84-kit 42, ledger-api 33, apps/web 21 (+ browser-direct build), x402-gateway 11, scripts 4. E2E read-only: 30/30 live-window, 35/35 forced-expired, delta 0.

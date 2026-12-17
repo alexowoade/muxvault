@@ -30,7 +30,7 @@ room, W... address decoder, Judge Sandbox; settings in
 `docs/CLOUDFLARE-PAGES.md`). Submit target: Dec 28, 2026
 (deadline Dec 29, 21:00 WAT).
 
-**Judges, one command:** `./scripts/verify-all.sh` runs all 174 tests,
+**Judges, one command:** `./scripts/verify-all.sh` runs all 179 tests,
 the web browser-direct build, and read-only E2E (30/30 live, 35/35
 forced-expired, delta 0), exit 0 on pass; `./scripts/verify-all.sh --quick` skips cargo
 and chain reads. Prerequisites: Node.js + npm, Rust stable >= 1.91 with
@@ -49,7 +49,7 @@ Mainnet dropped, testnet only, $0 spend.
 | Judge Sandbox vault (separate, identical WASM) | [`CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q`](https://stellar.expert/explorer/testnet/contract/CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q) |
 | Blend TestnetV2 pool | `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF` |
 | ML-DSA echo verifier (sandbox Step 5, stateless, caller-supplied key) | [`CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56`](https://stellar.expert/explorer/testnet/contract/CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56) |
-| BN254 Groth16 solvency-verifier (sandbox Step 7, DEV SINGLE-PARTY SETUP) | [`CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU`](https://stellar.expert/explorer/testnet/contract/CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU) |
+| BN254 Groth16 solvency-verifier (sandbox Step 7, DEV SINGLE-PARTY SETUP) | [`CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY`](https://stellar.expert/explorer/testnet/contract/CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY) |
 
 Seed: deposits 120+80 XLM to W addresses, payout 10, sweep 50 XLM to
 Blend, 35s wait (yield_balance 499,999,999 -> 500,001,379 stroops,
@@ -190,13 +190,13 @@ yield: 5 XLM). Full record: `deployments/testnet.json`. Reproduce with
 
 | Suite / check | Result |
 |---|---|
-| Contracts (`cargo test --workspace`, v3 tree incl. proptest, echo + solvency verifiers) | 63/63 |
+| Contracts (`cargo test --workspace`, v3 tree incl. proptest, echo + solvency verifiers) | 68/68 |
 | cap84-kit (isomorphic @noble/hashes, CLI, fast-check, two-proof) | 42/42 |
 | ledger-api | 33/33 |
 | apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 21/21, build clean |
 | services/x402-gateway (mocked demo labelled; live-rpc-events indexer) | 11/11 |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **174** |
+| **Total unit/integration tests** | **179** |
 | Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s; `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
 
 Stellar Registry (testnet, `unverified` subregistry, published 2026-12-16): [`unverified/muxvault-omnibus@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-omnibus), [`unverified/muxvault-blend-adapter@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-blend-adapter), [`unverified/muxvault-pq-guardian@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-pq-guardian). WASM hashes match `deployments/testnet-v2.json`; verified by `stellar registry fetch-hash`/`current-version` (all `2.0.0`) and Horizon-successful publish txs recorded in `docs/REGISTRY-DRY-RUN.md`. `unverified/` carries no trust (anyone can publish lookalikes): verify hash and author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2` before use. Judges still only need standard stellar-cli v30 for the direct testnet deployment.

@@ -2,8 +2,14 @@
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype,
     crypto::bn254::{Bn254Fr, Bn254G1Affine, Bn254G2Affine, BN254_G1_SERIALIZED_SIZE, BN254_G2_SERIALIZED_SIZE},
-    BytesN, Env, Vec,
+    Address, BytesN, Env, Vec,
 };
+
+// ~31 days at ~5s/ledger (well inside Protocol 30 max_entry_ttl).
+// Deployment additionally extends instance/code/nullifier entries to
+// near network max via extendFootprintTtl (see deployments/zk-solvency.json).
+const TTL_THRESHOLD: u32 = 100_000;
+const TTL_EXTEND_TO: u32 = 535_680;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -11,6 +17,18 @@ use soroban_sdk::{
 pub enum Groth16Error {
     MalformedVerifyingKey = 0,
     NonCanonicalPublicInput = 1,
+    RootNotAnchored = 2,
+    RootMismatch = 3,
+    NullifierAlreadySpent = 4,
+    InvalidProof = 5,
+}
+
+#[contracttype]
+#[derive(Clone)]
+pub enum DataKey {
+    Admin,
+    AnchoredRoot,
+    SpentNullifier(BytesN<32>),
 }
 
 #[derive(Clone)]
@@ -77,7 +95,7 @@ fn vk(env: &Env) -> VerificationKey {
 #[contract]
 pub struct SolvencyVerifier;
 
-fn canonical_fr(_env: &Env, bytes: BytesN<32>) -> Result<Bn254Fr, Groth16Error> {
+fn canonical_fr(bytes: BytesN<32>) -> Result<Bn254Fr, Groth16Error> {
     if bytes.to_array() >= SCALAR_MODULUS_BE {
         return Err(Groth16Error::NonCanonicalPublicInput);
     }
@@ -86,22 +104,87 @@ fn canonical_fr(_env: &Env, bytes: BytesN<32>) -> Result<Bn254Fr, Groth16Error> 
 
 #[contractimpl]
 impl SolvencyVerifier {
+    /// Atomically sets root-anchoring admin + initial Poseidon Merkle root.
+    /// NOTE: anchored root here is the committed fixture root; production
+    /// must anchor the live reconciled vault root (admin rotation) and
+    /// bind consumption to an authorized caller/context, otherwise anyone
+    /// holding a valid proof can burn its nullifier (griefing).
+    pub fn __constructor(env: Env, admin: Address, initial_root: BytesN<32>) -> Result<(), Groth16Error> {
+        canonical_fr(initial_root.clone())?;
+        env.storage().instance().set(&DataKey::Admin, &admin);
+        env.storage().instance().set(&DataKey::AnchoredRoot, &initial_root);
+        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+        Ok(())
+    }
+
     pub fn vk_fingerprint(env: Env) -> BytesN<32> {
         BytesN::from_array(&env, &VK_FINGERPRINT)
     }
 
+    pub fn admin(env: Env) -> Address {
+        env.storage().instance().get(&DataKey::Admin).expect("admin not initialized")
+    }
+
+    pub fn anchored_root(env: Env) -> Result<BytesN<32>, Groth16Error> {
+        env.storage().instance().get(&DataKey::AnchoredRoot).ok_or(Groth16Error::RootNotAnchored)
+    }
+
+    pub fn is_nullifier_spent(env: Env, nullifier: BytesN<32>) -> bool {
+        env.storage().persistent().get(&DataKey::SpentNullifier(nullifier)).unwrap_or(false)
+    }
+
+    /// Rotates active Poseidon solvency Merkle root (admin-only).
+    pub fn anchor_root(env: Env, new_root: BytesN<32>) -> Result<(), Groth16Error> {
+        let admin: Address = env.storage().instance().get(&DataKey::Admin).expect("admin not initialized");
+        admin.require_auth();
+        canonical_fr(new_root.clone())?;
+        env.storage().instance().set(&DataKey::AnchoredRoot, &new_root);
+        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+        Ok(())
+    }
+
+    /// Stateless BN254 Groth16 pairing check (no root/nullifier mutation).
     pub fn verify_proof(env: Env, proof: Proof, public_inputs: Vec<BytesN<32>>) -> Result<bool, Groth16Error> {
         let mut pub_signals = Vec::new(&env);
         for bytes in public_inputs.iter() {
-            pub_signals.push_back(canonical_fr(&env, bytes)?);
+            pub_signals.push_back(canonical_fr(bytes)?);
         }
-        verify_fr(env, proof, pub_signals)
+        verify_fr(&env, proof, pub_signals)
+    }
+
+    /// Stateful consumption: inputs [merkleRoot, nullifierHash,
+    /// minBalanceThreshold]; root must equal anchored root, nullifier
+    /// unspent, pairing valid; only then nullifier persisted spent.
+    /// Invalid proof does NOT burn the nullifier.
+    pub fn verify_and_consume(env: Env, proof: Proof, public_inputs: Vec<BytesN<32>>) -> Result<bool, Groth16Error> {
+        if public_inputs.len() + 1 != VK_IC.len() as u32 {
+            return Err(Groth16Error::MalformedVerifyingKey);
+        }
+        let mut pub_signals = Vec::new(&env);
+        for bytes in public_inputs.iter() {
+            pub_signals.push_back(canonical_fr(bytes)?);
+        }
+        let anchored: BytesN<32> = env.storage().instance().get(&DataKey::AnchoredRoot).ok_or(Groth16Error::RootNotAnchored)?;
+        if public_inputs.get(0).unwrap() != anchored {
+            return Err(Groth16Error::RootMismatch);
+        }
+        let nullifier_key = DataKey::SpentNullifier(public_inputs.get(1).unwrap());
+        if env.storage().persistent().get(&nullifier_key).unwrap_or(false) {
+            return Err(Groth16Error::NullifierAlreadySpent);
+        }
+        if !verify_fr(&env, proof, pub_signals)? {
+            return Err(Groth16Error::InvalidProof);
+        }
+        env.storage().persistent().set(&nullifier_key, &true);
+        env.storage().persistent().extend_ttl(&nullifier_key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+        Ok(true)
     }
 }
 
-fn verify_fr(env: Env, proof: Proof, pub_signals: Vec<Bn254Fr>) -> Result<bool, Groth16Error> {
+fn verify_fr(env: &Env, proof: Proof, pub_signals: Vec<Bn254Fr>) -> Result<bool, Groth16Error> {
     let bn = env.crypto().bn254();
-    let vk = vk(&env);
+    let vk = vk(env);
 
     if pub_signals.len() + 1 != vk.ic.len() {
         return Err(Groth16Error::MalformedVerifyingKey);
@@ -114,8 +197,8 @@ fn verify_fr(env: Env, proof: Proof, pub_signals: Vec<Bn254Fr>) -> Result<bool, 
     }
 
     let neg_a = -proof.a;
-    let vp1 = soroban_sdk::vec![&env, neg_a, vk.alpha, vk_x, proof.c];
-    let vp2 = soroban_sdk::vec![&env, proof.b, vk.beta, vk.gamma, vk.delta];
+    let vp1 = soroban_sdk::vec![env, neg_a, vk.alpha, vk_x, proof.c];
+    let vp2 = soroban_sdk::vec![env, proof.b, vk.beta, vk.gamma, vk.delta];
 
     Ok(bn.pairing_check(vp1, vp2))
 }
@@ -141,8 +224,8 @@ mod test {
         let env = Env::default();
         let mut max = SCALAR_MODULUS_BE;
         max[31] -= 1;
-        assert!(canonical_fr(&env, BytesN::from_array(&env, &max)).is_ok());
-        assert!(matches!(canonical_fr(&env, BytesN::from_array(&env, &SCALAR_MODULUS_BE)), Err(Groth16Error::NonCanonicalPublicInput)));
+        assert!(canonical_fr(BytesN::from_array(&env, &max)).is_ok());
+        assert!(matches!(canonical_fr(BytesN::from_array(&env, &SCALAR_MODULUS_BE)), Err(Groth16Error::NonCanonicalPublicInput)));
     }
 
     #[test]
@@ -177,5 +260,84 @@ mod test {
         let mut public_inputs = Vec::new(&env);
         for input in TEST_PUBLIC_INPUTS.iter() { public_inputs.push_back(BytesN::from_array(&env, input)); }
         assert_eq!(SolvencyVerifier::verify_proof(env, proof, public_inputs), Ok(false));
+    }
+
+    use soroban_sdk::testutils::Address as _;
+
+    fn fixture_proof_and_inputs(env: &Env) -> (Proof, Vec<BytesN<32>>) {
+        let proof = Proof { a: Bn254G1Affine::from_array(env, &TEST_PROOF_A), b: Bn254G2Affine::from_array(env, &TEST_PROOF_B), c: Bn254G1Affine::from_array(env, &TEST_PROOF_C) };
+        let mut public_inputs = Vec::new(env);
+        for input in TEST_PUBLIC_INPUTS.iter() { public_inputs.push_back(BytesN::from_array(env, input)); }
+        (proof, public_inputs)
+    }
+
+    #[test]
+    fn consume_succeeds_once_then_rejects_replay() {
+        let env = Env::default();
+        let admin = Address::generate(&env);
+        let root = BytesN::from_array(&env, &TEST_PUBLIC_INPUTS[0]);
+        let nullifier = BytesN::from_array(&env, &TEST_PUBLIC_INPUTS[1]);
+        let id = env.register(SolvencyVerifier, (&admin, &root));
+        let client = SolvencyVerifierClient::new(&env, &id);
+        let (proof, inputs) = fixture_proof_and_inputs(&env);
+        assert!(!client.is_nullifier_spent(&nullifier));
+        assert_eq!(client.verify_and_consume(&proof, &inputs), true);
+        assert!(client.is_nullifier_spent(&nullifier));
+        assert_eq!(client.try_verify_and_consume(&proof, &inputs), Err(Ok(Groth16Error::NullifierAlreadySpent)));
+    }
+
+    #[test]
+    fn consume_rejects_unanchored_root() {
+        let env = Env::default();
+        let admin = Address::generate(&env);
+        let mut other_root = TEST_PUBLIC_INPUTS[0];
+        other_root[31] ^= 0x01;
+        let id = env.register(SolvencyVerifier, (&admin, &BytesN::from_array(&env, &other_root)));
+        let client = SolvencyVerifierClient::new(&env, &id);
+        let (proof, inputs) = fixture_proof_and_inputs(&env);
+        assert_eq!(client.try_verify_and_consume(&proof, &inputs), Err(Ok(Groth16Error::RootMismatch)));
+    }
+
+    #[test]
+    fn consume_invalid_proof_does_not_burn_nullifier() {
+        let env = Env::default();
+        let admin = Address::generate(&env);
+        let root = BytesN::from_array(&env, &TEST_PUBLIC_INPUTS[0]);
+        let nullifier = BytesN::from_array(&env, &TEST_PUBLIC_INPUTS[1]);
+        let id = env.register(SolvencyVerifier, (&admin, &root));
+        let client = SolvencyVerifierClient::new(&env, &id);
+        let (proof, _) = fixture_proof_and_inputs(&env);
+        let mut bad_inputs = TEST_PUBLIC_INPUTS;
+        bad_inputs[2][31] ^= 0x01;
+        let mut inputs = Vec::new(&env);
+        for input in bad_inputs.iter() { inputs.push_back(BytesN::from_array(&env, input)); }
+        assert_eq!(client.try_verify_and_consume(&proof, &inputs), Err(Ok(Groth16Error::InvalidProof)));
+        assert!(!client.is_nullifier_spent(&nullifier));
+    }
+
+    #[test]
+    fn admin_can_rotate_root() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let admin = Address::generate(&env);
+        let root1 = BytesN::from_array(&env, &TEST_PUBLIC_INPUTS[0]);
+        let id = env.register(SolvencyVerifier, (&admin, &root1));
+        let client = SolvencyVerifierClient::new(&env, &id);
+        let mut root2_bytes = TEST_PUBLIC_INPUTS[0];
+        root2_bytes[31] ^= 0x02;
+        let root2 = BytesN::from_array(&env, &root2_bytes);
+        client.anchor_root(&root2);
+        assert_eq!(client.anchored_root(), root2);
+    }
+
+    #[test]
+    #[should_panic]
+    fn unauthorized_root_rotation_panics() {
+        let env = Env::default();
+        let admin = Address::generate(&env);
+        let root = BytesN::from_array(&env, &TEST_PUBLIC_INPUTS[0]);
+        let id = env.register(SolvencyVerifier, (&admin, &root));
+        let client = SolvencyVerifierClient::new(&env, &id);
+        client.anchor_root(&root);
     }
 }

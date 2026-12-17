@@ -122,7 +122,7 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
         <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(total))} XLM</div><div className="stat-label">vault total</div><div className="dim small">{sourceNote}</div></div>
         <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(yieldBalance))} XLM</div><div className="stat-label">in Blend yield</div><div className="dim small">+1,810 stroops accrued total at seed · +1,380 measured in 35s, no APY claimed</div></div>
         <div className="stat-card accent"><div className="stat-num">delta {delta === null ? "—" : formatStroops(delta)}</div><div className="stat-label">stroops, reconciled</div><div className="dim small">SOLVENT_WITH_YIELD, Merkle-verifiable</div></div>
-        <div className="stat-card"><div className="stat-num">174</div><div className="stat-label">tests passing</div><div className="dim small">contracts 63 · kit 42 · api 33 · web 21 · x402 11 · scripts 4</div></div>
+        <div className="stat-card"><div className="stat-num">179</div><div className="stat-label">tests passing</div><div className="dim small">contracts 68 · kit 42 · api 33 · web 21 · x402 11 · scripts 4</div></div>
       </section>
 
       <section className="panel" id="proof">
