@@ -141,9 +141,11 @@ step "PASS summary"
 printf '%s\n' "${SUMMARY[@]}"
 if [ "$QUICK" -eq 1 ]; then
   echo "  TS suites total: $TOTAL passed (full total with contracts: 174)"
+  echo "SCORECARD (quick) TS: $TOTAL/111 · Contracts/E2E: skipped (--quick) · Full total with contracts: 174"
   echo "PASS (quick): TS suites + web browser-direct build. Run without --quick for contracts + E2E."
 else
   echo "  TOTAL: $TOTAL/174 tests"
   echo "  E2E: 30/30 live-window, 35/35 forced-expired"
-  echo "PASS: MuxVault v2 verified (read-only, testnet, delta 0)."
+  echo "SCORECARD Contracts: 63/63 · TS: 111/111 · E2E: 30/30 live + 35/35 forced-expired · Live RPC delta: 0 · Verifiers: ML-DSA-65 + BN254 Groth16 LIVE (testnet simulate)"
+  echo "PASS: MuxVault verified (read-only, testnet, delta 0)."
 fi

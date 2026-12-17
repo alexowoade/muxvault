@@ -14,6 +14,71 @@ implementation (same preimages/encodings; existing vectors pass).
 Strict TypeScript. Tests: `node:test` via `tsx` (`npm test`),
 typecheck: `npm run typecheck`, build: `npm run build`.
 
+## Install
+
+Not published to npm (`"private": true`, version 0.1.0). Build on it from
+this repo as a file dependency, exactly how `apps/web` and
+`services/ledger-api` consume it:
+
+```json
+{ "dependencies": { "@muxvault/cap84-kit": "file:../../packages/cap84-kit" } }
+```
+
+```bash
+cd packages/cap84-kit && npm ci && npm run build   # emits dist/ (ESM + .d.ts)
+npm test                                            # 42 tests, node:test via tsx
+```
+
+Browser-isomorphic: the package index (`src/index.ts`) has no `node:*`
+imports and no `Buffer`; SHA-256 is `@noble/hashes`, ML-DSA-65 is
+`@noble/post-quantum`. No Node polyfills needed in Vite/Cloudflare
+Pages. Node-only code is solely the `cap84` CLI in `src/cli.ts`, which
+the index does not export.
+
+## API
+
+| Export | What it does |
+|---|---|
+| `deriveCustomerAddress(vaultId, customerId: bigint)` | CAP-84 `W...` deposit address for a u64 customer id, derived locally, 0 rent |
+| `parseCustomerAddress(w)` / `isValidCustomerAddress(w)` | Recover `{ baseContractId, customerId }`; validate a `W...` |
+| `buildSacDepositTx({ sourceAccountId, sourceSequence, destination, amountStroops })` | Unsigned SAC `transfer` tx to a `W...`; caller simulates, signs, submits |
+| `decodeRpcSacTransferEvent(event, vaultId?)` | Attribute an RPC SAC event: deposit / unattributed / payout, `toMuxedId` never guessed |
+| `buildInclusionProof` / `verifyInclusionProof` / `customerMerkleRoot` | Merkle inclusion proof a customer balance is in the reconciled root; tamper fails |
+| `buildReconciliationReceipt` / `verifyReconciliationReceipt` / `auditReconciliationReceipt` | Delta-0 reconciliation receipt; audit recomputes, never trusts embedded totals |
+| `reconcileTwoProof` / `verifyTwoProof` | Proof A exact cashflow delta + Proof B Blend MTM solvency classification |
+| `buildSignedVaultAuthEntry(...)` | `VaultSignature` auth entry for admin/operator Ed25519 or guardian ML-DSA-65 (freeze-only) |
+| `formatAmount` / `parseAmount` | Exact 7-decimal stroop formatting/parsing, no floats, rejects garbage |
+| `TESTNET_ASSETS` / `getAsset` / `assetByContractId` | Testnet asset config; BlendUSDC never labelled plain USDC |
+
+## Copy-paste: testnet deposit address + proof check
+
+```ts
+import {
+  deriveCustomerAddress,
+  buildSacDepositTx,
+  verifyInclusionProof,
+} from "@muxvault/cap84-kit";
+
+// Judge Sandbox vault on Stellar testnet (deposits allowed; the
+// Verified Proof Vault CDYNEVVV... is immutable, never deposit there).
+const VAULT = "CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q";
+
+const w = deriveCustomerAddress(VAULT, 42n);
+// w === "WCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BAAAAAAAAAAAAFI72K"
+
+const tx = buildSacDepositTx({
+  sourceAccountId,        // your funded testnet G... (Friendbot)
+  sourceSequence,         // string from RPC getAccount
+  destination: w,         // muxedContract stays in SAC transfer args
+  amountStroops: 5_000_000n, // 0.5 XLM; event carries to_muxed_id=42
+});
+// simulate -> sign -> submit with @stellar/stellar-sdk rpc.Server
+// against https://soroban-testnet.stellar.org, then attribute the
+// transfer event with decodeRpcSacTransferEvent (above).
+
+const ok = verifyInclusionProof(proofFromLedgerApi); // boolean; +1 stroop tamper => false
+```
+
 ## Customer addresses (CAP-84)
 
 ```ts

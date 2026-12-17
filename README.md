@@ -48,6 +48,8 @@ Mainnet dropped, testnet only, $0 spend.
 | pq-guardian-verifier | [`CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR`](https://stellar.expert/explorer/testnet/contract/CB55BROXUQXLQZKNR75GADXXWUVQKMT6BUWZOG76FGZZYCWJYNG6XCZR) |
 | Judge Sandbox vault (separate, identical WASM) | [`CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q`](https://stellar.expert/explorer/testnet/contract/CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q) |
 | Blend TestnetV2 pool | `CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF` |
+| ML-DSA echo verifier (sandbox Step 5, stateless, caller-supplied key) | [`CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56`](https://stellar.expert/explorer/testnet/contract/CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56) |
+| BN254 Groth16 solvency-verifier (sandbox Step 7, DEV SINGLE-PARTY SETUP) | [`CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU`](https://stellar.expert/explorer/testnet/contract/CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU) |
 
 Seed: deposits 120+80 XLM to W addresses, payout 10, sweep 50 XLM to
 Blend, 35s wait (yield_balance 499,999,999 -> 500,001,379 stroops,

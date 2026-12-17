@@ -126,6 +126,31 @@ Author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2`. `unverified/`
   [`81a6a6cdabcb1213051ad46c3b9e660630eca0673e8aacf5f9354f571e8d581c`](https://stellar.expert/explorer/testnet/tx/81a6a6cdabcb1213051ad46c3b9e660630eca0673e8aacf5f9354f571e8d581c)
   (ledger 6295207).
 
+## Pre-merge gate smoke + TTL audit (2026-12-17, branch, testnet)
+
+Live run of the actual sandbox TS (`apps/web/src/sandbox/`), not a
+browser click-through; Steps 5/7 are simulateTransaction by design,
+Steps 2/6 are real submitted testnet txs:
+
+- Step 2 burner deposit, customer 42, 1 XLM: tx
+  [`3a2fb32ee4b04c99c425ad2e8f728c0694fe936ea4701b95fb48adf80577a091`](https://stellar.expert/explorer/testnet/tx/3a2fb32ee4b04c99c425ad2e8f728c0694fe936ea4701b95fb48adf80577a091)
+  ledger 6295364, raw SAC event value
+  `{amount: 10000000, to_muxed_id: 42}` observed.
+- Step 5 ML-DSA-65 echo simulate at ledger 6295364: valid OK
+  (cpuInstructions 3108431), tamper REJECTED
+  `HostError: Error(Crypto, InvalidInput)`.
+- Step 6 x402 live: 402 challenge (0.1 XLM, invoice 357125281) ->
+  settlement tx
+  [`6d977f0ac6bfbba6a1dd86ab6e8e3ad61899326231e10f9c40e8543732c12a81`](https://stellar.expert/explorer/testnet/tx/6d977f0ac6bfbba6a1dd86ab6e8e3ad61899326231e10f9c40e8543732c12a81)
+  ledger 6295366, `to_muxed_id=357125281` observed -> HTTP 200 receipt
+  (verified settlement only).
+- Step 7 ZK simulate at ledger 6295366: `Ok(true)`, +1 stroop
+  threshold tamper `Ok(false)`, cpuInstructions 30780810.
+- TTL audit at ledger 6295360: instance+code liveUntil 9386843
+  (proof vault/adapter/guardian; sandbox instances 9386880) and
+  9405606 (echo + solvency verifiers), ~179 days remaining at
+  5s/ledger, well past mid-January 2027. No extension needed.
+
 ## Test totals
 
 174 total: contracts 63, cap84-kit 42, ledger-api 33, apps/web 21 (+ browser-direct build), x402-gateway 11, scripts 4. E2E read-only: 30/30 live-window, 35/35 forced-expired, delta 0.

@@ -2,7 +2,11 @@
 
 Judge verification: `./scripts/verify-all.sh` (174 tests + web build +
 read-only E2E 30/30 live, 35/35 forced-expired; `--quick` skips cargo/E2E).
-Expected exit status 0 on pass, non-zero on any failure. Prerequisites:
+Expected exit status 0 on pass, non-zero on any failure.
+No ZK toolchain needed to verify: `verify-all` uses committed circuit
+fixtures/WASM only (no circom/snarkjs/soroban-verifier-gen on PATH).
+Closing line is a SCORECARD (contracts/TS/E2E/delta/verifiers); in
+`--quick` mode it states contracts/E2E were skipped, never faked. Prerequisites:
 Node.js + npm, Rust stable >= 1.91 with `wasm32v1-none`, stellar-cli
 30.0.1+ (full mode). Hosted UI: https://muxvault.pages.dev
 All contract IDs and tx hashes: [PROOF.md](PROOF.md).
