@@ -27,8 +27,11 @@ was done by Muse.
   `cd packages/cap84-kit && npm ci && npm run build && cd ../../apps/web && npm ci && VITE_DATA_MODE=browser-direct npm run build`
   output directory `apps/web/dist`.
 - Environment: `VITE_DATA_MODE=browser-direct` (static, RPC/Horizon
-  direct, bundled manifests). Local ledger-api mode remains for dev:
-  unset / `VITE_DATA_MODE=ledger-api` with the vite `/api` proxy.
+  direct, bundled manifests). This is now the production default
+  (`apps/web/.env.production` + `resolveDataMode`), so a plain
+  `npm run build` can no longer ship the DEMO FIXTURE fallback.
+  Local ledger-api mode remains for dev: unset in dev, or explicit
+  `VITE_DATA_MODE=ledger-api` with the vite `/api` proxy.
   Proof endpoint path is `/customers/:id/proof` on ledger-api.
 - SPA fallback: `apps/web/public/_redirects` (`/* /index.html 200`).
 - Vite dedupes `@stellar/stellar-sdk` (single copy; see vite.config.ts).

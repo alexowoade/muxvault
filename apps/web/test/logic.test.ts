@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { explorerTxUrl, stroopsToXlm, truncateAddress, xlmToStroops } from "../src/format.js";
-import { resolveMode, snapshotSourceLabel } from "../src/mode.js";
+import { resolveDataMode, resolveMode, snapshotSourceLabel } from "../src/mode.js";
 import { simulateGuardianFreeze, simulatePayout, simulateSweep, type PolicyState } from "../src/policy.js";
 import { proofPath } from "../src/api.js";
 
@@ -33,6 +33,12 @@ test("mode labelling: fixture never badged as api", () => {
   assert.equal(resolveMode({ demoFlag: true, apiReachable: true }).badge, "DEMO FIXTURE");
   assert.equal(resolveMode({ demoFlag: false, apiReachable: false }).badge, "DEMO FIXTURE");
   assert.equal(resolveMode({ demoFlag: false, apiReachable: true }).badge, "LEDGER-API");
+  // Regression: plain production build (no VITE_DATA_MODE) must default
+  // to browser-direct, never probe ledger-api and fall back to fixture.
+  assert.equal(resolveDataMode(undefined, true), "browser-direct");
+  assert.equal(resolveMode({ demoFlag: false, apiReachable: false, dataMode: resolveDataMode(undefined, true) }).badge, "BROWSER-DIRECT");
+  assert.equal(resolveDataMode("ledger-api", true), "ledger-api");
+  assert.equal(resolveDataMode(undefined, false), undefined);
   assert.equal(snapshotSourceLabel("fixture"), "snapshot source: fixture");
   assert.equal(snapshotSourceLabel("not_configured"), "snapshot source: not_configured");
 });

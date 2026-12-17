@@ -12,6 +12,19 @@ export interface ModeDecision {
   reason: string;
 }
 
+/**
+ * Production builds default to browser-direct (recorded Proof Vault
+ * manifest + live RPC snapshot). A plain `npm run build` without
+ * VITE_DATA_MODE previously shipped DATA_MODE=undefined, so the hosted
+ * page probed a non-existent ledger-api and fell back to DEMO FIXTURE.
+ * Explicit VITE_DATA_MODE always wins (e.g. "ledger-api" for a local
+ * API-backed build); dev without the var keeps the ledger-api probe.
+ */
+export function resolveDataMode(envValue: string | undefined, isProd: boolean): string | undefined {
+  if (envValue) return envValue;
+  return isProd ? "browser-direct" : undefined;
+}
+
 /** Data-honesty gate: fixture data is only ever shown under the
  *  DEMO FIXTURE badge. API mode requires a reachable ledger-api. */
 export function resolveMode({ demoFlag, apiReachable, dataMode }: ModeInputs): ModeDecision {

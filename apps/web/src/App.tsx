@@ -6,14 +6,14 @@ import { FIXTURE_VAULT_ID, fixtureCustomers, fixtureEntries, fixtureReconcile, f
 import { MANIFEST_VAULT_ID, manifestCustomers, manifestEntries, manifestReconcile, manifestSnapshot } from "./manifest.js";
 import { copyText, explorerContractUrl, explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "./format.js";
 import { PROOF_ADAPTER_CONTRACT_ID, PROOF_VAULT_CONTRACT_ID, sandboxConfig } from "./sandbox/config.js";
-import { resolveMode, snapshotSourceLabel, type ModeDecision } from "./mode.js";
+import { resolveDataMode, resolveMode, snapshotSourceLabel, type ModeDecision } from "./mode.js";
 import type { Customer, LedgerEntry, Mode, Reconcile, Snapshot } from "./types.js";
 import Landing from "./Landing.js";
 // Lazy: keeps the Stellar SDK chunk out of the initial control-room bundle.
 const JudgeSandbox = lazy(() => import("./sandbox/JudgeSandbox.js"));
 
 const DEMO_FLAG = import.meta.env.VITE_DEMO === "1";
-const DATA_MODE = import.meta.env.VITE_DATA_MODE as string | undefined;
+const DATA_MODE = resolveDataMode(import.meta.env.VITE_DATA_MODE as string | undefined, import.meta.env.PROD);
 const CONFIG_VAULT = (import.meta.env.VITE_VAULT_CONTRACT_ID as string | undefined) || null;
 
 interface ViewState {
