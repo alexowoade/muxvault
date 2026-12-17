@@ -36,7 +36,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): LedgerConfi
     host: env.HOST || "127.0.0.1",
     readOnly: env.READ_ONLY === "true" || env.READ_ONLY === "1",
     dbPath: env.DB_PATH ?? "ledger.db",
-    rpcUrl: env.RPC_URL || null,
+    rpcUrl: env.STELLAR_RPC_URL || env.RPC_URL || null,
     horizonUrl: env.HORIZON_URL || null,
     vaultContractId: env.VAULT_CONTRACT_ID || null,
     tokenContractId: env.TOKEN_CONTRACT_ID || null,

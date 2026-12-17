@@ -23,7 +23,7 @@ import {
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { buildSignedVaultAuthEntry, type VaultSigner } from "@muxvault/cap84-kit";
 
-export const RPC_URL = "https://soroban-testnet.stellar.org";
+export const RPC_URL = process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";
 export const HORIZON_URL = "https://horizon-testnet.stellar.org";
 export const FRIENDBOT_URL = "https://friendbot.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;

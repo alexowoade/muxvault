@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Address, nativeToScVal } from "@stellar/stellar-sdk";
 import { LedgerDb } from "../src/db.js";
-import { Indexer, RetentionWindowError } from "../src/indexer.js";
+import { Indexer, RetentionWindowError, fetchWithRateLimitRetry, RPC_RATE_LIMIT_RETRY_DELAYS_MS } from "../src/indexer.js";
 import {
   planReplay,
   replayCheckpoint,
@@ -166,4 +166,26 @@ test("indexer pollRpcOnce refuses start below retention floor", async () => {
   );
   await assert.rejects(() => indexer.pollRpcOnce(), RetentionWindowError);
   db.close();
+
+  // RPC throttling: HTTP 429 then JSON-RPC -32001 processing limit are
+  // retried 2s->4s->8s (max 3); other errors pass through unretried.
+  assert.deepEqual([...RPC_RATE_LIMIT_RETRY_DELAYS_MS], [2000, 4000, 8000]);
+  const delays: number[] = [];
+  const sleepFn = async (ms: number) => { delays.push(ms); };
+  let calls = 0;
+  const flaky = (async () => {
+    calls++;
+    if (calls === 1) return new Response("slow down", { status: 429 });
+    if (calls === 2)
+      return Response.json({ error: { code: -32001, message: "processing limit" } });
+    return Response.json({ result: { ok: true } });
+  }) as typeof fetch;
+  const ok = await fetchWithRateLimitRetry(flaky, "https://rpc.example", undefined, sleepFn);
+  assert.equal(ok.status, 200);
+  assert.equal(calls, 3);
+  assert.deepEqual(delays, [2000, 4000]);
+  let calls500 = 0;
+  const broken = (async () => { calls500++; return new Response("boom", { status: 500 }); }) as typeof fetch;
+  assert.equal((await fetchWithRateLimitRetry(broken, "https://rpc.example", undefined, sleepFn)).status, 500);
+  assert.equal(calls500, 1);
 });

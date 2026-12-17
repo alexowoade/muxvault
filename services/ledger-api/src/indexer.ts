@@ -11,6 +11,8 @@ export interface IndexerConfig {
   horizonUrl?: string | null;
   startLedger?: number | null;
   pollIntervalMs?: number;
+  /** Injectable sleep for rate-limit backoff (tests); default real timer. */
+  rpcRetrySleep?: (ms: number) => Promise<void>;
 }
 
 export interface IngestSummary {
@@ -20,6 +22,44 @@ export interface IngestSummary {
 }
 
 type FetchFn = typeof fetch;
+
+/** Public testnet RPC throttling: HTTP 429, or JSON-RPC -32001
+ *  "processing limit" after burst traffic. Retry at most 3 times with
+ *  2s -> 4s -> 8s backoff; every other response/error passes through
+ *  unchanged so real failures stay loud. */
+export const RPC_RATE_LIMIT_RETRY_DELAYS_MS = [2000, 4000, 8000] as const;
+
+const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+export function isRateLimitMessage(message: string): boolean {
+  return /429|rate.?limit|processing limit|too many requests/i.test(message);
+}
+
+export async function fetchWithRateLimitRetry(
+  fetchFn: FetchFn,
+  url: string,
+  init?: RequestInit,
+  sleepFn: (ms: number) => Promise<void> = defaultSleep,
+): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetchFn(url, init);
+    let limited = res.status === 429;
+    if (!limited && typeof res.clone === "function") {
+      try {
+        const body = (await res.clone().json()) as {
+          error?: { code?: number; message?: string };
+        };
+        limited =
+          body.error?.code === -32001 ||
+          (body.error?.message ? isRateLimitMessage(body.error.message) : false);
+      } catch { /* non-JSON body: not a rate-limit signal */ }
+    }
+    if (!limited || attempt >= RPC_RATE_LIMIT_RETRY_DELAYS_MS.length) return res;
+    const delay = RPC_RATE_LIMIT_RETRY_DELAYS_MS[attempt]!;
+    console.warn(`RPC rate-limited (HTTP ${res.status}); retry ${attempt + 1}/3 in ${delay}ms`);
+    await sleepFn(delay);
+  }
+}
 
 /**
  * Cross-rail dedup key for SAC credits to the vault.
@@ -251,11 +291,11 @@ export class Indexer {
     ledgerRetentionWindow: number | null;
   }> {
     if (!this.config.rpcUrl) throw new Error("RPC_URL not configured");
-    const res = await this.fetchFn(this.config.rpcUrl, {
+    const res = await fetchWithRateLimitRetry(this.fetchFn, this.config.rpcUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getHealth" }),
-    });
+    }, this.config.rpcRetrySleep);
     if (!res.ok) throw new Error(`RPC getHealth HTTP ${res.status}`);
     const body = (await res.json()) as {
       result?: { oldestLedger?: number; latestLedger?: number; ledgerRetentionWindow?: number };
@@ -293,11 +333,11 @@ export class Indexer {
     if (!cursor) {
       params.startLedger = this.config.startLedger ?? lastLedger ?? 1;
     }
-    const res = await this.fetchFn(this.config.rpcUrl, {
+    const res = await fetchWithRateLimitRetry(this.fetchFn, this.config.rpcUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getEvents", params }),
-    });
+    }, this.config.rpcRetrySleep);
     if (!res.ok) throw new Error(`RPC getEvents HTTP ${res.status}`);
     const body = (await res.json()) as {
       result?: { events?: (RpcEventLike & { id?: string })[]; cursor?: string; latestLedger?: number };
@@ -356,7 +396,7 @@ export class Indexer {
     url.searchParams.set("order", "asc");
     url.searchParams.set("limit", "200");
     if (cursor) url.searchParams.set("cursor", cursor);
-    const res = await this.fetchFn(url.toString());
+    const res = await fetchWithRateLimitRetry(this.fetchFn, url.toString(), undefined, this.config.rpcRetrySleep);
     if (!res.ok) throw new Error(`Horizon effects HTTP ${res.status}`);
     const body = (await res.json()) as {
       _embedded?: { records?: Record<string, unknown>[] };

@@ -20,30 +20,46 @@ import {
   parseCustomerAddress, verifyInclusionProof, verifyReconciliationReceipt,
 } from "@muxvault/cap84-kit";
 import { LedgerDb } from "../services/ledger-api/src/db.js";
-import { Indexer } from "../services/ledger-api/src/indexer.js";
+import { Indexer, fetchWithRateLimitRetry, isRateLimitMessage, RPC_RATE_LIMIT_RETRY_DELAYS_MS } from "../services/ledger-api/src/indexer.js";
 import { planReplay, replayCheckpoint, verifyCheckpointAgainstHorizon, type Checkpoint } from "../services/ledger-api/src/checkpoint.js";
 import { reconcileBlendMarkToMarket, reconcileBlendTwoProof } from "../services/ledger-api/src/blend-reconcile.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const state = JSON.parse(readFileSync(join(ROOT, "deployments", "testnet-v2.json"), "utf8"));
 const vaultId = state.contracts.omnibusVault.contractId;
+/** Judge override for a throttled public RPC: STELLAR_RPC_URL=https://... ./scripts/verify-all.sh */
+const rpcUrl: string = process.env.STELLAR_RPC_URL || state.rpcUrl;
 const adapterId = state.contracts.blendAdapter.contractId;
 let failures = 0, checks = 0;
 const check = (label: string, ok: boolean, detail: string) => { checks++; console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${detail}`); if (!ok) failures++; };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** 300ms between E2E RPC bursts; 429/-32001 retries 2s->4s->8s (max 3). */
+const pace = () => sleep(300);
+async function withRpcRetry<T>(label: string, fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try { return await fn(); } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!isRateLimitMessage(msg) || attempt >= RPC_RATE_LIMIT_RETRY_DELAYS_MS.length) throw err;
+      const delay = RPC_RATE_LIMIT_RETRY_DELAYS_MS[attempt]!;
+      console.log(`RPC rate-limited (${label}); retry ${attempt + 1}/3 in ${delay}ms`);
+      await sleep(delay);
+    }
+  }
+}
 
 async function main() {
-  console.log(`MuxVault v2 E2E read-only (vault ${vaultId}, adapter ${adapterId})`);
+  console.log(`MuxVault v2 E2E read-only (vault ${vaultId}, adapter ${adapterId}, rpc ${process.env.STELLAR_RPC_URL ? "STELLAR_RPC_URL override" : "public testnet"})`);
   for (const c of state.customers) {
     const derived = deriveCustomerAddress(vaultId, BigInt(c.id));
     check(`W customer ${c.id}`, derived === c.wAddress && parseCustomerAddress(derived).customerId === BigInt(c.id), derived);
   }
-  const server = new rpc.Server(state.rpcUrl);
-  const source = await server.getAccount(state.accounts.deployer);
+  const server = new rpc.Server(rpcUrl);
+  const source = await withRpcRetry("getAccount", () => server.getAccount(state.accounts.deployer));
   const read = async (contract: string, fn: string, args: any[] = []) => {
     const tx = new TransactionBuilder(source, { fee: "1000000", networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.invokeContractFunction({ contract, function: fn, args })).setTimeout(300).build();
-    const sim = await server.simulateTransaction(tx);
+    await pace();
+    const sim = await withRpcRetry(fn, () => server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw new Error(`${fn} sim: ${sim.error}`);
     return scValToNative(sim.result!.retval) as any;
   };
@@ -63,20 +79,20 @@ async function main() {
   try {
     for (const c of state.customers) db.provisionCustomer(vaultId, c.label, BigInt(c.id));
     const checkpoint = JSON.parse(readFileSync(join(ROOT, "deployments", "checkpoint-v2.json"), "utf8")) as Checkpoint;
-    const healthIndexer = new Indexer(db, { vaultContractId: vaultId, tokenContractId: state.tokenContractId, adapterContractId: adapterId, rpcUrl: state.rpcUrl, horizonUrl: null });
+    const healthIndexer = new Indexer(db, { vaultContractId: vaultId, tokenContractId: state.tokenContractId, adapterContractId: adapterId, rpcUrl: rpcUrl, horizonUrl: null });
     const health = await healthIndexer.rpcHealth();
     const plan = planReplay({ deployLedger: state.deployLedger, checkpointLedger: checkpoint.checkpointLedger, oldestLedger: health.oldestLedger, latestLedger: health.latestLedger, forceExpired: process.env.MUXVAULT_FORCE_EXPIRED === "1" });
     check("retention plan", checkpoint.vaultContractId === vaultId && checkpoint.entries.length === 5,
       `mode=${plan.mode} rpcStart=${plan.rpcStartLedger ?? "skip"} oldest=${health.oldestLedger} latest=${health.latestLedger} checkpointLedger=${checkpoint.checkpointLedger}`);
     if (plan.mode === "checkpoint-horizon") {
-      for (const r of await verifyCheckpointAgainstHorizon(checkpoint, { horizonUrl: state.horizonUrl })) {
+      for (const r of await verifyCheckpointAgainstHorizon(checkpoint, { horizonUrl: state.horizonUrl, paceMs: 300 })) {
         check(`checkpoint horizon ${r.entry.kind}`, r.ok, `${r.entry.txHash.slice(0, 12)} ${r.detail}`);
       }
       const replay = replayCheckpoint(db, checkpoint);
       console.log(`checkpoint replay inserted=${replay.inserted} duplicates=${replay.duplicates}`);
     }
     if (plan.rpcStartLedger !== null) {
-      const indexer = new Indexer(db, { vaultContractId: vaultId, tokenContractId: state.tokenContractId, adapterContractId: adapterId, rpcUrl: state.rpcUrl, horizonUrl: null, startLedger: plan.rpcStartLedger, pollIntervalMs: 5000 });
+      const indexer = new Indexer(db, { vaultContractId: vaultId, tokenContractId: state.tokenContractId, adapterContractId: adapterId, rpcUrl: rpcUrl, horizonUrl: null, startLedger: plan.rpcStartLedger, pollIntervalMs: 5000 });
       let inserted = 0, duplicates = 0, skipped = 0;
       for (let page = 0; page < 200; page++) {
         const s = await indexer.pollRpcOnce();
@@ -120,7 +136,8 @@ async function main() {
   for (const s of state.seed.steps) if (s.txHash) hashes.push({ label: s.step, hash: s.txHash });
   if (state.persistentTtlExtension?.txHash) hashes.push({ label: "ttl extension", hash: state.persistentTtlExtension.txHash });
   for (const { label, hash } of hashes) {
-    const res = await fetch(`${state.horizonUrl}/transactions/${hash}`);
+    await pace();
+    const res = await fetchWithRateLimitRetry(fetch, `${state.horizonUrl}/transactions/${hash}`);
     const body: any = await res.json().catch(() => ({}));
     check(`tx ${label}`, res.ok && body.successful === true, `${hash.slice(0, 12)} http=${res.status} successful=${body.successful} ledger=${body.ledger}`);
   }

@@ -1,40 +1,66 @@
-# MuxVault
+# MuxVault — Zero-Rent Omnibus Custody, Blend Yield & Verifiable Solvency on Stellar Protocol 30
 
 ## 1,000,000 customers. 1 contract. 0 rent per deposit address.
 
-You run an exchange, a payments app, or an agent platform. Every customer
-needs a deposit address, but a Stellar account or contract per customer
-means a million reserves, a million TTL rents, and a million keys to
-guard. Pooling into one account with memos means one forgotten memo and
-the money is unattributed.
+**Built for Stellar exchanges, anchors, fintech treasuries, and `x402`
+AI-agent platforms.**
 
-MuxVault is the third path Protocol 30 opened: one CAP-84 omnibus vault
-contract, and each customer gets their own `W...` muxed deposit address,
-derived locally from the vault plus a u64 customer id. The customer pays
-their own address via SAC transfer (CAP-84), funds pool in one contract, the SAC event carries
-`to_muxed_id`, and the sub-ledger attributes the deposit and reconciles
-against the chain to the stroop. Payouts are gated by on-chain policy
-(per-transaction cap, recipient allowlist, rolling daily limit, reserve
-floor), idle funds sweep to Blend, and a post-quantum ML-DSA-65 guardian
-can freeze the vault but never move funds.
+In plain English: imagine a bank with a million customers. Giving
+every customer their own on-chain account costs rent for every single
+one, and the money sits split across a million places. Pooling
+everyone into one account with a memo note is cheaper, but one
+forgotten memo and nobody knows whose money arrived.
 
-Capacity honesty: a million addresses is design capacity (u64 ids, local
-derivation, no on-chain entry per customer), not claimed traction. The
-testnet proof seeds 2 customers, plus a Judge Sandbox anyone can deposit
-into. No users, revenue, or APY is claimed anywhere in this repo.
+MuxVault is the third way. There is **one** vault contract. Every
+customer gets their own deposit address (a CAP-84 `W...` address)
+made locally from the vault plus their customer number, so a new
+address costs **0 rent**. The customer pays their own address, the
+money pools in the one vault, and the payment itself carries the
+customer number (`to_muxed_id`), so the books always know whose
+money it is and reconcile to the last stroop. A million addresses is
+design capacity, not claimed users: the testnet proof seeds
+2 customers, plus a Judge Sandbox anyone can deposit into.
+
+Money in the pool is guarded three ways. Payouts must pass hard
+on-chain limits (per-payment cap, approved recipients, daily limit,
+reserve floor). Idle money sweeps into real Blend TestnetV2 yield
+(measured in stroops, never promised as an APY). And a post-quantum
+guardian key (CAP-87 ML-DSA-65) can freeze the vault in an emergency
+but can never move funds or unfreeze. The same deposit address also
+works as a pay-per-call till for AI agents (`x402`: HTTP 402, pay,
+HTTP 200 unlock).
+
+Anyone can check the vault is solvent two ways: publicly, with
+Merkle proofs and a reconciliation that balances to zero stroops
+(`SOLVENT_WITH_YIELD`); and privately, with a BN254 Groth16
+zero-knowledge proof verified on Soroban, with an anchored root and
+a one-time nullifier so the same proof cannot be replayed. Honest
+limit: the anchored root is the committed testnet fixture root, not
+yet the live vault root, and the ZK setup is single-party dev only.
+
+*Unaudited Testnet build. Production mainnet deployment requires a
+third-party Soroban/ML-DSA audit, multi-party Groth16 ceremony,
+automated TTL keeper, indexer backfill past RPC retention, and CAP-84
+wallet compatibility verification (see Production / Mainnet Gap).
+No users, revenue, or APY is claimed anywhere in this repo.*
 
 **Status: deployed and seeded on Stellar testnet** (2026-12-16), $0,
 mainnet dropped. Hosted web UI live at https://muxvault.pages.dev
 (Cloudflare Pages, browser-direct static build: landing, operator control
 room, W... address decoder, Judge Sandbox; settings in
 `docs/CLOUDFLARE-PAGES.md`). Submit target: Dec 28, 2026
-(deadline Dec 29, 21:00 WAT).
+(deadline Dec 29, 21:00 WAT). V3 sandbox steps 5-7 and this README
+opening are on branch `feat/v3-sprint1-sandbox` until merge + deploy;
+the live site above still serves v2 until then.
 
 **Judges, one command:** `./scripts/verify-all.sh` runs all 179 tests,
 the web browser-direct build, and read-only E2E (30/30 live, 35/35
 forced-expired, delta 0), exit 0 on pass; `./scripts/verify-all.sh --quick` skips cargo
 and chain reads. Prerequisites: Node.js + npm, Rust stable >= 1.91 with
 `wasm32v1-none` target, stellar-cli 30.0.1+ (full mode). Every contract ID and tx hash on one page: [PROOF.md](PROOF.md).
+Public RPC throttling (429 / -32001) retries 2s→4s→8s with 300ms
+E2E pacing; override a throttled endpoint with
+`STELLAR_RPC_URL=https://... ./scripts/verify-all.sh`.
 
 ## V2 Blend deployment (verified live, 2026-12-16)
 

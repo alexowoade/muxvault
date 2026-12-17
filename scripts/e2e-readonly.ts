@@ -116,7 +116,7 @@ async function main(): Promise<void> {
   // (b) Live snapshot() via RPC simulation only. No verbatim equality
   // with the recorded seed: post-seed deposits move live totals. The transaction is
   // unsigned and is never submitted; simulateTransaction is a read.
-  const server = new rpc.Server(state.rpcUrl);
+  const server = new rpc.Server((process.env.STELLAR_RPC_URL || state.rpcUrl));
   const source = await server.getAccount(state.accounts.deployer);
   const tx = new TransactionBuilder(source, {
     fee: "1000000",
@@ -168,7 +168,7 @@ async function main(): Promise<void> {
       vaultContractId: vaultId,
       tokenContractId: state.tokenContractId,
       adapterContractId: adapterId,
-      rpcUrl: state.rpcUrl,
+      rpcUrl: (process.env.STELLAR_RPC_URL || state.rpcUrl),
       horizonUrl: null,
     });
     const health = await healthIndexer.rpcHealth();
@@ -212,7 +212,7 @@ async function main(): Promise<void> {
         vaultContractId: vaultId,
         tokenContractId: state.tokenContractId,
         adapterContractId: adapterId,
-        rpcUrl: state.rpcUrl,
+        rpcUrl: (process.env.STELLAR_RPC_URL || state.rpcUrl),
         horizonUrl: null,
         startLedger: plan.rpcStartLedger,
         pollIntervalMs: 5000,

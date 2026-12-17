@@ -1,6 +1,6 @@
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import type { LedgerDb } from "./db.js";
-import { horizonAmountStroops } from "./indexer.js";
+import { fetchWithRateLimitRetry, horizonAmountStroops } from "./indexer.js";
 import type { EntryKind } from "./types.js";
 
 /**
@@ -165,16 +165,18 @@ function decodeParam(param: { type?: string; value?: string }): unknown {
  */
 export async function verifyCheckpointAgainstHorizon(
   checkpoint: Checkpoint,
-  opts: { horizonUrl: string; fetchFn?: FetchFn },
+  opts: { horizonUrl: string; fetchFn?: FetchFn; paceMs?: number; sleepFn?: (ms: number) => Promise<void> },
 ): Promise<CheckpointVerifyResult[]> {
   const fetchFn = opts.fetchFn ?? fetch;
   const results: CheckpointVerifyResult[] = [];
+  const pace = opts.sleepFn ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   for (const entry of checkpoint.entries) {
+    if (results.length && (opts.paceMs ?? 0) > 0) await pace(opts.paceMs!);
     const amount = BigInt(entry.amountStroops);
     if (entry.kind === "deposit" || entry.kind === "unattributed") {
-      const res = await fetchFn(
+      const res = await fetchWithRateLimitRetry(fetchFn,
         `${opts.horizonUrl}/transactions/${entry.txHash}/effects?limit=200`,
-      );
+        undefined, opts.sleepFn);
       if (!res.ok) {
         results.push({ entry, ok: false, detail: `Horizon effects HTTP ${res.status}` });
         continue;
@@ -215,9 +217,9 @@ export async function verifyCheckpointAgainstHorizon(
       results.push({ entry, ok: false, detail: `no Horizon verification rule for ${entry.kind}` });
       continue;
     }
-    const res = await fetchFn(
+    const res = await fetchWithRateLimitRetry(fetchFn,
       `${opts.horizonUrl}/transactions/${entry.txHash}/operations?limit=200`,
-    );
+      undefined, opts.sleepFn);
     if (!res.ok) {
       results.push({ entry, ok: false, detail: `Horizon operations HTTP ${res.status}` });
       continue;

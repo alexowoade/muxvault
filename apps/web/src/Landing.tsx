@@ -105,9 +105,11 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
           <div className="eyebrow">STELLAR TESTNET · CAP-84 + CAP-87 · PROTOCOL 30</div>
           <h2 className="hero-title">1,000,000 customers.<br />1 contract.<br /><span className="grad">0 rent</span> per deposit address.</h2>
           <p className="hero-lede">
-            Every customer gets their own <span className="mono">W...</span> deposit address.
-            Funds pool in one vault, attribution travels inside the address, and the ledger
-            reconciles to the stroop. No memos, no million reserves.
+            Built for Stellar exchanges, anchors, fintech treasuries and x402 AI-agent
+            platforms: every customer gets their own <span className="mono">W...</span> deposit
+            address, funds pool in one vault, idle float sweeps to real Blend yield, and
+            solvency proves publicly (Merkle, delta 0) and privately (BN254 Groth16 ZK).
+            No memos, no million reserves. Unaudited testnet build.
           </p>
           <div className="row wrap hero-ctas">
             <a className="cta primary" href="#sandbox">Try the Judge Sandbox →</a>

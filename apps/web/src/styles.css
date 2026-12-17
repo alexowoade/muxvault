@@ -119,3 +119,6 @@ h1{font-size:20px;margin:0}
 .stat-card{padding:14px 16px}
 .stat-num{font-size:clamp(20px,2.2vw,27px)}
 @media(max-width:900px){.hero{grid-template-columns:1fr}}
+
+.phase-header{margin:26px 0 2px;padding-top:14px;border-top:1px solid #22355a;font-size:14px;font-weight:700;color:#7ee2a0;letter-spacing:.02em}
+.phase-header .dim{font-weight:400;font-size:12px}

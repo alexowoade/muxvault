@@ -5,6 +5,8 @@ read-only E2E 30/30 live, 35/35 forced-expired; `--quick` skips cargo/E2E).
 Expected exit status 0 on pass, non-zero on any failure.
 No ZK toolchain needed to verify: `verify-all` uses committed circuit
 fixtures/WASM only (no circom/snarkjs/soroban-verifier-gen on PATH).
+Public RPC 429/-32001 throttling retries 2s->4s->8s (max 3) with
+300ms E2E pacing; override endpoint via `STELLAR_RPC_URL=https://...`.
 Closing line is a SCORECARD (contracts/TS/E2E/delta/verifiers); in
 `--quick` mode it states contracts/E2E were skipped, never faked. Prerequisites:
 Node.js + npm, Rust stable >= 1.91 with `wasm32v1-none`, stellar-cli

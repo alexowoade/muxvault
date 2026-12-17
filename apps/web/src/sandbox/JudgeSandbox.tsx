@@ -251,6 +251,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         <span className="dim small mono">{vaultId}</span>
       </div>
       {!depositsAllowed && <div className="notice">Proof vault is immutable: derive/proof/red-team only, deposits disabled so judge funds never pollute cold-clone e2e.</div>}
+      <div className="phase-header">Phase I · Onboard &amp; Fund <span className="dim">— CAP-84 W addresses + real Blend yield (steps 1–2)</span></div>
       <h3>1 · Derive a CAP-84 W address (any uint64)</h3>
       <div className="row">
         <input
@@ -366,6 +367,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         </div>
       )}
 
+      <div className="phase-header">Phase II · Govern &amp; Monetize <span className="dim">— policy gate, ML-DSA-65 guardian, x402 settlement (steps 3, 5, 6)</span></div>
       <h3>3 · Live policy red-team (simulateTransaction)</h3>
       <div className="dim small">
         Four rejections simulated by the real host against the deployed vault (unsigned, auth-recording,
@@ -403,6 +405,30 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         </table>
       )}
 
+      <h3>5 · CAP-87 ML-DSA-65 browser sign + tamper (live Soroban simulateTransaction)</h3>
+      <div className="dim small">Generates a fresh ML-DSA-65 key in your browser, signs a freeze-check challenge, and verifies it live on Soroban via simulateTransaction against the stateless companion echo verifier <a href={explorerContractUrl(ML_DSA_ECHO_VERIFIER_ID)} target="_blank" rel="noreferrer">{ML_DSA_ECHO_VERIFIER_ID}</a> (caller-supplied key, never authorization): valid signature returns OK, 1-byte tamper returns REJECTED. The production guardian verifier stays locked to its stored guardian key and is never rotated here.</div>
+      <div className="row"><button disabled={mldsaRunning} onClick={() => { setMldsaRunning(true); try { const d = runMlDsaDemo(burner?.ledger ?? 0); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper 1 byte verify ${d.tamperVerify} (expected false) · simulating on Soroban host...`); void simulateEchoVerify(config, d, false).then(async (ok) => { const bad = await simulateEchoVerify(config, d, true); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper local ${d.tamperVerify} · ${ok} · tampered: ${bad}`); }).catch((e) => setMldsaMsg(`local ok, host simulate failed: ${String(e)}`)).finally(() => setMldsaRunning(false)); } catch (e) { setMldsaMsg(String(e)); setMldsaRunning(false); } }}>{mldsaRunning ? "running ML-DSA..." : "generate key + sign + tamper test"}</button></div>
+      {mldsaMsg && <div className="notice mono small">{mldsaMsg}</div>}
+
+      <h3>6 · x402 AI-agent pay-per-call unlock (live testnet)</h3>
+      <div className="dim small">BROWSER-DIRECT x402 VERIFIER · REAL TESTNET SAC SETTLEMENT. Agent gets HTTP 402 challenge, pays 0.1 XLM to a fresh W invoice address via Friendbot burner, settlement verified by to_muxed_id event, then solvency receipt unlocks with the verified settlement (tx, ledger, to_muxed_id, attribution observed).</div>
+      <div className="row"><button disabled={x402Running || !depositsAllowed} onClick={() => { void (async () => {
+        setX402Running(true);
+        try {
+          const invoiceId = BigInt(Math.floor(Math.random() * 1_000_000_000) + 1000);
+          const w = deriveWAddress(config.vaultContractId, invoiceId).wAddress;
+          const ch = buildX402Challenge(config.tokenContractId, w, invoiceId.toString());
+          setX402Msg(`HTTP 402 ${JSON.stringify(ch)} — paying via burner...`);
+          const final = await runBurnerDeposit(config, createBurnerDeps(config), { wAddress: w, customerId: invoiceId, amountStroops: 1_000_000n }, (s) => setX402Msg(`HTTP 402 → ${s.stage}: ${s.detail}`));
+          if (final.stage === "confirmed" && final.eventObserved && final.txHash) {
+            setX402TxHash(final.txHash); setX402Msg(`HTTP 200 unlocked ${JSON.stringify(unlockReceipt(ch, final.txHash, final.ledger), null, 2)}`);
+          } else setX402Msg(`x402 settlement not claimed: ${final.detail} tx ${final.txHash ?? "none"}`);
+        } catch (e) { setX402Msg(`x402 failed: ${e instanceof Error ? e.message : String(e)}`); }
+        finally { setX402Running(false); }
+      })(); }}>{x402Running ? "running x402..." : "run live x402 agent call"}</button></div>
+      {x402Msg && <pre className="notice mono small proof-json">{x402Msg}</pre>}
+      {x402TxHash && <div className="dim small">settlement tx: <a href={explorerTxUrl(x402TxHash) ?? undefined} target="_blank" rel="noreferrer">{x402TxHash}</a></div>}
+      <div className="phase-header">Phase III · Audit &amp; Prove <span className="dim">— Merkle inclusion + BN254 Groth16 ZK solvency (steps 4, 7)</span></div>
       <h3>4 · Merkle proof verifier drawer (local)</h3>
       <div className="dim small">
         Verifies cap84-kit inclusion proofs fully in your browser (the kit itself is browser-isomorphic:
@@ -439,29 +465,6 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
       </div>
       {proofMsg && <div className="notice mono small">{proofMsg}</div>}
 
-      <h3>5 · CAP-87 ML-DSA-65 browser sign + tamper (live Soroban simulateTransaction)</h3>
-      <div className="dim small">Generates a fresh ML-DSA-65 key in your browser, signs a freeze-check challenge, and verifies it live on Soroban via simulateTransaction against the stateless companion echo verifier <a href={explorerContractUrl(ML_DSA_ECHO_VERIFIER_ID)} target="_blank" rel="noreferrer">{ML_DSA_ECHO_VERIFIER_ID}</a> (caller-supplied key, never authorization): valid signature returns OK, 1-byte tamper returns REJECTED. The production guardian verifier stays locked to its stored guardian key and is never rotated here.</div>
-      <div className="row"><button disabled={mldsaRunning} onClick={() => { setMldsaRunning(true); try { const d = runMlDsaDemo(burner?.ledger ?? 0); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper 1 byte verify ${d.tamperVerify} (expected false) · simulating on Soroban host...`); void simulateEchoVerify(config, d, false).then(async (ok) => { const bad = await simulateEchoVerify(config, d, true); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper local ${d.tamperVerify} · ${ok} · tampered: ${bad}`); }).catch((e) => setMldsaMsg(`local ok, host simulate failed: ${String(e)}`)).finally(() => setMldsaRunning(false)); } catch (e) { setMldsaMsg(String(e)); setMldsaRunning(false); } }}>{mldsaRunning ? "running ML-DSA..." : "generate key + sign + tamper test"}</button></div>
-      {mldsaMsg && <div className="notice mono small">{mldsaMsg}</div>}
-
-      <h3>6 · x402 AI-agent pay-per-call unlock (live testnet)</h3>
-      <div className="dim small">BROWSER-DIRECT x402 VERIFIER · REAL TESTNET SAC SETTLEMENT. Agent gets HTTP 402 challenge, pays 0.1 XLM to a fresh W invoice address via Friendbot burner, settlement verified by to_muxed_id event, then solvency receipt unlocks with the verified settlement (tx, ledger, to_muxed_id, attribution observed).</div>
-      <div className="row"><button disabled={x402Running || !depositsAllowed} onClick={() => { void (async () => {
-        setX402Running(true);
-        try {
-          const invoiceId = BigInt(Math.floor(Math.random() * 1_000_000_000) + 1000);
-          const w = deriveWAddress(config.vaultContractId, invoiceId).wAddress;
-          const ch = buildX402Challenge(config.tokenContractId, w, invoiceId.toString());
-          setX402Msg(`HTTP 402 ${JSON.stringify(ch)} — paying via burner...`);
-          const final = await runBurnerDeposit(config, createBurnerDeps(config), { wAddress: w, customerId: invoiceId, amountStroops: 1_000_000n }, (s) => setX402Msg(`HTTP 402 → ${s.stage}: ${s.detail}`));
-          if (final.stage === "confirmed" && final.eventObserved && final.txHash) {
-            setX402TxHash(final.txHash); setX402Msg(`HTTP 200 unlocked ${JSON.stringify(unlockReceipt(ch, final.txHash, final.ledger), null, 2)}`);
-          } else setX402Msg(`x402 settlement not claimed: ${final.detail} tx ${final.txHash ?? "none"}`);
-        } catch (e) { setX402Msg(`x402 failed: ${e instanceof Error ? e.message : String(e)}`); }
-        finally { setX402Running(false); }
-      })(); }}>{x402Running ? "running x402..." : "run live x402 agent call"}</button></div>
-      {x402Msg && <pre className="notice mono small proof-json">{x402Msg}</pre>}
-      {x402TxHash && <div className="dim small">settlement tx: <a href={explorerTxUrl(x402TxHash) ?? undefined} target="_blank" rel="noreferrer">{x402TxHash}</a></div>}
       <h3>7 · Proof C · BN254 Groth16 ZK Solvency on Soroban host</h3>
       <div className="dim small">{ZK_LABEL}. Proves "I hold at least 1,000,000,000 stroops inside this reconciled MuxVault root" without revealing the exact balance or any other customer. Embedded fixture proof verified live via simulateTransaction against <a href={explorerContractUrl(SOLVENCY_VERIFIER_ID)} target="_blank" rel="noreferrer">{SOLVENCY_VERIFIER_ID}</a>; tampering the threshold by +1 stroop must return Ok(false). Anchored-root + nullifier replay guard: the fixture nullifier was already spent on-chain in consume tx <a href={explorerTxUrl(ZK_CONSUME_TX) ?? undefined} target="_blank" rel="noreferrer">{ZK_CONSUME_TX}</a>, so replaying verify_and_consume must reject Error(Contract, #4) NullifierAlreadySpent and a flipped root must reject Error(Contract, #3) RootMismatch (simulate only, click as often as you like).</div>
       <div className="row wrap">

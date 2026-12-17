@@ -11,6 +11,9 @@
 # The E2E steps only read Stellar testnet RPC/Horizon. Expected totals:
 # 179 tests (contracts 68, cap84-kit 42, ledger-api 33, web 21,
 # x402-gateway 11, scripts 4), E2E 30/30 live + 35/35 forced-expired.
+# Public testnet RPC throttling (429 / -32001 processing limit) is
+# retried 2s->4s->8s (max 3) with 300ms pacing between E2E RPC bursts.
+# Override the endpoint if throttled: STELLAR_RPC_URL=https://... ./scripts/verify-all.sh
 # First full run compiles Rust dependencies once (opt-level=2 test profile);
 # later cargo runs take seconds. npm ci runs only where node_modules is
 # missing (set FORCE_INSTALL=1 to reinstall everywhere).
@@ -133,6 +136,7 @@ if [ "$QUICK" -eq 0 ]; then
   step "E2E read-only, live window (expect 30/30, delta 0)"
   (cd scripts && npx tsx e2e-readonly-v2.ts)
   step "E2E read-only, forced-expired checkpoint replay (expect 35/35)"
+  sleep 0.3
   (cd scripts && MUXVAULT_FORCE_EXPIRED=1 npx tsx e2e-readonly-v2.ts)
 fi
 

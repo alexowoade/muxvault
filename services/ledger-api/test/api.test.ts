@@ -132,6 +132,8 @@ test("read-only mode disables POST /customers; config defaults loopback", async 
   assert.equal(configFromEnv({}).readOnly, false);
   assert.equal(configFromEnv({ HOST: "0.0.0.0", READ_ONLY: "true" }).host, "0.0.0.0");
   assert.equal(configFromEnv({ READ_ONLY: "true" }).readOnly, true);
+  assert.equal(configFromEnv({ STELLAR_RPC_URL: "https://rpc.example" }).rpcUrl, "https://rpc.example");
+  assert.equal(configFromEnv({ STELLAR_RPC_URL: "https://rpc.example", RPC_URL: "https://old.example" }).rpcUrl, "https://rpc.example");
 
   const roDb = new LedgerDb(":memory:");
   const { server } = createLedgerServer({
