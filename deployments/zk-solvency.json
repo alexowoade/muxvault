@@ -10,10 +10,10 @@
     "deployTx": "5750b6e947d002c33d2bafae1ec4c79a87dfcc108860c852bd68b154807d1f57",
     "deployLedger": 6295474,
     "admin": "GCZRTHCALHBMVLPG3QZOJY6Y4V4TJZAM2CLPASZ6NHPUOPSS62LEMGS3",
-    "anchoredRoot": "2ed5317d8d001114297c1cfa754b4e8fd2bd1a6cd6e72c4e04715e54365e89de",
-    "anchoredRootNote": "committed fixture root, not live reconciled vault root; production must anchor live root and bind consumption caller/context",
-    "consumeTx": "28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6",
-    "consumeLedger": 6295475,
+    "anchoredRoot": "1c2fc7fa78c4b761194780293c17ef2ddb8427ef929acb117ce26054d899f854",
+    "anchoredRootNote": "live Proof Vault Poseidon root over real seed balances (110+80 XLM), private >=128-bit random salts in gitignored build/ only; balances are public seed records",
+    "consumeTx": "519214202cccb0763dfe1d73fb6085d0dbeea42bdddd8e5b3876eb5de18333a7",
+    "consumeLedger": 6296758,
     "vkFingerprint": "39b3fe375fe8f9f2276f117827d13ce470795af3dcb9120853f40894a3193ac2",
     "label": "DEV SINGLE-PARTY SETUP - NOT FOR REAL FUNDS",
     "liveSimulate": {
@@ -21,24 +21,29 @@
       "tamperThresholdPlus1Stroop": "Ok(false)",
       "replay": "Error(Contract, #4) NullifierAlreadySpent",
       "rootMismatch": "Error(Contract, #3) RootMismatch",
-      "cpuInstructions": 30853923,
-      "checkedLedger": 6295476
+      "checkedLedger": 6296761
     },
-    "supersededStatelessVerifier": "CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU"
+    "supersededStatelessVerifier": "CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU",
+    "anchorTx": "fe6531221bb13a11dc1f6b47e1cadc7d55dec400b74492c49253d33a5b18ce0a",
+    "anchorLedger": 6296757,
+    "supersededFixtureRoot": "2ed5317d8d001114297c1cfa754b4e8fd2bd1a6cd6e72c4e04715e54365e89de",
+    "supersededFixtureConsumeTx": "28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6",
+    "liveProofFixture": "fixtures/live-proof-soroban.json",
+    "minBalanceThresholdStroops": "500000000"
   },
   "mlDsaEchoVerifier": {
     "contractId": "CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56",
     "wasmHash": "ecf1d0a27a37459245a6715967dca6898ef808889f95f4f299c0aa66817f75ff"
   },
   "ttlExtension": {
-    "tx": "b265e13da031830512332b1e5f075f95f80a9adc20ecee74b06fcac4bfdc0bf4",
-    "ledger": 6295476,
+    "tx": "8b0209655cf005dadd67b18900fe7c18049db7c45d73853082b7cf8195f87c88",
+    "ledger": 6296763,
     "extendToLedgers": 3110399,
-    "liveUntilLedger": 9405875,
+    "liveUntilLedger": 9407162,
     "entries": [
       "solvency-verifier instance",
       "solvency-verifier code",
-      "solvency-verifier SpentNullifier(fixture)"
+      "solvency-verifier SpentNullifier(live)"
     ]
   },
   "deployer": "GCZRTHCALHBMVLPG3QZOJY6Y4V4TJZAM2CLPASZ6NHPUOPSS62LEMGS3"

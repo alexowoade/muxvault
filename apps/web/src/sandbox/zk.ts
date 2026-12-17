@@ -1,12 +1,17 @@
 /**
  * Sandbox Step 7: Proof C, BN254 Groth16 ZK solvency on the Soroban host.
  *
- * Embeds the deterministic test fixture (proof + public inputs) from
- * contracts/solvency-verifier so judges verify live via
+ * Embeds the live Proof Vault proof (fixtures/live-proof-soroban.json):
+ * Poseidon root over the real Proof Vault seed customer balances
+ * (110 + 80 XLM) with private >=128-bit random salts kept in gitignored
+ * build/, anchored on-chain via anchor_root. Judges verify live via
  * simulateTransaction with zero snarkjs runtime in the browser.
  * Public inputs: [merkleRoot, nullifierHash, minBalanceThreshold]
- * (threshold 0x3b9aca00 = 1,000,000,000 stroops). Private witness
- * (customerId, balance, salt, Merkle path) never leaves the fixture.
+ * (threshold 0x1dcd6500 = 500,000,000 stroops; both seed customers
+ * clear it, so the threshold alone does not identify the prover).
+ * Private witness (customerId, balance, salt, Merkle path) is never
+ * committed. Balances are public seed records; the salt stops leaf
+ * brute-forcing.
  *
  * DEV SINGLE-PARTY SETUP · NOT FOR REAL FUNDS: the Groth16 trusted
  * setup was single-party for this hackathon build; a production
@@ -21,14 +26,14 @@ export const ZK_VK_FINGERPRINT_HEX =
   "39b3fe375fe8f9f2276f117827d13ce470795af3dcb9120853f40894a3193ac2";
 /** Uncompressed BN254 points, soroban-bn254-ethereum-uncompressed-big-endian-v1. */
 export const ZK_PROOF_HEX = {
-  a: "2d792cc871dc6bb4068b09deb3882b9328941b609b88117d95234ffbf5ac1e741b411ed21f9475071f33dbb6f7024630b3a0ac63ac693bc1481895523f6e42c5",
-  b: "002b37bd4550eb8be62d1530a2cc783e2939ecb05e8a397137e443b4480ac3b402e05e87f55436a47d1674c21c90e6ea73d9e638be820b4293019d27d2cbf02a0d1275092bf6e958d6c12d6f01d93b67441dca43a13a7ac7558b56cb77e92659100cf4e219a4270fda0c3605a45b1160c895dea0f7ce907b8b83083a69ac064a",
-  c: "29b7dbe41c0fcf175b476c797c81599be5a3f9225c46fe5c9db0e8c47c2807e906aada3a9be11683964a45cbeffa46da8e32a7c914b05011e21bf115b9326bea",
+  a: "1ca2aa2b43e9e48bbb46ce4591b1bc225424a9a63aa2c90de4d7a05a4589c5c42412fb5378e3b2651ad77ef7fc158c095fb411d31f47fefb02c6b834a0f3aea0",
+  b: "1d1ec0ffed27c5355a9ff55ae2ecc283178ee95b032fed82c8aa28f20b9132451ab10ba947827dc9c9335ed6fb4fc3331deada270ab8f18a2e879d4142c9b92321dddcd0b2e0a9ec60ea099e7fba54b486f6fe1b0f5df196fa988492ac7d47a80f98007f6be3d13cee03df51e2728879b40a7aef1d1a96cdf0a56db80d41b8e4",
+  c: "29feb80004c9de35193920108784c4c7559a7869622f054003dcd7d6b1d6d4b129bfd5fd96cf05de8dabed26f4f74e5fbb119282bc33506a05e5712c6a8dcaf9",
 } as const;
 export const ZK_PUBLIC_INPUTS_HEX = [
-  "2ed5317d8d001114297c1cfa754b4e8fd2bd1a6cd6e72c4e04715e54365e89de", // merkleRoot
-  "1f36eb29822b9d642e4c009939f811eff8375825d2cbeba7ac26254005645c1e", // nullifierHash
-  "000000000000000000000000000000000000000000000000000000003b9aca00", // minBalanceThreshold = 1e9 stroops
+  "1c2fc7fa78c4b761194780293c17ef2ddb8427ef929acb117ce26054d899f854", // merkleRoot (live Proof Vault root, anchored on-chain)
+  "2c1ae0f6f2b25699d6b1b1c1d5a0a7b971862c6615937b392a4e1fdeb5dfbf1a", // nullifierHash (spent on-chain, replay rejects #4)
+  "000000000000000000000000000000000000000000000000000000001dcd6500", // minBalanceThreshold = 500,000,000 stroops
 ] as const;
 
 export function hexToBytes(hex: string): Uint8Array {
@@ -83,7 +88,7 @@ async function simulate(config: SandboxConfig, fn: string, args: xdr.ScVal[]) {
 }
 
 /** Live simulateTransaction verify_proof (+ vk_fingerprint) on testnet.
- *  Valid fixture returns Ok(true); tampered threshold returns Ok(false). */
+ *  Valid live proof returns Ok(true); tampered threshold returns Ok(false). */
 export async function simulateZkVerify(config: SandboxConfig, tamperThreshold: boolean): Promise<ZkSimResult> {
   const sim = await simulate(config, "verify_proof", [
     proofScVal(),
@@ -111,14 +116,14 @@ export async function simulateZkVerify(config: SandboxConfig, tamperThreshold: b
 }
 
 /** Live simulateTransaction verify_and_consume: replay of the spent
- *  fixture nullifier must reject #4, flipped root must reject #3. */
+ *  spent live nullifier must reject #4, flipped root must reject #3. */
 export async function simulateZkConsume(config: SandboxConfig, mode: "replay" | "rootMismatch"): Promise<ZkSimResult> {
   const sim = await simulate(config, "verify_and_consume", [
     proofScVal(),
     xdr.ScVal.scvVec(zkConsumeInputs(mode).map((b) => nativeToScVal(b))),
   ]);
   const expected = mode === "replay"
-    ? "Error(Contract, #4) NullifierAlreadySpent (fixture nullifier spent in consume tx " + ZK_CONSUME_TX + ")"
+    ? "Error(Contract, #4) NullifierAlreadySpent (live nullifier spent in consume tx " + ZK_CONSUME_TX + ")"
     : "Error(Contract, #3) RootMismatch (root != anchored root)";
   if (rpc.Api.isSimulationError(sim)) {
     return { ok: false, cpuInstructions: null, latestLedger: sim.latestLedger ?? null, vkFingerprint: null,

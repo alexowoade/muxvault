@@ -116,29 +116,46 @@ Author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2`. `unverified/`
   `6910ee133ca3010289a6f069ec2403979c184651b0825c25c27387eacd53230d`,
   upload tx [`0fc02b88b4b493376e46fc289bd017bdddd2c6a2dea08fd621e2298569930eec`](https://stellar.expert/explorer/testnet/tx/0fc02b88b4b493376e46fc289bd017bdddd2c6a2dea08fd621e2298569930eec),
   deploy tx [`5750b6e947d002c33d2bafae1ec4c79a87dfcc108860c852bd68b154807d1f57`](https://stellar.expert/explorer/testnet/tx/5750b6e947d002c33d2bafae1ec4c79a87dfcc108860c852bd68b154807d1f57)
-  (ledger 6295474, constructor admin + anchored fixture root
-  `2ed5317d...e89de`). One real on-chain `verify_and_consume` tx
-  [`28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6`](https://stellar.expert/explorer/testnet/tx/28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6)
-  (ledger 6295475) spent the fixture nullifier. Live
-  simulateTransaction at ledger 6295476, all four proofs:
-  `verify_proof` valid `Ok(true)`, threshold +1 stroop `Ok(false)`
-  (cpuInstructions 30853923), `verify_and_consume` replay rejected
-  `Error(Contract, #4)` NullifierAlreadySpent, flipped root rejected
-  `Error(Contract, #3)` RootMismatch; `anchored_root` and
-  `is_nullifier_spent=true` read back live. `verify_proof` stays
-  stateless. Honest limits: anchored root is the committed fixture
-  root, not yet the live reconciled vault root; consumption is
+  (ledger 6295474, constructor admin + initial fixture root
+  `2ed5317d...e89de`, since rotated). Live Proof Vault root anchored
+  2026-12-17: Poseidon depth-10 tree over the real Proof Vault seed
+  customer balances (110 + 80 XLM, total 1,900,000,000 stroops; live
+  snapshot total 1,902,420,178 incl. accrued Blend yield at ledger
+  6296749) with fresh >=128-bit random salts kept only in gitignored
+  `build/` (never committed or printed), threshold 500,000,000 stroops
+  (both seed customers clear it). Public artifact
+  `fixtures/live-proof-soroban.json`, operator scripts
+  `scripts/prove-live-vault.mjs` + `scripts/anchor-live-vault-root.mjs`
+  (VK export matched `fixtures/verification_key.json` before proving;
+  no contract redeploy, vault untouched). Root
+  `1c2fc7fa78c4b761194780293c17ef2ddb8427ef929acb117ce26054d899f854`
+  anchored in tx
+  [`fe6531221bb13a11dc1f6b47e1cadc7d55dec400b74492c49253d33a5b18ce0a`](https://stellar.expert/explorer/testnet/tx/fe6531221bb13a11dc1f6b47e1cadc7d55dec400b74492c49253d33a5b18ce0a)
+  (ledger 6296757). One real on-chain `verify_and_consume` tx
+  [`519214202cccb0763dfe1d73fb6085d0dbeea42bdddd8e5b3876eb5de18333a7`](https://stellar.expert/explorer/testnet/tx/519214202cccb0763dfe1d73fb6085d0dbeea42bdddd8e5b3876eb5de18333a7)
+  (ledger 6296758) returned true and spent the live nullifier.
+  Live simulateTransaction, all four proofs: `verify_proof` valid
+  `Ok(true)`, threshold +1 stroop `Ok(false)`, `verify_and_consume`
+  replay rejected `Error(Contract, #4)` NullifierAlreadySpent,
+  flipped root rejected `Error(Contract, #3)` RootMismatch;
+  `anchored_root` and `is_nullifier_spent=true` read back live.
+  Earlier fixture consume tx `28e7c95a...` (ledger 6295475) is
+  superseded by the live root. `verify_proof` stays stateless.
+  Honest limits: balances are public seed records (the private salt
+  stops leaf brute-forcing; the proof reveals only balance >=
+  threshold, not which customer or exact balance); consumption is
   unauthenticated, so production must bind caller/context or anyone
-  holding a valid proof can burn its nullifier; nullifier entry TTL
-  extended to liveUntil 9405875 (replay possible again after expiry
-  if not re-extended). DEV SINGLE-PARTY SETUP, NOT FOR REAL FUNDS;
-  record `deployments/zk-solvency.json`, design
+  holding a valid proof can burn its nullifier; single-party dev
+  Groth16 setup, mainnet needs a multi-party ceremony + audit;
+  nullifier entry TTL extended to liveUntil 9407162 (replay possible
+  again after expiry if not re-extended). DEV SINGLE-PARTY SETUP,
+  NOT FOR REAL FUNDS; record `deployments/zk-solvency.json`, design
   `docs/ZK-SPRINT2-KILLGATE.md`. Superseded stateless-only verifier
   `CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU` is no longer wired in the sandbox.
-- TTL: new solvency-verifier instance/code/spent-nullifier entries
-  extended to liveUntil ledger 9405875 in tx
-  [`b265e13da031830512332b1e5f075f95f80a9adc20ecee74b06fcac4bfdc0bf4`](https://stellar.expert/explorer/testnet/tx/b265e13da031830512332b1e5f075f95f80a9adc20ecee74b06fcac4bfdc0bf4)
-  (ledger 6295476); ml-dsa-echo-verifier instance/code liveUntil
+- TTL: solvency-verifier instance/code/live-nullifier entries extended
+  to liveUntil ledger 9407162 in tx
+  [`8b0209655cf005dadd67b18900fe7c18049db7c45d73853082b7cf8195f87c88`](https://stellar.expert/explorer/testnet/tx/8b0209655cf005dadd67b18900fe7c18049db7c45d73853082b7cf8195f87c88)
+  (ledger 6296763); ml-dsa-echo-verifier instance/code liveUntil
   9405606 (tx 81a6a6cd..., ledger 6295207).
 
 ## Pre-merge gate smoke + TTL audit (2026-12-17, branch, testnet)

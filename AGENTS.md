@@ -91,13 +91,14 @@ Step 6 browser-direct x402 (receipt = verified settlement only, no
 hardcoded delta), Step 7 Proof C BN254 Groth16 solvency-verifier
 `CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY` anchored-root + nullifier replay guard (DEV
 SINGLE-PARTY SETUP, never real funds; verify_proof stateless
-Ok(true)/tamper Ok(false); fixture nullifier spent on-chain in
-consume tx `28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6`, replay simulate rejects #4, flipped root
-#3; anchored root is fixture root, consumption unauthenticated,
-production must anchor live root + bind caller; record
+Ok(true)/tamper Ok(false); live Proof Vault nullifier spent on-chain in
+consume tx `519214202cccb0763dfe1d73fb6085d0dbeea42bdddd8e5b3876eb5de18333a7`, replay simulate rejects #4, flipped root
+#3; anchored root is live Proof Vault root (anchor tx `fe6531221bb13a11dc1f6b47e1cadc7d55dec400b74492c49253d33a5b18ce0a`,
+real seed balances, private salts in gitignored build/), consumption
+unauthenticated, production must bind caller/context; record
 `deployments/zk-solvency.json`, admin key gitignored
 `deployments/zk-solvency-keys.json`). Solvency instance/code/
-nullifier TTL liveUntil 9405875, echo verifier 9405606.
+nullifier TTL liveUntil 9407162, echo verifier 9405606.
 
 Stellar Registry (testnet, `unverified` subregistry, published 2026-12-16): [`unverified/muxvault-omnibus@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-omnibus), [`unverified/muxvault-blend-adapter@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-blend-adapter), [`unverified/muxvault-pq-guardian@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-pq-guardian). WASM hashes match `deployments/testnet-v2.json`; verified by `stellar registry fetch-hash`/`current-version` (all `2.0.0`) and Horizon-successful publish txs recorded in `docs/REGISTRY-DRY-RUN.md`. `unverified/` carries no trust (anyone can publish lookalikes): verify hash and author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2` before use. Judges still only need standard stellar-cli v30 for the direct testnet deployment.
 | Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | v1 23/29; v2 `e2e-readonly-v2.ts` 30 live-window, 35 forced-expired, exit 0 |

@@ -71,7 +71,9 @@ export const VAULTS: Record<VaultChoice, { label: string; vaultContractId: strin
 export const RECORDED_VAULT_FROZEN_TRACE = "recorded (not live): guardian freeze 11f452ee… -> payout simulation Error(Contract, #7) VaultFrozen -> admin unfreeze 146ee69b…";
 /** Stateless ML-DSA echo verifier (testnet, deployed 2026-12-17, caller-supplied key, never authorization). */
 export const ML_DSA_ECHO_VERIFIER_ID = "CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56";
-/** BN254 Groth16 solvency verifier, anchored-root + nullifier replay guard (testnet, deployed 2026-12-17, DEV SINGLE-PARTY SETUP, never real funds). Fixture nullifier already consumed on-chain; Step 7 replay simulate must reject Error(Contract, #4). */
+/** BN254 Groth16 solvency verifier, anchored-root + nullifier replay guard (testnet, deployed 2026-12-17, DEV SINGLE-PARTY SETUP, never real funds). Live Proof Vault nullifier already consumed on-chain; Step 7 replay simulate must reject Error(Contract, #4). */
 export const SOLVENCY_VERIFIER_ID = "CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY";
-/** Real on-chain verify_and_consume tx that spent the fixture nullifier. */
-export const ZK_CONSUME_TX = "28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6";
+/** Real on-chain anchor_root tx that anchored the live Proof Vault root. */
+export const ZK_ANCHOR_TX = "fe6531221bb13a11dc1f6b47e1cadc7d55dec400b74492c49253d33a5b18ce0a";
+/** Real on-chain verify_and_consume tx that spent the live nullifier. */
+export const ZK_CONSUME_TX = "519214202cccb0763dfe1d73fb6085d0dbeea42bdddd8e5b3876eb5de18333a7";

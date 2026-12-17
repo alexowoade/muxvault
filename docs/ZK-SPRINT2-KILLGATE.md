@@ -130,3 +130,21 @@ Integrated on branch `feat/v3-sprint1-sandbox`: `circuits/`,
 doc. Do not commit ptau/zkey/witness/node_modules. Regeneration via
 `scripts/gen-verifier.sh` is guarded in the integrated repo
 (`FORCE_REGEN=1` only, then re-apply SDK30/workspace/test patches).
+
+## Live Proof Vault root (2026-12-17)
+
+Anchored root rotated from the deterministic fixture root to a Poseidon
+depth-10 tree over the real Proof Vault seed customer balances
+(110 + 80 XLM) with fresh >=128-bit random salts kept only in
+gitignored `build/` (`scripts/prove-live-vault.mjs`, VK export matched
+`fixtures/verification_key.json` first; no redeploy, vault untouched).
+Root `1c2fc7fa...f854` anchored in tx `fe653122...ce0a` (ledger
+6296757); `verify_and_consume` tx `51921420...33a7` (ledger 6296758)
+spent the live nullifier; replay simulates #4, flipped root #3,
+threshold 500,000,000 stroops. Public artifact
+`fixtures/live-proof-soroban.json`; operator anchor script
+`scripts/anchor-live-vault-root.mjs`. Honest limits: balances are
+public seed records (salt stops leaf brute-forcing; proof reveals only
+balance >= threshold), consumption unauthenticated (bind caller/context
+in production), single-party dev setup (mainnet needs multi-party
+ceremony + audit). TTL liveUntil 9407162.

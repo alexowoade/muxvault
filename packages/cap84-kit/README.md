@@ -254,8 +254,8 @@ Verified live on Soroban testnet via simulateTransaction against
 solvency-verifier `CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY`
 (anchored-root + nullifier replay guard; stateless `verify_proof`
 valid `Ok(true)`, threshold +1 stroop tamper `Ok(false)`, replay of
-the on-chain-spent fixture nullifier rejects `Error(Contract, #4)`,
-flipped root rejects `#3`; consume tx `28e7c95ab6753ee815e75bd0b91022fb89832bc5e78c1619aed11dd8028981d6`).
+the on-chain-spent live Proof Vault nullifier rejects `Error(Contract, #4)`,
+flipped root rejects `#3`; consume tx `519214202cccb0763dfe1d73fb6085d0dbeea42bdddd8e5b3876eb5de18333a7`).
 DEV SINGLE-PARTY SETUP, NOT FOR REAL FUNDS. The kit itself does not
 generate ZK proofs; fixture + verifier live in `circuits/`,
 `contracts/solvency-verifier/`, `apps/web/src/sandbox/zk.ts`.

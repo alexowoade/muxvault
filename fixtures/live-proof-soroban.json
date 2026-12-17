@@ -1,0 +1,17 @@
+{
+  "label": "Live Proof Vault Poseidon root, real seed customer balances, private random salts (gitignored build/). DEV SINGLE-PARTY SETUP, not for real funds.",
+  "vault": "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD",
+  "customerCount": 2,
+  "totalVaultCustomerStroops": "1900000000",
+  "minBalanceThresholdStroops": "500000000",
+  "proof": {
+    "a": "1ca2aa2b43e9e48bbb46ce4591b1bc225424a9a63aa2c90de4d7a05a4589c5c42412fb5378e3b2651ad77ef7fc158c095fb411d31f47fefb02c6b834a0f3aea0",
+    "b": "1d1ec0ffed27c5355a9ff55ae2ecc283178ee95b032fed82c8aa28f20b9132451ab10ba947827dc9c9335ed6fb4fc3331deada270ab8f18a2e879d4142c9b92321dddcd0b2e0a9ec60ea099e7fba54b486f6fe1b0f5df196fa988492ac7d47a80f98007f6be3d13cee03df51e2728879b40a7aef1d1a96cdf0a56db80d41b8e4",
+    "c": "29feb80004c9de35193920108784c4c7559a7869622f054003dcd7d6b1d6d4b129bfd5fd96cf05de8dabed26f4f74e5fbb119282bc33506a05e5712c6a8dcaf9"
+  },
+  "publicInputs": [
+    "1c2fc7fa78c4b761194780293c17ef2ddb8427ef929acb117ce26054d899f854",
+    "2c1ae0f6f2b25699d6b1b1c1d5a0a7b971862c6615937b392a4e1fdeb5dfbf1a",
+    "000000000000000000000000000000000000000000000000000000001dcd6500"
+  ]
+}

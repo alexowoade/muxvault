@@ -35,8 +35,9 @@ Merkle proofs and a reconciliation that balances to zero stroops
 (`SOLVENT_WITH_YIELD`); and privately, with a BN254 Groth16
 zero-knowledge proof verified on Soroban, with an anchored root and
 a one-time nullifier so the same proof cannot be replayed. Honest
-limit: the anchored root is the committed testnet fixture root, not
-yet the live vault root, and the ZK setup is single-party dev only.
+limit: the anchored root is built from the real Proof Vault seed
+balances with private random salts (never committed), but the ZK
+setup is single-party dev only and consumption is unauthenticated.
 
 *Unaudited Testnet build. Production mainnet deployment requires a
 third-party Soroban/ML-DSA audit, multi-party Groth16 ceremony,
