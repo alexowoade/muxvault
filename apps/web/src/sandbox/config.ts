@@ -69,3 +69,5 @@ export const VAULTS: Record<VaultChoice, { label: string; vaultContractId: strin
  *  freeze tx 11f452ee50a109b850d636e655eb06c8a7d2b08675d49c0282ffe929f9c38f4b,
  *  unfreeze tx 146ee69b3007e5b50c7f626c3b5de1c59736ea8bdcc3f012820dba58cbaf3d41. */
 export const RECORDED_VAULT_FROZEN_TRACE = "recorded (not live): guardian freeze 11f452ee… -> payout simulation Error(Contract, #7) VaultFrozen -> admin unfreeze 146ee69b…";
+/** Stateless ML-DSA echo verifier (testnet, deployed 2026-12-17, caller-supplied key, never authorization). */
+export const ML_DSA_ECHO_VERIFIER_ID = "CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56";

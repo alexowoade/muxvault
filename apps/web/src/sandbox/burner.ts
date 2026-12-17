@@ -61,6 +61,7 @@ export interface BurnerState {
   /** Confirmed on-chain but attribution event not yet observed. */
   attributionPending: boolean;
   error: string | null;
+  rawEvent?: string | null;
 }
 
 export interface BurnerDeps {
@@ -74,7 +75,7 @@ export interface BurnerDeps {
     customerId: bigint;
     txHash: string;
     fromLedger: number;
-  }): Promise<{ found: boolean; ledger: number | null }>;
+  }): Promise<{ found: boolean; ledger: number | null; rawEvent?: string | null }>;
   sleep(ms: number): Promise<void>;
 }
 
@@ -232,6 +233,7 @@ export async function runBurnerDeposit(
   });
   let eventObserved = false;
   let eventLedger: number | null = null;
+  let rawEvent: string | null = null;
   for (let attempt = 0; attempt < eventPollAttempts; attempt++) {
     emit({
       stage: "polling-event",
@@ -250,6 +252,7 @@ export async function runBurnerDeposit(
       if (found.found) {
         eventObserved = true;
         eventLedger = found.ledger;
+        rawEvent = found.rawEvent ?? null;
         break;
       }
     } catch {
@@ -265,6 +268,7 @@ export async function runBurnerDeposit(
     ledger: eventLedger ?? ledger,
     eventObserved,
     attributionPending: !eventObserved,
+    rawEvent,
     detail: eventObserved
       ? `confirmed: SAC transfer event with to_muxed_id=${input.customerId.toString()} observed at ledger ${eventLedger ?? ledger ?? "?"}`
       : "confirmed on-chain, but attribution event not observed yet; sub-ledger credit is pending indexer observation, not claimed here",
@@ -277,7 +281,7 @@ export async function recheckAttribution(
   deps: BurnerDeps,
   args: { customerId: bigint; txHash: string; fromLedger: number },
   attempts = 15,
-): Promise<{ found: boolean; ledger: number | null }> {
+): Promise<{ found: boolean; ledger: number | null; rawEvent?: string | null }> {
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const txNow = await deps.pollTx(args.txHash);
@@ -355,7 +359,7 @@ export function createBurnerDeps(config: SandboxConfig): BurnerDeps {
             const muxed = value.to_muxed_id;
             // Only scvU64 (bigint) is a CAP-84 customer id.
             if (typeof muxed === "bigint" && muxed === customerId) {
-              return { found: true, ledger: event.ledger };
+              return { found: true, ledger: event.ledger, rawEvent: JSON.stringify({ledger:event.ledger,contractId:event.contractId?.toString(),topic:event.topic.map(t=>{try{return String(scValToNative(t))}catch{return t.toXDR("base64")}}),value:{amount:String((value as any).amount),to_muxed_id:String(muxed)}},null,2) };
             }
           }
         } catch {

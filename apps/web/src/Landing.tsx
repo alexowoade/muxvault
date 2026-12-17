@@ -12,16 +12,16 @@ const PROOF_VAULT = "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD";
 const SANDBOX_VAULT = "CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q";
 const explorer = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 
-const SNIPPET = `import { deriveCustomerAddress, buildSacDepositTx } from "@muxvault/cap84-kit";
+function snippetFor(id: string, w: string) { return `import { deriveCustomerAddress, buildSacDepositTx } from "@muxvault/cap84-kit";
 const VAULT = "${SANDBOX_VAULT}"; // Judge Sandbox (testnet)
-const w = deriveCustomerAddress(VAULT, 42n); // customer 42's own W... address, 0 rent
+const w = deriveCustomerAddress(VAULT, ${id}n); // -> ${w}
 // show w at checkout; customer pays via SAC transfer (CAP-84)
 const tx = buildSacDepositTx({ sourceAccountId, sourceSequence, destination: w, amountStroops: 5_000_000n });
 // simulate, sign, submit with @stellar/stellar-sdk on testnet
-// your indexer credits customer 42 from the SAC event's to_muxed_id field
+// your indexer credits customer ${id} from the SAC event's to_muxed_id field
 // operator payouts stay policy-gated on-chain: cap, allowlist, daily limit, reserve floor
 // idle pool sweeps to Blend; the ML-DSA-65 guardian can freeze, never move funds
-// reconcile any time: Proof A delta 0 stroops, Proof B SOLVENT_WITH_YIELD`;
+// reconcile any time: Proof A delta 0 stroops, Proof B SOLVENT_WITH_YIELD`; }
 
 function FlowDiagram() {
   return (
@@ -60,8 +60,7 @@ function FlowDiagram() {
   );
 }
 
-function WGenerator() {
-  const [id, setId] = useState("42");
+function WGenerator({ id, setId }: { id: string; setId: (v: string) => void }) {
   const [copied, setCopied] = useState(false);
   const result = useMemo(() => {
     if (!/^\d+$/.test(id.trim())) return { error: "Enter a whole customer id, 0 or more." };
@@ -93,6 +92,10 @@ function WGenerator() {
 export interface LandingProps { total: string; yieldBalance: string; source: string; delta: string | null; }
 
 export default function Landing({ total, yieldBalance, source, delta }: LandingProps) {
+  const [custId, setCustId] = useState("42");
+  const [copiedSnippet, setCopiedSnippet] = useState(false);
+  let snippetW = "W..."; try { snippetW = deriveCustomerAddress(SANDBOX_VAULT, BigInt(custId.trim() || "42")); } catch {}
+  const snippet = snippetFor(/^\d+$/.test(custId.trim()) ? custId.trim() : "42", snippetW);
   const sourceNote = source === "recorded-manifest" ? "recorded testnet seed, 2026-12-16" : source === "live" ? "live testnet snapshot" : "demo fixture, not live";
   return (
     <>
@@ -109,7 +112,7 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
             <a className="cta primary" href="#sandbox">Try the Judge Sandbox →</a>
             <a className="cta ghost" href="#proof">See the proof</a>
           </div>
-          <WGenerator />
+          <WGenerator id={custId} setId={setCustId} />
         </div>
         <div className="hero-visual"><FlowDiagram /></div>
       </section>
@@ -190,7 +193,7 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
 
       <section className="panel" id="integrate">
         <h2>Integrate in 10 lines</h2>
-        <pre className="proof-json mono small">{SNIPPET}</pre>
+        <pre className="proof-json mono small">{snippet}</pre><button onClick={() => void copyText(snippet).then(setCopiedSnippet)}>{copiedSnippet ? "Copied! \u2713" : "copy snippet"}</button>
         <div className="dim small">
           Agent platforms: the x402 gateway turns the same W address into a metered pay-per-call
           unlock (402, deposit, unlock), live-run against the sandbox; mocked demo stays labelled mocked.

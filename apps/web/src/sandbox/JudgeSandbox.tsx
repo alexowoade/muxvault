@@ -17,6 +17,8 @@ import {
 } from "@muxvault/cap84-kit/dist/merkle.js";
 import { runLiveRedTeam, type RedTeamResult } from "./redteam.js";
 import { deriveWAddress, parseUint64 } from "./uint64.js";
+import { runMlDsaDemo, simulateEchoVerify } from "./mldsa.js";
+import { buildX402Challenge, unlockReceipt } from "./x402.js";
 
 interface Props {
   /** Vault id from the control room view (fixture id in DEMO FIXTURE mode). */
@@ -53,6 +55,9 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
   const [proofMsg, setProofMsg] = useState<string | null>(null);
   const [pastedProof, setPastedProof] = useState("");
   const [copiedW, setCopiedW] = useState(false);
+  const [mldsaMsg, setMldsaMsg] = useState<string | null>(null);
+  const [x402Msg, setX402Msg] = useState<string | null>(null);
+  const [x402Running, setX402Running] = useState(false);
 
   const parsedId = parseUint64(customerIdInput);
   let derived: string | null = null;
@@ -350,6 +355,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
             </div>
           )}
           {burner.error && <div>error: {burner.error}</div>}
+          {burner.rawEvent && (<details><summary>Inspect raw Soroban SAC event</summary><pre className="mono small proof-json">{burner.rawEvent}</pre></details>)}
         </div>
       )}
 
@@ -425,6 +431,29 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         <button onClick={() => void verifyPasted()}>verify pasted proof</button>
       </div>
       {proofMsg && <div className="notice mono small">{proofMsg}</div>}
+
+      <h3>5 · CAP-87 ML-DSA-65 browser sign + tamper (local + host rejection)</h3>
+      <div className="dim small">Generates a fresh ML-DSA-65 key in your browser, signs a freeze-check challenge, verifies locally, flips 1 byte and verifies again. The deployed guardian verifier only accepts its stored guardian key, so a browser key is honestly expected to be rejected by the host; guardian key is never rotated here. Companion echo verifier CADOHBV5...CMT56 deployed testnet for stateless simulateTransaction (caller-supplied key, never authorization).</div>
+      <div className="row"><button onClick={() => { try { const d = runMlDsaDemo(burner?.ledger ?? 0); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper 1 byte verify ${d.tamperVerify} (expected false) · simulating on Soroban host...`); void simulateEchoVerify(config, d, false).then(async (ok) => { const bad = await simulateEchoVerify(config, d, true); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper local ${d.tamperVerify} · ${ok} · tampered: ${bad}`); }).catch((e) => setMldsaMsg(`local ok, host simulate failed: ${String(e)}`)); } catch (e) { setMldsaMsg(String(e)); } }}>generate key + sign + tamper test</button></div>
+      {mldsaMsg && <div className="notice mono small">{mldsaMsg}</div>}
+
+      <h3>6 · x402 AI-agent pay-per-call unlock (live testnet)</h3>
+      <div className="dim small">BROWSER-DIRECT x402 VERIFIER · REAL TESTNET SAC SETTLEMENT. Agent gets HTTP 402 challenge, pays 0.1 XLM to a fresh W invoice address via Friendbot burner, settlement verified by to_muxed_id event, then solvency receipt unlocks. Vault delta 0 stroops.</div>
+      <div className="row"><button disabled={x402Running || !depositsAllowed} onClick={() => { void (async () => {
+        setX402Running(true);
+        try {
+          const invoiceId = BigInt(Math.floor(Math.random() * 1_000_000_000) + 1000);
+          const w = deriveWAddress(config.vaultContractId, invoiceId).wAddress;
+          const ch = buildX402Challenge(config.tokenContractId, w, invoiceId.toString());
+          setX402Msg(`HTTP 402 ${JSON.stringify(ch)} — paying via burner...`);
+          const final = await runBurnerDeposit(config, createBurnerDeps(config), { wAddress: w, customerId: invoiceId, amountStroops: 1_000_000n }, () => {});
+          if (final.stage === "confirmed" && final.eventObserved && final.txHash) {
+            setX402Msg(`HTTP 200 unlocked ${JSON.stringify(unlockReceipt(ch, final.txHash, final.ledger), null, 2)}`);
+          } else setX402Msg(`x402 settlement not claimed: ${final.detail} tx ${final.txHash ?? "none"}`);
+        } catch (e) { setX402Msg(`x402 failed: ${e instanceof Error ? e.message : String(e)}`); }
+        finally { setX402Running(false); }
+      })(); }}>{x402Running ? "running x402..." : "run live x402 agent call"}</button></div>
+      {x402Msg && <pre className="notice mono small proof-json">{x402Msg}</pre>}
     </section>
   );
 }

@@ -236,3 +236,20 @@ test("sandbox config is testnet-only with BlendUSDC labelled", () => {
   });
   assert.match(blend.tokenLabel, /^BlendUSDC \(Blend test token/);
 });
+
+import { runMlDsaDemo, flipOneByte } from "../src/sandbox/mldsa.js";
+import { buildX402Challenge, unlockReceipt } from "../src/sandbox/x402.js";
+test("ML-DSA-65 browser sign verify tamper", () => {
+  const d = runMlDsaDemo(123);
+  assert.equal(d.publicKey.length, 1952);
+  assert.equal(d.signature.length, 3309);
+  assert.equal(d.localVerify, true);
+  assert.equal(d.tamperVerify, false);
+  assert.notDeepEqual(flipOneByte(d.signature), d.signature);
+});
+test("x402 challenge and unlock receipt", () => {
+  const ch = buildX402Challenge("CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC", "WTEST", "777");
+  assert.equal(ch.status, 402); assert.equal(ch.amount, "1000000");
+  const r = unlockReceipt(ch, "abc", 1);
+  assert.equal(r.status, 200); assert.equal(r.vaultDeltaStroops, "0");
+});

@@ -202,9 +202,11 @@ Stellar Registry (testnet, `unverified` subregistry, published 2026-12-16): [`un
 | Recorded tx hashes verified on Horizon | v2 15/15 successful (incl. TTL) |
 | Reconciliation delta | Proof A cashflow 0 stroops; Proof B SOLVENT_WITH_YIELD (accrued 1,810 at seed) |
 
-Reconciliation equation (split lines):
-`customers + undistributed simulated yield + unattributed = vault liquid + yield value`
-(seed state: customers 110 + 80 = 190, + 5 undistributed simulated
+Reconciliation equation (split lines; the "simulated yield" term below
+is the v1 historical seed state only, not v2: v2 yield is real Blend
+TestnetV2 accrual, see Scope & limitations):
+`customers + undistributed simulated yield (v1) + unattributed = vault liquid + yield value`
+(v1 seed state: customers 110 + 80 = 190, + 5 undistributed simulated
 yield + 0 unattributed = 195 XLM; right side 160 liquid + 35 yield).
 
 Policy error codes: `VaultFrozen` #7, `RecipientNotAllowlisted` #9,
@@ -280,6 +282,20 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
   payout/sweep/freeze endpoints; the only mutating route is
   `POST /customers`. It binds `127.0.0.1` by default (`HOST` overrides)
   and `READ_ONLY=true` disables `POST /customers` with 403.
+
+## Production / Mainnet Gap
+
+Before any mainnet use:
+
+- This is an unaudited testnet build; do not custody real funds with it.
+- Formal audit of the Soroban contracts and the CAP-87 ML-DSA-65
+  guardian verification path.
+- Automated TTL keeper for contract instance/code and persistent
+  storage entries, so state archival cannot silently break the vault.
+- Indexer backfill beyond Stellar RPC event retention windows
+  (archive/Horizon-based), so attribution history survives RPC expiry.
+- CAP-84 wallet compatibility checks across real wallets and
+  exchanges before claiming deposit-address support.
 
 ## Deployment order
 

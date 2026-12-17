@@ -273,7 +273,7 @@ export default function App() {
         </div>
         <div className="grid3 mono">
           <div>liquid<br /><strong>{stroopsToXlm(liquid)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.liquid)} stroops</span></div>
-          <div>{snapshot.source === "recorded-manifest" ? "deployed in Blend TestnetV2 (real b_rate accrual, recorded seed)" : "deployed (treasury-funded simulated yield)"}<br /><strong>{stroopsToXlm(yieldBal)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.yieldBalance)} stroops</span></div>
+          <div>{snapshot.source === "fixture" ? "deployed (treasury-funded simulated yield, fixture only)" : snapshot.source === "live" ? "deployed in Blend TestnetV2 (live b_rate accrual)" : "deployed in Blend TestnetV2 (real b_rate accrual, recorded seed)"}<br /><strong>{stroopsToXlm(yieldBal)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.yieldBalance)} stroops</span></div>
           <div>total · reserve floor {reservePct}%<br /><strong>{stroopsToXlm(total)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.total)} stroops</span></div>
         </div>
         <div className="dim small">
@@ -321,7 +321,7 @@ export default function App() {
               </div>
               <dl className="mono small">
                 <dt>customers total</dt><dd>{formatStroops(reconcile.customersTotal)}</dd>
-                <dt>{snapshot.source === "recorded-manifest" ? "undistributed Blend yield (accrued, recorded)" : "undistributed simulated yield"}</dt><dd>{formatStroops(reconcile.undistributedYield ?? "0")}</dd>
+                <dt>{snapshot.source === "fixture" ? "undistributed simulated yield (fixture only)" : snapshot.source === "live" ? "undistributed Blend TestnetV2 yield (accrued)" : "undistributed Blend yield (accrued, recorded)"}</dt><dd>{formatStroops(reconcile.undistributedYield ?? "0")}</dd>
                 <dt>unattributed deposits</dt><dd>{formatStroops(reconcile.unattributed ?? reconcile.undistributed)}</dd>
                 <dt>on-chain total ({reconcile.onChainTotalSource})</dt><dd>{formatStroops(reconcile.onChainTotal)}</dd>
                 <dt>receipt hash</dt><dd>{reconcile.receiptHash ? truncateAddress(reconcile.receiptHash, 16, 8) : "none (fixture)"}</dd>

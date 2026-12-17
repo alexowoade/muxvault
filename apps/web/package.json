@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "@muxvault/cap84-kit": "file:../../packages/cap84-kit",
+    "@noble/post-quantum": "0.6.1",
     "@stellar/stellar-sdk": "17.4.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
