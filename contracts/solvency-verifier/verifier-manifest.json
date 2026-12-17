@@ -3,7 +3,7 @@
   "curve": "bn254",
   "dependencies": {
     "arkworks": "0.6",
-    "soroban-sdk": "27.0.1"
+    "soroban-sdk": "30.0.0 (workspace pin; generator emitted 27.0.1, upgraded)"
   },
   "generator": {
     "name": "soroban-verifier-gen-core",

@@ -156,4 +156,26 @@ mod test {
 
         assert_eq!(SolvencyVerifier::verify_proof(env, proof, public_inputs), Ok(true));
     }
+
+    #[test]
+    fn rejects_tampered_public_input() {
+        let env = Env::default();
+        let proof = Proof { a: Bn254G1Affine::from_array(&env, &TEST_PROOF_A), b: Bn254G2Affine::from_array(&env, &TEST_PROOF_B), c: Bn254G1Affine::from_array(&env, &TEST_PROOF_C) };
+        let mut inputs = TEST_PUBLIC_INPUTS;
+        inputs[2][31] ^= 0x01; // +1 stroop tamper on minBalanceThreshold
+        let mut public_inputs = Vec::new(&env);
+        for input in inputs.iter() { public_inputs.push_back(BytesN::from_array(&env, input)); }
+        assert_eq!(SolvencyVerifier::verify_proof(env, proof, public_inputs), Ok(false));
+    }
+
+    #[test]
+    fn rejects_tampered_proof_point() {
+        let env = Env::default();
+        let mut bad_c = TEST_PROOF_C;
+        bad_c.copy_from_slice(&VK_ALPHA); // valid curve point, wrong proof point
+        let proof = Proof { a: Bn254G1Affine::from_array(&env, &TEST_PROOF_A), b: Bn254G2Affine::from_array(&env, &TEST_PROOF_B), c: Bn254G1Affine::from_array(&env, &bad_c) };
+        let mut public_inputs = Vec::new(&env);
+        for input in TEST_PUBLIC_INPUTS.iter() { public_inputs.push_back(BytesN::from_array(&env, input)); }
+        assert_eq!(SolvencyVerifier::verify_proof(env, proof, public_inputs), Ok(false));
+    }
 }

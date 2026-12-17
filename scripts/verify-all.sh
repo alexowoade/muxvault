@@ -9,7 +9,7 @@
 #
 # Read-only: no transaction is submitted, nothing is spent, no keys needed.
 # The E2E steps only read Stellar testnet RPC/Horizon. Expected totals:
-# 164 tests (contracts 56, cap84-kit 42, ledger-api 33, web 18,
+# 174 tests (contracts 63, cap84-kit 42, ledger-api 33, web 21,
 # x402-gateway 11, scripts 4), E2E 30/30 live + 35/35 forced-expired.
 # First full run compiles Rust dependencies once (opt-level=2 test profile);
 # later cargo runs take seconds. npm ci runs only where node_modules is
@@ -86,9 +86,9 @@ record() { # name passed expected
 
 # --- contracts --------------------------------------------------------------
 if [ "$QUICK" -eq 0 ]; then
-  step "Contracts: cargo test --workspace (expect 56)"
+  step "Contracts: cargo test --workspace (expect 63)"
   run_logged contracts cargo test --workspace
-  record "contracts (cargo)" "$(cargo_passed "$LOGDIR/contracts.log")" 56
+  record "contracts (cargo)" "$(cargo_passed "$LOGDIR/contracts.log")" 63
 fi
 
 # --- cap84-kit first: web and ledger-api import its built dist/ -------------
@@ -109,11 +109,11 @@ install_if_needed services/ledger-api
 run_logged ledger-api bash -c 'cd services/ledger-api && npm test'
 record "ledger-api" "$(node_passed "$LOGDIR/ledger-api.log")" 33
 
-step "apps/web: typecheck + test + browser-direct build (expect 18)"
+step "apps/web: typecheck + test + browser-direct build (expect 21)"
 install_if_needed apps/web
 (cd apps/web && npm run typecheck)
 run_logged web bash -c 'cd apps/web && npm test'
-record "apps/web" "$(node_passed "$LOGDIR/web.log")" 18
+record "apps/web" "$(node_passed "$LOGDIR/web.log")" 21
 (cd apps/web && VITE_DATA_MODE=browser-direct npm run build)
 
 step "services/x402-gateway: build + typecheck + test (expect 11)"
@@ -140,10 +140,10 @@ fi
 step "PASS summary"
 printf '%s\n' "${SUMMARY[@]}"
 if [ "$QUICK" -eq 1 ]; then
-  echo "  TS suites total: $TOTAL passed (full total with contracts: 164)"
+  echo "  TS suites total: $TOTAL passed (full total with contracts: 174)"
   echo "PASS (quick): TS suites + web browser-direct build. Run without --quick for contracts + E2E."
 else
-  echo "  TOTAL: $TOTAL/164 tests"
+  echo "  TOTAL: $TOTAL/174 tests"
   echo "  E2E: 30/30 live-window, 35/35 forced-expired"
   echo "PASS: MuxVault v2 verified (read-only, testnet, delta 0)."
 fi

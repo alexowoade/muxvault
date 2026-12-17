@@ -19,6 +19,9 @@ import { runLiveRedTeam, type RedTeamResult } from "./redteam.js";
 import { deriveWAddress, parseUint64 } from "./uint64.js";
 import { runMlDsaDemo, simulateEchoVerify } from "./mldsa.js";
 import { buildX402Challenge, unlockReceipt } from "./x402.js";
+import { simulateZkVerify, ZK_LABEL } from "./zk.js";
+import { ML_DSA_ECHO_VERIFIER_ID, SOLVENCY_VERIFIER_ID } from "./config.js";
+import { explorerContractUrl } from "../format.js";
 
 interface Props {
   /** Vault id from the control room view (fixture id in DEMO FIXTURE mode). */
@@ -58,6 +61,10 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
   const [mldsaMsg, setMldsaMsg] = useState<string | null>(null);
   const [x402Msg, setX402Msg] = useState<string | null>(null);
   const [x402Running, setX402Running] = useState(false);
+  const [x402TxHash, setX402TxHash] = useState<string | null>(null);
+  const [mldsaRunning, setMldsaRunning] = useState(false);
+  const [zkMsg, setZkMsg] = useState<string | null>(null);
+  const [zkRunning, setZkRunning] = useState(false);
 
   const parsedId = parseUint64(customerIdInput);
   let derived: string | null = null;
@@ -432,13 +439,13 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
       </div>
       {proofMsg && <div className="notice mono small">{proofMsg}</div>}
 
-      <h3>5 · CAP-87 ML-DSA-65 browser sign + tamper (local + host rejection)</h3>
-      <div className="dim small">Generates a fresh ML-DSA-65 key in your browser, signs a freeze-check challenge, verifies locally, flips 1 byte and verifies again. The deployed guardian verifier only accepts its stored guardian key, so a browser key is honestly expected to be rejected by the host; guardian key is never rotated here. Companion echo verifier CADOHBV5...CMT56 deployed testnet for stateless simulateTransaction (caller-supplied key, never authorization).</div>
-      <div className="row"><button onClick={() => { try { const d = runMlDsaDemo(burner?.ledger ?? 0); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper 1 byte verify ${d.tamperVerify} (expected false) · simulating on Soroban host...`); void simulateEchoVerify(config, d, false).then(async (ok) => { const bad = await simulateEchoVerify(config, d, true); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper local ${d.tamperVerify} · ${ok} · tampered: ${bad}`); }).catch((e) => setMldsaMsg(`local ok, host simulate failed: ${String(e)}`)); } catch (e) { setMldsaMsg(String(e)); } }}>generate key + sign + tamper test</button></div>
+      <h3>5 · CAP-87 ML-DSA-65 browser sign + tamper (live Soroban simulateTransaction)</h3>
+      <div className="dim small">Generates a fresh ML-DSA-65 key in your browser, signs a freeze-check challenge, and verifies it live on Soroban via simulateTransaction against the stateless companion echo verifier <a href={explorerContractUrl(ML_DSA_ECHO_VERIFIER_ID)} target="_blank" rel="noreferrer">{ML_DSA_ECHO_VERIFIER_ID}</a> (caller-supplied key, never authorization): valid signature returns OK, 1-byte tamper returns REJECTED. The production guardian verifier stays locked to its stored guardian key and is never rotated here.</div>
+      <div className="row"><button disabled={mldsaRunning} onClick={() => { setMldsaRunning(true); try { const d = runMlDsaDemo(burner?.ledger ?? 0); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper 1 byte verify ${d.tamperVerify} (expected false) · simulating on Soroban host...`); void simulateEchoVerify(config, d, false).then(async (ok) => { const bad = await simulateEchoVerify(config, d, true); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper local ${d.tamperVerify} · ${ok} · tampered: ${bad}`); }).catch((e) => setMldsaMsg(`local ok, host simulate failed: ${String(e)}`)).finally(() => setMldsaRunning(false)); } catch (e) { setMldsaMsg(String(e)); setMldsaRunning(false); } }}>{mldsaRunning ? "running ML-DSA..." : "generate key + sign + tamper test"}</button></div>
       {mldsaMsg && <div className="notice mono small">{mldsaMsg}</div>}
 
       <h3>6 · x402 AI-agent pay-per-call unlock (live testnet)</h3>
-      <div className="dim small">BROWSER-DIRECT x402 VERIFIER · REAL TESTNET SAC SETTLEMENT. Agent gets HTTP 402 challenge, pays 0.1 XLM to a fresh W invoice address via Friendbot burner, settlement verified by to_muxed_id event, then solvency receipt unlocks. Vault delta 0 stroops.</div>
+      <div className="dim small">BROWSER-DIRECT x402 VERIFIER · REAL TESTNET SAC SETTLEMENT. Agent gets HTTP 402 challenge, pays 0.1 XLM to a fresh W invoice address via Friendbot burner, settlement verified by to_muxed_id event, then solvency receipt unlocks with the verified settlement (tx, ledger, to_muxed_id, attribution observed).</div>
       <div className="row"><button disabled={x402Running || !depositsAllowed} onClick={() => { void (async () => {
         setX402Running(true);
         try {
@@ -446,14 +453,22 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
           const w = deriveWAddress(config.vaultContractId, invoiceId).wAddress;
           const ch = buildX402Challenge(config.tokenContractId, w, invoiceId.toString());
           setX402Msg(`HTTP 402 ${JSON.stringify(ch)} — paying via burner...`);
-          const final = await runBurnerDeposit(config, createBurnerDeps(config), { wAddress: w, customerId: invoiceId, amountStroops: 1_000_000n }, () => {});
+          const final = await runBurnerDeposit(config, createBurnerDeps(config), { wAddress: w, customerId: invoiceId, amountStroops: 1_000_000n }, (s) => setX402Msg(`HTTP 402 → ${s.stage}: ${s.detail}`));
           if (final.stage === "confirmed" && final.eventObserved && final.txHash) {
-            setX402Msg(`HTTP 200 unlocked ${JSON.stringify(unlockReceipt(ch, final.txHash, final.ledger), null, 2)}`);
+            setX402TxHash(final.txHash); setX402Msg(`HTTP 200 unlocked ${JSON.stringify(unlockReceipt(ch, final.txHash, final.ledger), null, 2)}`);
           } else setX402Msg(`x402 settlement not claimed: ${final.detail} tx ${final.txHash ?? "none"}`);
         } catch (e) { setX402Msg(`x402 failed: ${e instanceof Error ? e.message : String(e)}`); }
         finally { setX402Running(false); }
       })(); }}>{x402Running ? "running x402..." : "run live x402 agent call"}</button></div>
       {x402Msg && <pre className="notice mono small proof-json">{x402Msg}</pre>}
+      {x402TxHash && <div className="dim small">settlement tx: <a href={explorerTxUrl(x402TxHash) ?? undefined} target="_blank" rel="noreferrer">{x402TxHash}</a></div>}
+      <h3>7 · Proof C · BN254 Groth16 ZK Solvency on Soroban host</h3>
+      <div className="dim small">{ZK_LABEL}. Proves "I hold at least 1,000,000,000 stroops inside this reconciled MuxVault root" without revealing the exact balance or any other customer. Embedded fixture proof verified live via simulateTransaction against <a href={explorerContractUrl(SOLVENCY_VERIFIER_ID)} target="_blank" rel="noreferrer">{SOLVENCY_VERIFIER_ID}</a>; tampering the threshold by +1 stroop must return Ok(false).</div>
+      <div className="row wrap">
+        <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating verify_proof on Soroban host..."); void simulateZkVerify(config, false).then((r) => setZkMsg(r.detail)).catch((e) => setZkMsg(`ZK simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>{zkRunning ? "running ZK..." : "Verify BN254 Groth16 proof on Soroban"}</button>
+        <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating tampered threshold (+1 stroop)..."); void simulateZkVerify(config, true).then((r) => setZkMsg(`tamper threshold (+1 stroop): ${r.detail}`)).catch((e) => setZkMsg(`ZK simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>Tamper threshold (+1 stroop)</button>
+      </div>
+      {zkMsg && <div className="notice mono small">{zkMsg}</div>}
     </section>
   );
 }

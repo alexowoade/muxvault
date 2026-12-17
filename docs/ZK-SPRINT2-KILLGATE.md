@@ -33,7 +33,7 @@ Fixture: customer 42, balance 5,000,000,000 stroops (500 XLM), threshold
 merkleRoot `21183071030041436428602267565134239701573877970962598966327009521860620487134`,
 nullifierHash `14118731077037139938058781511572120904234436502552592065231379412928652663838`.
 
-## Measured results (this VM: 1.5 shared CPU, parallel agents contending)
+## Measured results
 
 Wall times are inflated by contention; user CPU in brackets where useful.
 
@@ -121,18 +121,12 @@ Go, subject to design decisions:
 8. On-chain cost measurement on testnet (pairing + 3 g1_mul/g1_add) —
    not measured here; no deploy in kill-gate scope.
 
-## Integration into the repo (pending approval)
+## Integration into the repo
 
-Work was done in `~/workspace/muxvault-zk-scratch/` (mirrors repo layout)
-because the fresh clone at `~/workspace/muxvault-v3-zk` triggered an
-execution-risk check; no files were copied into the clone and nothing was
-committed. Clone state: branch `feat/v3-sprint2-zk` created at main
-`1440219` (remote has no `feat/v3-sprint1-sandbox`; that branch exists
-only locally in `~/workspace/muxvault-v3`, also at `1440219`).
-On approval, copy: `circuits/`, `scripts/{gen-fixture.mjs,build-zk.sh,
-negative-tests.sh,gen-verifier.sh}`, `fixtures/{input,expected-public,
-proof,public,verification_key}.json`, `contracts/solvency-verifier/`
-(Cargo.toml SDK30 bump + workspace-ify), this doc; add package.json deps
-(snarkjs ^0.8.0, circomlib ^2.0.5, circomlibjs ^0.1.7, no type:module)
-and .gitignore entries for `build/`, `*.ptau`, `*.zkey`, `*.wtns`,
-`node_modules/`. Do not commit ptau/zkey/witness/node_modules.
+Integrated on branch `feat/v3-sprint1-sandbox`: `circuits/`,
+`scripts/{gen-fixture.mjs,build-zk.sh,negative-tests.sh,gen-verifier.sh}`,
+`fixtures/{input,expected-public,proof,public,verification_key}.json`,
+`contracts/solvency-verifier/` (soroban-sdk 30.0.0 workspace pin), this
+doc. Do not commit ptau/zkey/witness/node_modules. Regeneration via
+`scripts/gen-verifier.sh` is guarded in the integrated repo
+(`FORCE_REGEN=1` only, then re-apply SDK30/workspace/test patches).

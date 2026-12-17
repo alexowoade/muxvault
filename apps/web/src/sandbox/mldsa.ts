@@ -21,9 +21,10 @@ export async function simulateEchoVerify(config: SandboxConfig, demo: MlDsaDemo,
   const sig = tamper ? flipOneByte(demo.signature) : demo.signature;
   const tx = new TransactionBuilder(source, { fee: "1000000", networkPassphrase: Networks.TESTNET })
     .addOperation(Operation.invokeContractFunction({ contract: ML_DSA_ECHO_VERIFIER_ID, function: "verify",
-      args: [nativeToScVal(Buffer.from(demo.publicKey)), nativeToScVal(Buffer.from(demo.message)), nativeToScVal(Buffer.from(sig)), nativeToScVal(Buffer.from(MLDSA_CONTEXT))] }))
+      args: [nativeToScVal(demo.publicKey), nativeToScVal(demo.message), nativeToScVal(sig), nativeToScVal(MLDSA_CONTEXT)] }))
     .setTimeout(60).build();
   const sim = await server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) return `Soroban host simulateTransaction: REJECTED ${sim.error.slice(0, 200)}`;
-  return `Soroban host simulateTransaction: OK latestLedger ${sim.latestLedger}`;
+  const cpu = (JSON.parse(JSON.stringify(sim.transactionData?.build() ?? {})) as {resources?:{instructions?:number}}).resources?.instructions;
+  return `Soroban host simulateTransaction: OK latestLedger ${sim.latestLedger} cpuInstructions ${cpu ?? "n/a"}`;
 }

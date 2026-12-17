@@ -71,3 +71,5 @@ export const VAULTS: Record<VaultChoice, { label: string; vaultContractId: strin
 export const RECORDED_VAULT_FROZEN_TRACE = "recorded (not live): guardian freeze 11f452ee… -> payout simulation Error(Contract, #7) VaultFrozen -> admin unfreeze 146ee69b…";
 /** Stateless ML-DSA echo verifier (testnet, deployed 2026-12-17, caller-supplied key, never authorization). */
 export const ML_DSA_ECHO_VERIFIER_ID = "CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56";
+/** BN254 Groth16 solvency verifier (testnet, deployed 2026-12-17, DEV SINGLE-PARTY SETUP, never real funds). */
+export const SOLVENCY_VERIFIER_ID = "CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU";

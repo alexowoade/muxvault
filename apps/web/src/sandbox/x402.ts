@@ -4,6 +4,6 @@ export function buildX402Challenge(asset: string, payTo: string, invoiceId: stri
 }
 export function unlockReceipt(ch: X402Challenge, txHash: string, ledger: number | null) {
   return { status: 200, resource: ch.resource, invoiceId: ch.invoiceId, amountStroops: ch.amount,
-    settlement: { txHash, ledger, to_muxed_id: ch.invoiceId }, vaultDeltaStroops: "0",
+    settlement: { txHash, ledger, to_muxed_id: ch.invoiceId, attributionObserved: true },
     label: "BROWSER-DIRECT x402 VERIFIER · REAL TESTNET SAC SETTLEMENT" };
 }

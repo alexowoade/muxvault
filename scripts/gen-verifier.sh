@@ -11,6 +11,15 @@
 # writable (the shared workspace is), so generate under a private /tmp dir
 # and copy the crate into contracts/.
 set -euo pipefail
+# Guard: in the integrated repo this script would replace
+# contracts/solvency-verifier/ (incl. negative pairing tests and the
+# workspace-ified Cargo.toml) with raw generator output. Refuse unless
+# explicitly forced after reviewing the diff you are about to lose.
+if [ -f Cargo.toml ] && grep -q 'contracts/solvency-verifier' Cargo.toml && [ "${FORCE_REGEN:-}" != "1" ]; then
+  echo "refusing: integrated repo detected; regeneration overwrites contracts/solvency-verifier/." >&2
+  echo "Re-run with FORCE_REGEN=1 only if you intend to re-apply SDK30 + workspace + test patches." >&2
+  exit 1
+fi
 export PATH="$HOME/.cargo/bin:$PATH"
 
 rm -rf /tmp/muxvault-zk-gen

@@ -5,7 +5,7 @@ One page, every claim checkable. Values copied exactly from `deployments/testnet
 ## Verify in one command
 
 ```bash
-./scripts/verify-all.sh          # 164 tests + web build + E2E 30/30 live, 35/35 forced-expired
+./scripts/verify-all.sh          # 174 tests + web build + E2E 30/30 live, 35/35 forced-expired
 ./scripts/verify-all.sh --quick  # TS suites + web build only
 ```
 
@@ -98,6 +98,34 @@ Author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2`. `unverified/`
 
 402 challenge -> Friendbot-funded deposit of 200000 stroops to `WCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BAAAAAAABLV7TW5P7M` (customer id 366474167) in tx [`a6d6bde8e53bb0e0aa54551a090fe07daad41ced070aa7f166e0c316aad0f0da`](https://stellar.expert/explorer/testnet/tx/a6d6bde8e53bb0e0aa54551a090fe07daad41ced070aa7f166e0c316aad0f0da) (ledger 6277306) -> unlock 200, idempotent replay 200, second unlock 200, third 402. Indexer source `live-rpc-events`, live=true, mocked=false; demo scope: resource content + in-memory challenge/spend tracking + bounded RPC event scan; ledger-api is the durable indexer. Record: `deployments/x402-live-demo.json`.
 
+## V3 sandbox steps 5-7 (branch feat/v3-sprint1-sandbox, testnet, 2026-12-17)
+
+- Step 5 CAP-87 ML-DSA-65: browser keygen/sign, live Soroban
+  simulateTransaction against stateless echo verifier
+  [`CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56`](https://stellar.expert/explorer/testnet/contract/CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56):
+  valid OK (cpuInstructions 3108431 at ledger 6295212), 1-byte tamper
+  REJECTED `HostError: Error(Crypto, InvalidInput)`. Production guardian
+  verifier stays locked to its stored key, never rotated.
+- Step 6 x402: browser-direct verifier, real testnet SAC settlement;
+  receipt reports only verified settlement (tx, ledger, to_muxed_id,
+  attributionObserved), no hardcoded vault delta.
+- Step 7 Proof C BN254 Groth16 ZK solvency: solvency-verifier
+  [`CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU`](https://stellar.expert/explorer/testnet/contract/CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU),
+  WASM 4346 bytes optimized, hash
+  `b30e63f48fc691a537fbc01c9308e91e4cc84431519b218d7aedfcee107aded1`,
+  upload tx [`7c785bc5ed06dc039bcd70168d18484fa15014809d8f7e00f549553821adc4ef`](https://stellar.expert/explorer/testnet/tx/7c785bc5ed06dc039bcd70168d18484fa15014809d8f7e00f549553821adc4ef),
+  deploy tx [`e5ff61281eca4b3acda17e6ae68a83ce81f6bdf59f2ff11797ec9983e796c7d3`](https://stellar.expert/explorer/testnet/tx/e5ff61281eca4b3acda17e6ae68a83ce81f6bdf59f2ff11797ec9983e796c7d3)
+  (ledger 6295204). Live simulateTransaction at ledger 6295212: valid
+  fixture `Ok(true)`, threshold +1 stroop tamper `Ok(false)`,
+  cpuInstructions 30780810, vk_fingerprint
+  `39b3fe375fe8f9f2276f117827d13ce470795af3dcb9120853f40894a3193ac2`.
+  DEV SINGLE-PARTY SETUP, NOT FOR REAL FUNDS; record
+  `deployments/zk-solvency.json`, design `docs/ZK-SPRINT2-KILLGATE.md`.
+- TTL: solvency-verifier + ml-dsa-echo-verifier instance/code entries
+  extended to liveUntil ledger 9405606 in tx
+  [`81a6a6cdabcb1213051ad46c3b9e660630eca0673e8aacf5f9354f571e8d581c`](https://stellar.expert/explorer/testnet/tx/81a6a6cdabcb1213051ad46c3b9e660630eca0673e8aacf5f9354f571e8d581c)
+  (ledger 6295207).
+
 ## Test totals
 
-164 total: contracts 56, cap84-kit 42, ledger-api 33, apps/web 18 (+ browser-direct build), x402-gateway 11, scripts 4. E2E read-only: 30/30 live-window, 35/35 forced-expired, delta 0.
+174 total: contracts 63, cap84-kit 42, ledger-api 33, apps/web 21 (+ browser-direct build), x402-gateway 11, scripts 4. E2E read-only: 30/30 live-window, 35/35 forced-expired, delta 0.

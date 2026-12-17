@@ -30,7 +30,7 @@ room, W... address decoder, Judge Sandbox; settings in
 `docs/CLOUDFLARE-PAGES.md`). Submit target: Dec 28, 2026
 (deadline Dec 29, 21:00 WAT).
 
-**Judges, one command:** `./scripts/verify-all.sh` runs all 164 tests,
+**Judges, one command:** `./scripts/verify-all.sh` runs all 174 tests,
 the web browser-direct build, and read-only E2E (30/30 live, 35/35
 forced-expired, delta 0), exit 0 on pass; `./scripts/verify-all.sh --quick` skips cargo
 and chain reads. Prerequisites: Node.js + npm, Rust stable >= 1.91 with
@@ -188,13 +188,13 @@ yield: 5 XLM). Full record: `deployments/testnet.json`. Reproduce with
 
 | Suite / check | Result |
 |---|---|
-| Contracts (`cargo test --workspace`, v2 tree incl. proptest) | 56/56 |
+| Contracts (`cargo test --workspace`, v3 tree incl. proptest, echo + solvency verifiers) | 63/63 |
 | cap84-kit (isomorphic @noble/hashes, CLI, fast-check, two-proof) | 42/42 |
 | ledger-api | 33/33 |
-| apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 18/18, build clean |
+| apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 21/21, build clean |
 | services/x402-gateway (mocked demo labelled; live-rpc-events indexer) | 11/11 |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **164** |
+| **Total unit/integration tests** | **174** |
 | Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s; `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
 
 Stellar Registry (testnet, `unverified` subregistry, published 2026-12-16): [`unverified/muxvault-omnibus@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-omnibus), [`unverified/muxvault-blend-adapter@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-blend-adapter), [`unverified/muxvault-pq-guardian@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-pq-guardian). WASM hashes match `deployments/testnet-v2.json`; verified by `stellar registry fetch-hash`/`current-version` (all `2.0.0`) and Horizon-successful publish txs recorded in `docs/REGISTRY-DRY-RUN.md`. `unverified/` carries no trust (anyone can publish lookalikes): verify hash and author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2` before use. Judges still only need standard stellar-cli v30 for the direct testnet deployment.

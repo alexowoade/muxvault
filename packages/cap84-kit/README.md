@@ -180,3 +180,14 @@ self-consistent hash over forged canonical JSON still fails.
 Recorded seed samples (labelled recorded data, not live):
 `deployments/sample-proof-customer1.json` and
 `deployments/sample-receipt.json` in the repo root.
+
+## Proof C (ZK solvency, sandbox Step 7)
+
+BN254 Groth16 proof that a customer holds at least a threshold inside a
+reconciled MuxVault Merkle root, without revealing the exact balance.
+Verified live on Soroban testnet via simulateTransaction against
+solvency-verifier `CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU`
+(valid `Ok(true)`, threshold +1 stroop tamper `Ok(false)`).
+DEV SINGLE-PARTY SETUP, NOT FOR REAL FUNDS. The kit itself does not
+generate ZK proofs; fixture + verifier live in `circuits/`,
+`contracts/solvency-verifier/`, `apps/web/src/sandbox/zk.ts`.

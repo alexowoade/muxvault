@@ -1,0 +1,36 @@
+{
+  "network": "stellar:testnet",
+  "deployedAtLedger": 6295204,
+  "solvencyVerifier": {
+    "contractId": "CAEFIK7ALRPZUQLKNWHKL45X4YB3DNMYCQLWLPV3AIZUFEXDTNPSHUJU",
+    "wasmHash": "b30e63f48fc691a537fbc01c9308e91e4cc84431519b218d7aedfcee107aded1",
+    "wasmBytes": 4346,
+    "uploadTx": "7c785bc5ed06dc039bcd70168d18484fa15014809d8f7e00f549553821adc4ef",
+    "deployTx": "e5ff61281eca4b3acda17e6ae68a83ce81f6bdf59f2ff11797ec9983e796c7d3",
+    "vkFingerprint": "39b3fe375fe8f9f2276f117827d13ce470795af3dcb9120853f40894a3193ac2",
+    "label": "DEV SINGLE-PARTY SETUP - NOT FOR REAL FUNDS",
+    "liveSimulate": {
+      "valid": "Ok(true)",
+      "tamperThresholdPlus1Stroop": "Ok(false)",
+      "cpuInstructions": 30780810,
+      "checkedLedger": 6295212
+    }
+  },
+  "mlDsaEchoVerifier": {
+    "contractId": "CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56",
+    "wasmHash": "ecf1d0a27a37459245a6715967dca6898ef808889f95f4f299c0aa66817f75ff"
+  },
+  "ttlExtension": {
+    "tx": "81a6a6cdabcb1213051ad46c3b9e660630eca0673e8aacf5f9354f571e8d581c",
+    "ledger": 6295207,
+    "extendToLedgers": 3110399,
+    "liveUntilLedger": 9405606,
+    "entries": [
+      "solvency-verifier instance",
+      "solvency-verifier code",
+      "ml-dsa-echo-verifier instance",
+      "ml-dsa-echo-verifier code"
+    ]
+  },
+  "deployer": "GBSXNPLFVPW22UHFCJUHGKETCWX26DQF7EN2XLDWMN5MLNJOAR4MDB4B"
+}
