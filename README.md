@@ -5,7 +5,7 @@
 **Built for Stellar exchanges, anchors, fintech treasuries, and `x402`
 AI-agent platforms.**
 
-In plain English: imagine a bank with a million customers. Giving
+Imagine a bank with a million customers. Giving
 every customer their own on-chain account costs rent for every single
 one, and the money sits split across a million places. Pooling
 everyone into one account with a memo note is cheaper, but one
