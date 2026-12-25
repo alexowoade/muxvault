@@ -10,7 +10,7 @@ import {
 } from "@muxvault/cap84-kit/dist/merkle.js";
 import { buildReconciliationReceipt } from "@muxvault/cap84-kit/dist/reconcile.js";
 import { runBurnerDeposit, type BurnerDeps, type BurnerState } from "../src/sandbox/burner.js";
-import { sandboxConfig, DEFAULT_VAULT_CONTRACT_ID } from "../src/sandbox/config.js";
+import { sandboxConfig, DEFAULT_VAULT_CONTRACT_ID, SANDBOX_ALLOWLISTED_RECIPIENT, VAULTS } from "../src/sandbox/config.js";
 import {
   buildRedTeamCases,
   evaluateCase,
@@ -99,13 +99,13 @@ const LIVE_STATE: LiveVaultState = {
 };
 
 test("live red-team cases derive amounts from live state, 4 expected errors", () => {
-  const cases = buildRedTeamCases(LIVE_STATE, "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY");
+  const cases = buildRedTeamCases(LIVE_STATE, "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY", SANDBOX_ALLOWLISTED_RECIPIENT);
   assert.deepEqual(cases.map((c) => c.expectedCode), [10, 9, 12, 8]);
   assert.ok(cases.every((c) => c.inconclusiveReason === null));
   assert.match(cases[0]!.detail, /500000001/);
-  const frozen = buildRedTeamCases({ ...LIVE_STATE, frozen: true }, "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY");
+  const frozen = buildRedTeamCases({ ...LIVE_STATE, frozen: true }, "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY", SANDBOX_ALLOWLISTED_RECIPIENT);
   assert.ok(frozen.every((c) => c.inconclusiveReason?.includes("VaultFrozen")));
-  const noLiquid = buildRedTeamCases({ ...LIVE_STATE, liquid: 0n }, "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY");
+  const noLiquid = buildRedTeamCases({ ...LIVE_STATE, liquid: 0n }, "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY", SANDBOX_ALLOWLISTED_RECIPIENT);
   assert.match(noLiquid[2]!.inconclusiveReason!, /liquid/);
 });
 
@@ -113,7 +113,7 @@ test("contract error parsing + evaluation matched/mismatched/inconclusive", () =
   assert.equal(parseContractErrorCode("HostError: Error(Contract, #10)"), 10);
   assert.equal(parseContractErrorCode("something else"), null);
   assert.equal(parseContractErrorCode(null), null);
-  const [first] = buildRedTeamCases(LIVE_STATE, "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY");
+  const [first] = buildRedTeamCases(LIVE_STATE, "CDN4RWD73RRXRG3L54SW743XQO3JF6TCVHDZ7ASWXYPFBJFC2JQLWGBY", SANDBOX_ALLOWLISTED_RECIPIENT);
   const matched = evaluateCase(first!, "HostError: Error(Contract, #10)", 123);
   assert.equal(matched.status, "matched");
   assert.equal(matched.observedError, "ExceedsMaxTx");
@@ -267,4 +267,17 @@ test("ZK Proof C fixture shape and threshold tamper", () => {
   assert.deepEqual(replay, good);
   assert.equal(flipped[0]![31], (good[0]![31] ?? 0) ^ 0x01);
   assert.deepEqual(flipped[1], good[1]); assert.deepEqual(flipped[2], good[2]);
+});
+
+import { readFileSync } from "node:fs";
+test("red-team uses the recipient each vault really allowlisted at seed", () => {
+  for (const [choice, file] of [["proof", "testnet-v2.json"], ["sandbox", "sandbox.json"]] as const) {
+    const record = JSON.parse(readFileSync(new URL(`../../../deployments/${file}`, import.meta.url), "utf8"));
+    assert.equal(VAULTS[choice].vaultContractId, record.contracts.omnibusVault.contractId);
+    assert.equal(VAULTS[choice].allowlistedRecipient, record.accounts.payoutRecipient);
+  }
+});
+test("x402 browser receipt never presents itself as an HTTP response", () => {
+  const ch = buildX402Challenge("CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC", "WTEST", "777");
+  assert.match(unlockReceipt(ch, "abc", 1).label, /not an HTTP response/);
 });

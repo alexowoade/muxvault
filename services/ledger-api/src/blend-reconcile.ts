@@ -6,7 +6,7 @@
  * Real Blend yield is not a ledger line: it accrues inside the pool as
  * b_rate growth, so the position must be valued live:
  *
- *   blendValue   = floor(bTokens * bRate / 10^12)   (b_rate scale, V2-PLAN §2)
+ *   blendValue   = floor(bTokens * bRate / 10^12)   (b_rate scale 1e12)
  *   accruedYield = blendValue - netSuppliedPrincipal (unrealized, in pool)
  *   assets       = liquid + blendValue
  *   liabilities  = customersTotal + unattributed

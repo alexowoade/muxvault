@@ -180,13 +180,7 @@ async function main(): Promise<void> {
     startLedger: Math.max(1, (state.deployLedger ?? (await latestLedger())) - 10),
     pollIntervalMs: 5000,
   });
-  let inserted = 0, duplicates = 0, skipped = 0;
-  for (let i = 0; i < 60; i++) {
-    const s = await withRetry("indexer poll", () => indexer.pollRpcOnce());
-    inserted += s.inserted.length; duplicates += s.duplicates; skipped += s.skipped;
-    if (s.inserted.length === 0 && s.duplicates === 0 && s.skipped === 0) break;
-    await sleep(500);
-  }
+  const { inserted, duplicates, skipped } = await withRetry("indexer sync", () => indexer.syncRpcToLatest({ paceMs: 500 }));
   const balances = customers.map((c) => ({ id: c.id, balanceStroops: db.customerBalance(String(c.id)).toString() }));
   const undistributed = db.undistributed();
   const onChainTotal = BigInt(String(snapshotJson.total));

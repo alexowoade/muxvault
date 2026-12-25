@@ -1,4 +1,5 @@
-import { scValToNative, xdr } from "@stellar/stellar-sdk";
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
+import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { decodeRpcSacTransferEvent, type RpcEventLike } from "@muxvault/cap84-kit";
 import type { LedgerDb } from "./db.js";
 import type { EntryKind, InsertResult, LedgerEntry } from "./types.js";
@@ -19,13 +20,38 @@ export interface IngestSummary {
   inserted: LedgerEntry[];
   duplicates: number;
   skipped: number;
+  /** RPC rail: every ledger up to and including this one has been scanned. */
+  scannedThrough?: number | null;
+  /** RPC rail: latest ledger the RPC node reported for this poll. */
+  latestLedger?: number | null;
 }
+
+/** Outcome of a full RPC scan up to the ledger that was latest at start. */
+export interface RpcSyncResult {
+  inserted: number;
+  duplicates: number;
+  skipped: number;
+  polls: number;
+  scannedThrough: number;
+  targetLedger: number;
+}
+
+/** Ledgers per getEvents request. Unbounded requests scan 10,000 ledgers
+ *  and hit the public RPC "processing limit" (-32001), and 5,000 still
+ *  does at times; 2,500 took about 1.7s when measured on 2026-12-25. */
+export const RPC_SCAN_CHUNK_LEDGERS = 2500;
 
 type FetchFn = typeof fetch;
 
+// Node gives each resolved address 250 ms to connect by default. On links
+// with ~250 ms or more to the US-hosted testnet endpoints that fails at
+// random with ETIMEDOUT, so allow a realistic connect time process-wide.
+setDefaultAutoSelectFamilyAttemptTimeout(5000);
+
 /** Public testnet RPC throttling: HTTP 429, or JSON-RPC -32001
- *  "processing limit" after burst traffic. Retry at most 3 times with
- *  2s -> 4s -> 8s backoff; every other response/error passes through
+ *  "processing limit" after burst traffic. Dropped connections (fetch
+ *  rejects before any response) are retried the same way: at most 3 times
+ *  with 2s -> 4s -> 8s backoff. Every other response/error passes through
  *  unchanged so real failures stay loud. */
 export const RPC_RATE_LIMIT_RETRY_DELAYS_MS = [2000, 4000, 8000] as const;
 
@@ -35,6 +61,19 @@ export function isRateLimitMessage(message: string): boolean {
   return /429|rate.?limit|processing limit|too many requests/i.test(message);
 }
 
+/** Connection-level failure (no response received), safe to retry for the
+ *  read-only calls in this repo. Walks `cause`, where undici puts the code. */
+export function isTransientNetworkError(err: unknown): boolean {
+  const pattern =
+    /fetch failed|network error|socket hang up|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EPIPE|UND_ERR_(CONNECT_TIMEOUT|HEADERS_TIMEOUT|BODY_TIMEOUT|SOCKET)/i;
+  for (let e: unknown = err, depth = 0; e && depth < 5; depth++) {
+    const { message, code, cause } = e as { message?: unknown; code?: unknown; cause?: unknown };
+    if (pattern.test(`${String(code ?? "")} ${String(message ?? "")}`)) return true;
+    e = cause;
+  }
+  return false;
+}
+
 export async function fetchWithRateLimitRetry(
   fetchFn: FetchFn,
   url: string,
@@ -42,7 +81,16 @@ export async function fetchWithRateLimitRetry(
   sleepFn: (ms: number) => Promise<void> = defaultSleep,
 ): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetchFn(url, init);
+    let res: Response;
+    try {
+      res = await fetchFn(url, init);
+    } catch (err) {
+      if (!isTransientNetworkError(err) || attempt >= RPC_RATE_LIMIT_RETRY_DELAYS_MS.length) throw err;
+      const delay = RPC_RATE_LIMIT_RETRY_DELAYS_MS[attempt]!;
+      console.warn(`connection failed (${new URL(url).host}); retry ${attempt + 1}/3 in ${delay}ms`);
+      await sleepFn(delay);
+      continue;
+    }
     let limited = res.status === 429;
     if (!limited && typeof res.clone === "function") {
       try {
@@ -96,6 +144,13 @@ export function parseOpToId(id: string | null | undefined): string | null {
 
 export function depositDedupKey(txHash: string, amount: bigint, customerId: bigint | null): string {
   return `xrail:${txHash}:${amount.toString()}:${customerId?.toString() ?? "unattributed"}`;
+}
+
+/** Ledger sequence of an RPC getEvents cursor (`{toid}-{index}`; the TOID
+ *  keeps the ledger in its high 32 bits). */
+export function cursorLedger(cursor: string | null | undefined): number | null {
+  const toid = parseOpToId(cursor);
+  return toid === null ? null : Number(BigInt(toid) >> 32n);
 }
 
 /** RPC getEvents start ledger has aged out of the retention window.
@@ -311,27 +366,65 @@ export class Indexer {
     };
   }
 
+  /**
+   * Server-side getEvents filters: SAC transfers whose recipient is the
+   * vault, plus every event of the vault and adapter contracts. The native
+   * XLM SAC emits dozens of events per ledger network-wide; without the
+   * recipient topic, one 200-event page covers only ~4 ledgers. SAC
+   * transfers OUT of the vault are not needed (see ingestRpcEvent).
+   */
+  private rpcFilters(): Record<string, unknown>[] {
+    const own = [this.config.vaultContractId];
+    if (this.config.adapterContractId) own.push(this.config.adapterContractId);
+    return [
+      {
+        type: "contract",
+        contractIds: [this.config.tokenContractId],
+        topics: [[
+          xdr.ScVal.scvSymbol("transfer").toXdr("base64"),
+          "*",
+          new Address(this.config.vaultContractId).toScVal().toXdr("base64"),
+          "*",
+        ]],
+      },
+      { type: "contract", contractIds: own },
+    ];
+  }
+
+  /**
+   * Scan one bounded ledger chunk (or, when a chunk overflowed one page,
+   * its next page). An EMPTY result does not mean the scan has caught up:
+   * compare `scannedThrough` with `latestLedger`, or use syncRpcToLatest().
+   * Persisted state: cursor = null and lastLedger = last fully scanned
+   * ledger between chunks; cursor set only in the middle of a chunk.
+   */
   async pollRpcOnce(): Promise<IngestSummary> {
     if (!this.config.rpcUrl) throw new Error("RPC_URL not configured");
     const { cursor, lastLedger } = this.db.getCursor("rpc");
-    if (!cursor) {
+    const limit = 1000;
+    const params: Record<string, unknown> = { filters: this.rpcFilters() };
+    let chunkEnd: number | null = null;
+    if (cursor) {
+      params.pagination = { limit, cursor };
+    } else {
+      const health = await this.rpcHealth();
+      const startLedger = lastLedger !== null ? lastLedger + 1 : (this.config.startLedger ?? 1);
+      if (startLedger > health.latestLedger) {
+        return {
+          inserted: [], duplicates: 0, skipped: 0,
+          scannedThrough: lastLedger, latestLedger: health.latestLedger,
+        };
+      }
       // Retention floor check: never start getEvents below the oldest
       // retained ledger (RPC errors there, and clamping would silently
       // drop history). Caller replays a checkpoint and tails after it.
-      const startLedger = this.config.startLedger ?? lastLedger ?? 1;
-      const health = await this.rpcHealth();
       if (startLedger < health.oldestLedger) {
         throw new RetentionWindowError(startLedger, health.oldestLedger, health.latestLedger);
       }
-    }
-    const contractIds = [this.config.tokenContractId, this.config.vaultContractId];
-    if (this.config.adapterContractId) contractIds.push(this.config.adapterContractId);
-    const params: Record<string, unknown> = {
-      filters: [{ type: "contract", contractIds }],
-      pagination: { limit: 200, ...(cursor ? { cursor } : {}) },
-    };
-    if (!cursor) {
-      params.startLedger = this.config.startLedger ?? lastLedger ?? 1;
+      chunkEnd = Math.min(startLedger + RPC_SCAN_CHUNK_LEDGERS - 1, health.latestLedger);
+      params.startLedger = startLedger;
+      params.endLedger = chunkEnd + 1; // exclusive
+      params.pagination = { limit };
     }
     const res = await fetchWithRateLimitRetry(this.fetchFn, this.config.rpcUrl, {
       method: "POST",
@@ -344,11 +437,52 @@ export class Indexer {
       error?: { message?: string };
     };
     if (body.error) throw new Error(`RPC getEvents error: ${body.error.message ?? "unknown"}`);
-    const events = body.result?.events ?? [];
+    if (!body.result) throw new Error("RPC getEvents returned no result");
+    const events = body.result.events ?? [];
+    const nextCursor = body.result.cursor ?? null;
+    const latestLedger = body.result.latestLedger ?? null;
     const summary = this.ingestRpcEvents(events);
-    const maxLedger = events.reduce((m, e) => Math.max(m, e.ledger ?? 0), lastLedger ?? 0);
-    this.db.setCursor("rpc", body.result?.cursor ?? cursor, maxLedger || null);
-    return summary;
+
+    if (events.length >= limit) {
+      // Page is full: the rest of this range is still unread.
+      if (!nextCursor) throw new Error("RPC getEvents returned a full page without a cursor");
+      this.db.setCursor("rpc", nextCursor, lastLedger);
+      return { ...summary, scannedThrough: lastLedger, latestLedger };
+    }
+    // Page is not full: everything the request covered has been read. For
+    // a cursor request the covered end is the cursor's own ledger (TOID
+    // high 32 bits); if that is unreadable, keep the cursor and carry on.
+    const scannedThrough = chunkEnd ?? cursorLedger(nextCursor);
+    if (scannedThrough === null) {
+      this.db.setCursor("rpc", nextCursor ?? cursor, lastLedger);
+      return { ...summary, scannedThrough: lastLedger, latestLedger };
+    }
+    this.db.setCursor("rpc", null, scannedThrough);
+    return { ...summary, scannedThrough, latestLedger };
+  }
+
+  /**
+   * Poll until every ledger up to the one that was latest at the start has
+   * been scanned. Throws if that is not reached within `maxPolls`, so a
+   * partial scan can never be reported as a complete one.
+   */
+  async syncRpcToLatest(opts: { maxPolls?: number; paceMs?: number } = {}): Promise<RpcSyncResult> {
+    const maxPolls = opts.maxPolls ?? 100;
+    const targetLedger = (await this.rpcHealth()).latestLedger;
+    const total = { inserted: 0, duplicates: 0, skipped: 0 };
+    let scannedThrough = 0;
+    for (let polls = 1; polls <= maxPolls; polls++) {
+      const summary = await this.pollRpcOnce();
+      total.inserted += summary.inserted.length;
+      total.duplicates += summary.duplicates;
+      total.skipped += summary.skipped;
+      scannedThrough = summary.scannedThrough ?? scannedThrough;
+      if (scannedThrough >= targetLedger) return { ...total, polls, scannedThrough, targetLedger };
+      if (opts.paceMs) await (this.config.rpcRetrySleep ?? defaultSleep)(opts.paceMs);
+    }
+    throw new Error(
+      `RPC scan incomplete: reached ledger ${scannedThrough} of ${targetLedger} after ${maxPolls} polls`,
+    );
   }
 
   // ---- Horizon rail ----

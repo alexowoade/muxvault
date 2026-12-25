@@ -106,13 +106,7 @@ async function main(): Promise<void> {
   const db = new LedgerDb(dbPath);
   for (const c of customers) db.provisionCustomer(vaultId, c.label, BigInt(c.id));
   const indexer = new Indexer(db, { vaultContractId: vaultId, tokenContractId: tokenId, adapterContractId: adapterId, rpcUrl: RPC_URL, horizonUrl: null, startLedger: Math.max(1, (state.deployLedger ?? (await latestLedger())) - 10), pollIntervalMs: 5000 });
-  let inserted = 0, duplicates = 0, skipped = 0;
-  for (let i = 0; i < 80; i++) {
-    const s = await withRetry("indexer poll", () => indexer.pollRpcOnce());
-    inserted += s.inserted.length; duplicates += s.duplicates; skipped += s.skipped;
-    if (s.inserted.length === 0 && s.duplicates === 0 && s.skipped === 0) break;
-    await sleep(400);
-  }
+  const { inserted, duplicates, skipped } = await withRetry("indexer sync", () => indexer.syncRpcToLatest({ paceMs: 400 }));
   const balances = customers.map((c) => ({ id: c.id, balanceStroops: db.customerBalance(String(c.id)).toString() }));
   const cashflow = db.cashflowTotals();
   const customersTotal = balances.reduce((a, b) => a + BigInt(b.balanceStroops), 0n);

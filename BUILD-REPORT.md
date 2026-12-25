@@ -265,7 +265,7 @@ XDR class identity differs.
 |---|---|
 | Contracts (`cargo test --workspace`, v2 tree incl. proptest) | 56/56 |
 | cap84-kit (isomorphic @noble/hashes, CLI, fast-check, two-proof) | 42/42 |
-| ledger-api | 33/33 |
+| ledger-api | 36/36 |
 | apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 18/18, build clean |
 | services/x402-gateway (mocked demo labelled; live-rpc-events indexer) | 11/11 |
 | scripts (deploy-guard tests) | 4/4 |

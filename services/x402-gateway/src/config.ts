@@ -11,7 +11,7 @@ export const DEFAULT_VAULT_CONTRACT_ID =
 export const DEFAULT_TOKEN_CONTRACT_ID =
   "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 export const DEFAULT_TOKEN_LABEL = "native XLM (testnet SAC)";
-/** Blend TestnetV2 pool + BlendUSDC reserve (V2-PLAN.md section 1.1).
+/** Blend TestnetV2 pool + BlendUSDC reserve (verified live 2026-12-16).
  *  Informational only here: deposits to the W address are in the vault
  *  token above until the Blend adapter vault is deployed. BlendUSDC is
  *  Blend's test token, never plain USDC. */

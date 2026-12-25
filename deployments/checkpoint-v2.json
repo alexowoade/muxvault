@@ -1,7 +1,7 @@
 {
   "kind": "muxvault-recorded-checkpoint",
   "version": 1,
-  "label": "Recorded checkpoint of seed entries captured from RPC getEvents inside the retention window. Recorded data, not a live read. Yield entry is treasury-funded SIMULATED yield.",
+  "label": "Recorded checkpoint of seed entries captured from RPC getEvents inside the retention window. Recorded data, not a live read. Yield on this vault is Blend TestnetV2 accrual, read live and not part of these entries.",
   "capturedAt": "2026-12-16T07:24:24.814Z",
   "captureLedger": 6276441,
   "rpcOldestLedgerAtCapture": 6155482,

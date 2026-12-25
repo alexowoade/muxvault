@@ -123,7 +123,7 @@ Go, subject to design decisions:
 
 ## Integration into the repo
 
-Integrated on branch `feat/v3-sprint1-sandbox`: `circuits/`,
+Integrated on `main`: `circuits/`,
 `scripts/{gen-fixture.mjs,build-zk.sh,negative-tests.sh,gen-verifier.sh}`,
 `fixtures/{input,expected-public,proof,public,verification_key}.json`,
 `contracts/solvency-verifier/` (soroban-sdk 30.0.0 workspace pin), this

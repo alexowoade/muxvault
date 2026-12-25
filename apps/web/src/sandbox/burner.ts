@@ -347,7 +347,18 @@ export function createBurnerDeps(config: SandboxConfig): BurnerDeps {
       // only page 1 was the attribution-pending bug.
       let cursor: string | undefined;
       for (let page = 0; page < 50; page++) {
-        const filters = [{ type: "contract" as const, contractIds: [config.tokenContractId] }];
+        // Only SAC transfers whose recipient is the vault, so the deposit
+        // is normally on page 1 instead of behind network-wide traffic.
+        const filters = [{
+          type: "contract" as const,
+          contractIds: [config.tokenContractId],
+          topics: [[
+            nativeToScVal("transfer", { type: "symbol" }).toXdr("base64"),
+            "*",
+            new Address(config.vaultContractId).toScVal().toXdr("base64"),
+            "*",
+          ]],
+        }];
         const events = cursor
           ? await server.getEvents({ cursor, filters, limit: 1000 })
           : await server.getEvents({ startLedger: fromLedger, filters, limit: 1000 });

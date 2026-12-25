@@ -81,3 +81,11 @@ test("proof path is the ledger-api route, not the vite proxy prefix", () => {
   assert.equal(proofPath("42"), "/customers/42/proof");
   assert.ok(!proofPath("1").startsWith("/api/"));
 });
+
+import { yieldNote } from "../src/format.js";
+test("yield note shows live accrual only for a live snapshot", () => {
+  assert.match(yieldNote("live", "318641744"), /^\+1\.8641744 XLM accrued on 30 XLM since 2026-12-16 · live/);
+  for (const [source, value] of [["recorded-manifest", "318641744"], ["fixture", "318641744"], ["live", "300000000"]] as const) {
+    assert.match(yieldNote(source, value), /1,810 stroops accrued at seed/);
+  }
+});

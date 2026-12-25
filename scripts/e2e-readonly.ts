@@ -41,6 +41,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  Account,
   Networks,
   Operation,
   rpc,
@@ -50,7 +51,7 @@ import {
 import { deriveCustomerAddress, parseCustomerAddress } from "@muxvault/cap84-kit";
 import { LedgerDb } from "../services/ledger-api/src/db.js";
 import { evaluateDynamicInvariant } from "../services/ledger-api/src/dynamic-invariant.js";
-import { Indexer } from "../services/ledger-api/src/indexer.js";
+import { Indexer, fetchWithRateLimitRetry } from "../services/ledger-api/src/indexer.js";
 import {
   planReplay,
   replayCheckpoint,
@@ -98,6 +99,17 @@ function check(label: string, ok: boolean, detail: string): void {
   if (!ok) failures++;
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Read-only calls only: retry dropped connections (lib.ts is not imported
+ *  because it loads the key helpers). */
+async function withRetry<T>(label: string, fn: () => Promise<T>, tries: number): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try { return await fn(); } catch (err) {
+      if (attempt >= tries) throw err;
+      console.log(`retry ${label} (${attempt}/${tries - 1}): ${err instanceof Error ? err.message : err}`);
+      await sleep(2000 * attempt);
+    }
+  }
+}
 
 async function main(): Promise<void> {
   console.log(`MuxVault E2E read-only verification (vault ${vaultId})`);
@@ -117,7 +129,9 @@ async function main(): Promise<void> {
   // with the recorded seed: post-seed deposits move live totals. The transaction is
   // unsigned and is never submitted; simulateTransaction is a read.
   const server = new rpc.Server((process.env.STELLAR_RPC_URL || state.rpcUrl));
-  const source = await server.getAccount(state.accounts.deployer);
+  // Simulation needs no real sequence number, so no account lookup (one
+  // less RPC call that can fail).
+  const source = new Account(state.accounts.deployer, "0");
   const tx = new TransactionBuilder(source, {
     fee: "1000000",
     networkPassphrase: Networks.TESTNET,
@@ -131,7 +145,7 @@ async function main(): Promise<void> {
     )
     .setTimeout(300)
     .build();
-  const sim = await server.simulateTransaction(tx);
+  const sim = await withRetry("simulate snapshot", () => server.simulateTransaction(tx), 4);
   if (rpc.Api.isSimulationError(sim)) {
     throw new Error(`snapshot simulation error: ${sim.error}`);
   }
@@ -217,26 +231,13 @@ async function main(): Promise<void> {
         startLedger: plan.rpcStartLedger,
         pollIntervalMs: 5000,
       });
-      let inserted = 0;
-      let duplicates = 0;
-      let skipped = 0;
-      for (let page = 0; page < 200; page++) {
-        const summary = await indexer.pollRpcOnce();
-        inserted += summary.inserted.length;
-        duplicates += summary.duplicates;
-        skipped += summary.skipped;
-        if (
-          summary.inserted.length === 0 &&
-          summary.duplicates === 0 &&
-          summary.skipped === 0
-        ) {
-          break;
-        }
-        await sleep(300);
-      }
-      console.log(
-        `indexer (RPC ${plan.mode === "live-rpc" ? "replay" : "tail"} from ${plan.rpcStartLedger}): ` +
-          `inserted=${inserted} duplicates=${duplicates} skipped=${skipped}`,
+      // Throws unless every ledger up to the current latest was scanned.
+      const sync = await indexer.syncRpcToLatest({ paceMs: 300 });
+      check(
+        "RPC scan reached latest ledger",
+        sync.scannedThrough >= sync.targetLedger,
+        `${plan.mode === "live-rpc" ? "replay" : "tail"} ${plan.rpcStartLedger}..${sync.scannedThrough} ` +
+          `(${sync.polls} requests) new entries=${sync.inserted}`,
       );
     } else {
       console.log("indexer RPC tail skipped: tail start past latest ledger");
@@ -287,7 +288,7 @@ async function main(): Promise<void> {
     if (step.txHash) hashes.push({ label: step.step, hash: step.txHash });
   }
   for (const { label, hash } of hashes) {
-    const res = await fetch(`${state.horizonUrl}/transactions/${hash}`);
+    const res = await fetchWithRateLimitRetry(fetch, `${state.horizonUrl}/transactions/${hash}`);
     const body = (await res.json().catch(() => ({}))) as {
       successful?: boolean;
       ledger?: number;

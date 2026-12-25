@@ -1,5 +1,7 @@
 /**
- * Sandbox Step 7: Proof C, BN254 Groth16 ZK solvency on the Soroban host.
+ * Sandbox Step 7: Proof C, BN254 Groth16 private balance-threshold proof on
+ * the Soroban host. Proves one record in the anchored root has balance >=
+ * threshold; it does not prove vault solvency (see circuits/README.md).
  *
  * Embeds the live Proof Vault proof (fixtures/live-proof-soroban.json):
  * Poseidon root over the real Proof Vault seed customer balances

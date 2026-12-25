@@ -30,7 +30,7 @@ import {
   type Transaction,
   type xdr,
 } from "@stellar/stellar-sdk";
-import { ALLOWLISTED_RECIPIENT, SIM_SOURCE_ACCOUNT, type SandboxConfig } from "./config.js";
+import { SIM_SOURCE_ACCOUNT, type SandboxConfig } from "./config.js";
 
 export const VAULT_ERROR_NAMES: Record<number, string> = {
   1: "UnauthorizedFunction",
@@ -93,7 +93,7 @@ const i128 = (v: bigint): xdr.ScVal => nativeToScVal(v, { type: "i128" });
 const addr = (a: string): xdr.ScVal => new Address(a).toScVal();
 
 /** Pure case construction from live state (unit-tested with fixtures). */
-export function buildRedTeamCases(state: LiveVaultState, adapterContractId: string): RedTeamCase[] {
+export function buildRedTeamCases(state: LiveVaultState, adapterContractId: string, allowlistedRecipient: string): RedTeamCase[] {
   const frozenNote = state.frozen
     ? "vault is currently frozen, so VaultFrozen #7 fires before this check"
     : null;
@@ -102,7 +102,7 @@ export function buildRedTeamCases(state: LiveVaultState, adapterContractId: stri
       id: "exceeds-max-tx",
       title: "over-cap payout",
       fn: "payout",
-      args: [u64(1n), addr(ALLOWLISTED_RECIPIENT), i128(state.maxTxAmount + 1n)],
+      args: [u64(1n), addr(allowlistedRecipient), i128(state.maxTxAmount + 1n)],
       expectedCode: 10,
       detail: `payout maxTxAmount+1 (${state.maxTxAmount + 1n} stroops) to allowlisted recipient`,
       inconclusiveReason:
@@ -141,7 +141,7 @@ export function buildRedTeamCases(state: LiveVaultState, adapterContractId: stri
       id: "amount-not-positive",
       title: "zero payout",
       fn: "payout",
-      args: [u64(1n), addr(ALLOWLISTED_RECIPIENT), i128(0n)],
+      args: [u64(1n), addr(allowlistedRecipient), i128(0n)],
       expectedCode: 8,
       detail: "payout of 0 stroops",
       inconclusiveReason: frozenNote,
@@ -212,8 +212,8 @@ function asBigInt(value: unknown, field: string): bigint {
 /** Live snapshot read only (simulateTransaction, nothing submitted). */
 export async function readLiveVaultSnapshot(config: SandboxConfig): Promise<Pick<LiveVaultState,"frozen"|"liquid"|"yieldBalance"|"total"|"latestLedger">> {
   const server = new rpc.Server(config.rpcUrl);
-  const account = await server.getAccount(SIM_SOURCE_ACCOUNT);
-  const source = new Account(SIM_SOURCE_ACCOUNT, account.sequenceNumber());
+  // Simulation ignores the sequence number, so no account lookup is needed.
+  const source = new Account(SIM_SOURCE_ACCOUNT, "0");
   const read = await simulateRead(server, source, config.vaultContractId, "snapshot");
   const snap = read.value as Record<string, unknown>;
   return { frozen: Boolean(snap.frozen), liquid: asBigInt(snap.liquid,"liquid"), yieldBalance: asBigInt(snap.yield_balance,"yield_balance"), total: asBigInt(snap.total,"total"), latestLedger: read.latestLedger };
@@ -221,19 +221,19 @@ export async function readLiveVaultSnapshot(config: SandboxConfig): Promise<Pick
 
 /** Read live vault state, then simulate the four rejection cases.
  *  Throws only on RPC/read failure; per-case outcomes are results. */
-export async function runLiveRedTeam(config: SandboxConfig): Promise<{
+export async function runLiveRedTeam(config: SandboxConfig, allowlistedRecipient: string): Promise<{
   state: LiveVaultState;
   results: RedTeamResult[];
 }> {
   const server = new rpc.Server(config.rpcUrl);
-  const account = await server.getAccount(SIM_SOURCE_ACCOUNT);
-  const source = new Account(SIM_SOURCE_ACCOUNT, account.sequenceNumber());
+  // Simulation ignores the sequence number, so no account lookup is needed.
+  const source = new Account(SIM_SOURCE_ACCOUNT, "0");
 
   const snapshotRead = await simulateRead(server, source, config.vaultContractId, "snapshot");
   const snap = snapshotRead.value as Record<string, unknown>;
   const policy = snap.policy as Record<string, unknown>;
   const recipientRead = await simulateRead(server, source, config.vaultContractId, "is_allowlisted", [
-    addr(ALLOWLISTED_RECIPIENT),
+    addr(allowlistedRecipient),
   ]);
   const adapterRead = await simulateRead(server, source, config.vaultContractId, "is_allowlisted", [
     addr(config.adapterContractId),
@@ -252,7 +252,7 @@ export async function runLiveRedTeam(config: SandboxConfig): Promise<{
   };
 
   const results: RedTeamResult[] = [];
-  for (const testCase of buildRedTeamCases(state, config.adapterContractId)) {
+  for (const testCase of buildRedTeamCases(state, config.adapterContractId, allowlistedRecipient)) {
     if (testCase.inconclusiveReason) {
       results.push(evaluateCase(testCase, null, state.latestLedger));
       continue;

@@ -18,3 +18,5 @@ build/
 *.zkey
 *.wtns
 deployments/zk-solvency-keys.json
+
+.wrangler/

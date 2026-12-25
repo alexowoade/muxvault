@@ -8,7 +8,7 @@ import { isValidContractId } from "./address.js";
  * Labelling rule: the Blend testnet pool's dollar reserve is BlendUSDC,
  * Blend's own test token — never call it plain "USDC". Circle USDC on
  * testnet is a different SAC and is NOT a reserve in the Blend
- * TestnetV2 pool (verified live 2026-12-16, see V2-PLAN.md §1.1/§3).
+ * TestnetV2 pool (verified live 2026-12-16).
  */
 
 /** Blend TestnetV2 lending pool (blend-utils testnet.contracts.json). */

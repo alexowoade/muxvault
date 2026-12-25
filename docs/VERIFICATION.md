@@ -15,13 +15,13 @@ cd services/ledger-api && npm ci && npm run build && npm run typecheck && npm te
 cd apps/web && npm ci && npm run typecheck && npm test && npm run build && cd ../..
 ```
 
-Expected results (2026-12-16, Node 24):
+Expected results (2026-12-25, Node 24):
 
 | Package | Tests | Typecheck | Build |
 |---|---|---|---|
 | `packages/cap84-kit` | 42/42 | clean (`tsconfig.json` + `tsconfig.test.json`) | `tsc` -> `dist/` |
-| `services/ledger-api` | 33/33 | clean (src + test) | `tsc` -> `dist/` |
-| `apps/web` | 18/18 | clean (src + test) | `tsc --noEmit` + `vite build` |
+| `services/ledger-api` | 36/36 | clean (src + test) | `tsc` -> `dist/` |
+| `apps/web` | 24/24 | clean (src + test) | `tsc --noEmit` + `vite build` |
 
 Offline sample verification (recorded v2 seed data, labelled as such in
 the files; no network, no transaction):

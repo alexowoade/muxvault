@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from "react";
 import { deriveCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
-import { copyText, explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress } from "./format.js";
+import { copyText, explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, yieldNote } from "./format.js";
 
 const PROOF_VAULT = "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD";
 const SANDBOX_VAULT = "CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q";
@@ -107,9 +107,9 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
           <p className="hero-lede">
             Built for Stellar exchanges, anchors, fintech treasuries and x402 AI-agent
             platforms: every customer gets their own <span className="mono">W...</span> deposit
-            address, funds pool in one vault, idle float sweeps to real Blend yield, and
-            solvency proves publicly (Merkle, delta 0) and privately (BN254 Groth16 ZK).
-            No memos, no million reserves. Unaudited testnet build.
+            address, funds pool in one vault, and idle float sweeps to real Blend yield.
+            Vault totals reconcile publicly (delta 0), and a customer can privately prove a
+            balance of at least X (BN254 Groth16 ZK, operator-anchored root). No memos, no million reserves. Unaudited testnet build.
           </p>
           <div className="row wrap hero-ctas">
             <a className="cta primary" href="#sandbox">Try the Judge Sandbox →</a>
@@ -122,9 +122,9 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
 
       <section className="stat-grid" aria-label="Proof numbers">
         <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(total))} XLM</div><div className="stat-label">vault total</div><div className="dim small">{sourceNote}</div></div>
-        <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(yieldBalance))} XLM</div><div className="stat-label">in Blend yield</div><div className="dim small">+1,810 stroops accrued total at seed · +1,380 measured in 35s, no APY claimed</div></div>
-        <div className="stat-card accent"><div className="stat-num">delta {delta === null ? "—" : formatStroops(delta)}</div><div className="stat-label">stroops, reconciled</div><div className="dim small">SOLVENT_WITH_YIELD, Merkle-verifiable</div></div>
-        <div className="stat-card"><div className="stat-num">179</div><div className="stat-label">tests passing</div><div className="dim small">contracts 68 · kit 42 · api 33 · web 21 · x402 11 · scripts 4</div></div>
+        <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(yieldBalance))} XLM</div><div className="stat-label">in Blend yield</div><div className="dim small">{yieldNote(source, yieldBalance)}</div></div>
+        <div className="stat-card accent"><div className="stat-num">delta {delta === null ? "—" : formatStroops(delta)}</div><div className="stat-label">stroops, reconciled</div><div className="dim small">Proof A: recorded cashflow vs vault balance, seed 2026-12-16</div></div>
+        <div className="stat-card"><div className="stat-num">185</div><div className="stat-label">tests passing</div><div className="dim small">contracts 68 · kit 42 · api 36 · web 24 · x402 11 · scripts 4</div></div>
       </section>
 
       <section className="panel" id="proof">

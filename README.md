@@ -1,4 +1,6 @@
-# MuxVault — Zero-Rent Omnibus Custody, Blend Yield & Verifiable Solvency on Stellar Protocol 30
+<img src="docs/brand/logo.png" alt="MuxVault logo" width="96" />
+
+# MuxVault — Zero-Rent Omnibus Custody & Blend Yield on Stellar Protocol 30
 
 ## 1,000,000 customers. 1 contract. 0 rent per deposit address.
 
@@ -30,14 +32,19 @@ but can never move funds or unfreeze. The same deposit address also
 works as a pay-per-call till for AI agents (`x402`: HTTP 402, pay,
 HTTP 200 unlock).
 
-Anyone can check the vault is solvent two ways: publicly, with
-Merkle proofs and a reconciliation that balances to zero stroops
-(`SOLVENT_WITH_YIELD`); and privately, with a BN254 Groth16
-zero-knowledge proof verified on Soroban, with an anchored root and
-a one-time nullifier so the same proof cannot be replayed. Honest
-limit: the anchored root is built from the real Proof Vault seed
-balances with private random salts (never committed), but the ZK
-setup is single-party dev only and consumption is unauthenticated.
+Anyone can check that the vault's books balance: recorded deposits and
+payouts must match the live vault balance to the stroop (Proof A), and
+assets must cover what customers are owed (Proof B,
+`SOLVENT_WITH_YIELD`). Separately, a customer can **privately prove a
+balance of at least X** with a BN254 Groth16 zero-knowledge proof
+verified on Soroban, without revealing which customer or how much. A
+one-time nullifier stops the same proof being replayed.
+
+What the ZK proof does **not** do: it does not prove the vault is
+solvent. It proves one record sits in a Merkle root that the operator
+posted, so it is as honest as that root. One root holds up to 1,024
+customers (tree depth 10), the setup is single-party and for development
+only, and anyone holding a valid proof can spend its nullifier.
 
 *Unaudited Testnet build. Production mainnet deployment requires a
 third-party Soroban/ML-DSA audit, multi-party Groth16 ceremony,
@@ -46,27 +53,28 @@ wallet compatibility verification (see Production / Mainnet Gap).
 No users, revenue, or APY is claimed anywhere in this repo.*
 
 **Status: deployed and seeded on Stellar testnet** (2026-12-16), $0,
-mainnet dropped. Hosted web UI live at https://muxvault.pages.dev
+testnet only. Hosted web UI live at https://muxvault.pages.dev
 (Cloudflare Pages, browser-direct static build: landing, operator control
-room, W... address decoder, Judge Sandbox; settings in
-`docs/CLOUDFLARE-PAGES.md`). Submit target: Dec 28, 2026
-(deadline Dec 29, 21:00 WAT). V3 sandbox steps 5-7 and this README
-opening are on branch `feat/v3-sprint1-sandbox` until merge + deploy;
-the live site above still serves v2 until then.
+room, W... address decoder, seven-step Judge Sandbox; settings in
+`docs/CLOUDFLARE-PAGES.md`).
 
-**Judges, one command:** `./scripts/verify-all.sh` runs all 179 tests,
-the web browser-direct build, and read-only E2E (30/30 live, 35/35
-forced-expired, delta 0), exit 0 on pass; `./scripts/verify-all.sh --quick` skips cargo
-and chain reads. Prerequisites: Node.js + npm, Rust stable >= 1.91 with
-`wasm32v1-none` target, stellar-cli 30.0.1+ (full mode). Every contract ID and tx hash on one page: [PROOF.md](PROOF.md).
-Public RPC throttling (429 / -32001) retries 2s→4s→8s with 300ms
-E2E pacing; override a throttled endpoint with
+**Judges, one command:** `./scripts/verify-all.sh` runs all 185 tests,
+the web browser-direct build, and a read-only E2E against live testnet,
+exit 0 on pass (the E2E takes about 3-7 minutes); `--quick` skips cargo
+and chain reads. Prerequisites: Node.js 24 + npm, and Rust stable >= 1.91 (full mode).
+Every contract ID and tx hash on one page: [PROOF.md](PROOF.md).
+Public RPC keeps about 7 days of events, so the 2026-12-16 seed events
+have aged out. The E2E therefore replays a recorded checkpoint, checks
+every entry in it against Horizon, scans all ledgers RPC still holds for
+new vault activity, and compares the result with the live vault balance.
+Throttling (429 / -32001) and dropped connections retry 2s→4s→8s with
+300ms E2E pacing; override a throttled endpoint with
 `STELLAR_RPC_URL=https://... ./scripts/verify-all.sh`.
 
 ## V2 Blend deployment (verified live, 2026-12-16)
 
 Real Blend TestnetV2 supply, XLM reserve, Supply(0)/Withdraw(1) only.
-Mainnet dropped, testnet only, $0 spend.
+Testnet only, $0 spend.
 
 | Contract | ID |
 |---|---|
@@ -213,23 +221,23 @@ yield: 5 XLM). Full record: `deployments/testnet.json`. Reproduce with
 (testnet only; keys generated into gitignored
 `deployments/testnet-keys.json`).
 
-## Verified metrics (current, 2026-12-16)
+## Verified metrics (current, 2026-12-25)
 
 | Suite / check | Result |
 |---|---|
 | Contracts (`cargo test --workspace`, v3 tree incl. proptest, echo + solvency verifiers) | 68/68 |
 | cap84-kit (isomorphic @noble/hashes, CLI, fast-check, two-proof) | 42/42 |
-| ledger-api | 33/33 |
-| apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 21/21, build clean |
+| ledger-api | 36/36 |
+| apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 24/24, build clean |
 | services/x402-gateway (mocked demo labelled; live-rpc-events indexer) | 11/11 |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **179** |
+| **Total unit/integration tests** | **185** |
 | Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s; `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
+| Read-only E2E (`cd scripts && npx tsx e2e-readonly-v2.ts`) | 36/36 on 2026-12-25: recorded checkpoint verified on Horizon + live RPC scan of 120,948 ledgers, exit 0 |
+| Recorded tx hashes verified on Horizon | v2 15/15 successful (incl. TTL) |
+| Reconciliation delta | Proof A cashflow 0 stroops vs the live liquid balance; Proof B SOLVENT_WITH_YIELD (1.8662040 XLM accrued on 30 XLM, read 2026-12-25 near ledger 6434593; no APY claimed) |
 
 Stellar Registry (testnet, `unverified` subregistry, published 2026-12-16): [`unverified/muxvault-omnibus@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-omnibus), [`unverified/muxvault-blend-adapter@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-blend-adapter), [`unverified/muxvault-pq-guardian@2.0.0`](https://testnet.rgstry.xyz/wasms/unverified/muxvault-pq-guardian). WASM hashes match `deployments/testnet-v2.json`; verified by `stellar registry fetch-hash`/`current-version` (all `2.0.0`) and Horizon-successful publish txs recorded in `docs/REGISTRY-DRY-RUN.md`. `unverified/` carries no trust (anyone can publish lookalikes): verify hash and author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2` before use. Judges still only need standard stellar-cli v30 for the direct testnet deployment.
-| Read-only E2E checks (`cd scripts && npx tsx e2e-readonly.ts`) | v1 23/29; v2 `e2e-readonly-v2.ts` 30 live-window, 35 forced-expired, exit 0 |
-| Recorded tx hashes verified on Horizon | v2 15/15 successful (incl. TTL) |
-| Reconciliation delta | Proof A cashflow 0 stroops; Proof B SOLVENT_WITH_YIELD (accrued 1,810 at seed) |
 
 Reconciliation equation (split lines; the "simulated yield" term below
 is the v1 historical seed state only, not v2: v2 yield is real Blend
@@ -285,22 +293,19 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
   Stage 1. Signature variants carry no caller-supplied public key;
   verification always uses stored role keys.
 - **RPC event retention:** stock Stellar RPC `getEvents` retains 120,960
-  ledgers (~7 days), so the Dec 16 seed events age out around Dec 23,
-  before the Dec 29 deadline and January judging. `e2e-readonly.ts`
-  checks `getHealth().oldestLedger` first: inside the window it replays
-  live RPC events; after expiry it replays the recorded checkpoint in
-  `deployments/checkpoint.json` (6 seed entries captured from RPC inside
-  the window at ledger 6275233, labelled recorded data), cross-verifies
-  every entry against Horizon (deposits via `contract_credited` effects
-  with `contract_muxed_id` + amount; payout/sweep/recall/simulated-yield
-  via successful `invoke_host_function` operations and decoded
-  parameters; Horizon has no `result_meta_xdr`), tails RPC strictly
-  after checkpoint ledger 6274689 (non-overlapping cutover), and
-  reconciles against live `snapshot()` at delta 0. Prove the expired
-  path now with `MUXVAULT_FORCE_EXPIRED=1 npx tsx e2e-readonly.ts`
-  (32 checks). The indexer itself refuses a start ledger below the
-  retention floor (`RetentionWindowError`) instead of silently ingesting
-  partial history.
+  ledgers (~7 days), so the Dec 16 seed events aged out around Dec 23.
+  The E2E scripts read `getHealth().oldestLedger` and then replay a
+  checkpoint captured inside the window (`deployments/checkpoint-v2.json`,
+  5 entries; v1 `deployments/checkpoint.json`, 6 entries; both labelled
+  recorded data), verify every entry against Horizon (deposits via
+  `contract_credited` effects with `contract_muxed_id` + amount;
+  payout/sweep/recall via successful `invoke_host_function` parameters),
+  scan every ledger RPC still holds, and compare with the live
+  `snapshot()`. Ledgers between the checkpoint and the RPC window are not
+  event-scanned; a net movement there would show as a non-zero Proof A
+  delta. The scan fails if it does not reach the latest ledger, and the
+  indexer refuses a start ledger below the retention floor
+  (`RetentionWindowError`) instead of silently ingesting partial history.
 - **Dedup:** SAC credits key as `sac-credit:{op_toid}:{ordinal}` (RPC
   event.id TOID prefix; Horizon paging prefix is TOID+1, verified live,
   so the Horizon rail subtracts 1; ordinal counts vault credits within
@@ -361,3 +366,7 @@ cd scripts && npm ci && npm run typecheck && npm test && cd ..
 
 See `BUILD-REPORT.md` for Stage 1 test counts, wasm sizes/hashes, and
 deviations from the blueprint.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

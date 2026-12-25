@@ -89,19 +89,18 @@ drift them. Reconciliation delta is
   or tx hash + batch index; Horizon paging token). Re-ingesting a batch
   changes nothing (tested).
 - Cross-rail dedup: deposits carry
-  `dedup_key = xrail:<txHash>:<amount>:<customerId|unattributed>`, so the
-  same deposit seen via RPC and Horizon counts once (tested both orders).
-  **Limit:** two genuinely distinct deposits in one transaction with the
-  same amount to the same customer collide under this key and count once.
-  Accepted for demo scope; a production indexer needs per-operation
-  indexing from transaction results.
-- Cursors persist per rail in `indexer_cursor` (RPC pagination cursor +
-  last ledger; Horizon paging token). Polling backs off exponentially
-  (1s → 60s cap) on errors. RPC `getEvents` retention is limited
-  (~7 days on public endpoints): a long-stopped indexer can miss events
-  and must resync from Horizon / transaction history. Not handled here.
+  `dedup_key = sac-credit:<operation TOID>:<ordinal>`, so the same deposit
+  seen via RPC and Horizon counts once (tested both orders), and two
+  identical deposits in one operation both count.
+- RPC scanning asks only for transfers to the vault plus vault/adapter
+  events, in 2,500-ledger chunks, and persists the last fully scanned
+  ledger (Horizon: paging token). `syncRpcToLatest()` throws if it cannot
+  reach the latest ledger. Throttling and dropped connections retry
+  2s/4s/8s; polling then backs off (1s → 60s cap). RPC `getEvents` keeps
+  ~7 days on public endpoints: an indexer stopped for longer refuses to
+  start (`RetentionWindowError`) and needs a checkpoint replay.
 - Horizon rail scans the global effects stream and filters client-side;
   fine for testnet demo volume, not for mainnet scale.
 - No authentication on the API and no TLS. Local demo only.
-- Live indexing is **not yet proven**: tests use fixture events in both
-  SAC data shapes. First live proof belongs to the deploy/seed stage.
+- Live indexing is exercised by `scripts/e2e-readonly-v2.ts`; unit tests
+  use fixture events in both SAC data shapes.

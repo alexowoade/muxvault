@@ -14,13 +14,13 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Networks, Operation, rpc, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Account, Networks, Operation, rpc, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
 import {
   buildInclusionProof, buildReconciliationReceipt, deriveCustomerAddress,
   parseCustomerAddress, verifyInclusionProof, verifyReconciliationReceipt,
 } from "@muxvault/cap84-kit";
 import { LedgerDb } from "../services/ledger-api/src/db.js";
-import { Indexer, fetchWithRateLimitRetry, isRateLimitMessage, RPC_RATE_LIMIT_RETRY_DELAYS_MS } from "../services/ledger-api/src/indexer.js";
+import { Indexer, fetchWithRateLimitRetry, isRateLimitMessage, isTransientNetworkError, RPC_RATE_LIMIT_RETRY_DELAYS_MS } from "../services/ledger-api/src/indexer.js";
 import { planReplay, replayCheckpoint, verifyCheckpointAgainstHorizon, type Checkpoint } from "../services/ledger-api/src/checkpoint.js";
 import { reconcileBlendMarkToMarket, reconcileBlendTwoProof } from "../services/ledger-api/src/blend-reconcile.js";
 
@@ -31,17 +31,18 @@ const vaultId = state.contracts.omnibusVault.contractId;
 const rpcUrl: string = process.env.STELLAR_RPC_URL || state.rpcUrl;
 const adapterId = state.contracts.blendAdapter.contractId;
 let failures = 0, checks = 0;
+let runMode = "unknown";
 const check = (label: string, ok: boolean, detail: string) => { checks++; console.log(`${ok ? "PASS" : "FAIL"} ${label}: ${detail}`); if (!ok) failures++; };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** 300ms between E2E RPC bursts; 429/-32001 retries 2s->4s->8s (max 3). */
+/** 300ms between E2E RPC bursts; 429/-32001 and dropped connections retry 2s->4s->8s (max 3). */
 const pace = () => sleep(300);
 async function withRpcRetry<T>(label: string, fn: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try { return await fn(); } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (!isRateLimitMessage(msg) || attempt >= RPC_RATE_LIMIT_RETRY_DELAYS_MS.length) throw err;
+      if (!(isRateLimitMessage(msg) || isTransientNetworkError(err)) || attempt >= RPC_RATE_LIMIT_RETRY_DELAYS_MS.length) throw err;
       const delay = RPC_RATE_LIMIT_RETRY_DELAYS_MS[attempt]!;
-      console.log(`RPC rate-limited (${label}); retry ${attempt + 1}/3 in ${delay}ms`);
+      console.log(`RPC throttled or unreachable (${label}); retry ${attempt + 1}/3 in ${delay}ms`);
       await sleep(delay);
     }
   }
@@ -54,7 +55,9 @@ async function main() {
     check(`W customer ${c.id}`, derived === c.wAddress && parseCustomerAddress(derived).customerId === BigInt(c.id), derived);
   }
   const server = new rpc.Server(rpcUrl);
-  const source = await withRpcRetry("getAccount", () => server.getAccount(state.accounts.deployer));
+  // Simulation needs no real sequence number, so no account lookup (one
+  // less RPC call that can fail).
+  const source = new Account(state.accounts.deployer, "0");
   const read = async (contract: string, fn: string, args: any[] = []) => {
     const tx = new TransactionBuilder(source, { fee: "1000000", networkPassphrase: Networks.TESTNET })
       .addOperation(Operation.invokeContractFunction({ contract, function: fn, args })).setTimeout(300).build();
@@ -82,6 +85,7 @@ async function main() {
     const healthIndexer = new Indexer(db, { vaultContractId: vaultId, tokenContractId: state.tokenContractId, adapterContractId: adapterId, rpcUrl: rpcUrl, horizonUrl: null });
     const health = await healthIndexer.rpcHealth();
     const plan = planReplay({ deployLedger: state.deployLedger, checkpointLedger: checkpoint.checkpointLedger, oldestLedger: health.oldestLedger, latestLedger: health.latestLedger, forceExpired: process.env.MUXVAULT_FORCE_EXPIRED === "1" });
+    runMode = plan.mode;
     check("retention plan", checkpoint.vaultContractId === vaultId && checkpoint.entries.length === 5,
       `mode=${plan.mode} rpcStart=${plan.rpcStartLedger ?? "skip"} oldest=${health.oldestLedger} latest=${health.latestLedger} checkpointLedger=${checkpoint.checkpointLedger}`);
     if (plan.mode === "checkpoint-horizon") {
@@ -93,14 +97,14 @@ async function main() {
     }
     if (plan.rpcStartLedger !== null) {
       const indexer = new Indexer(db, { vaultContractId: vaultId, tokenContractId: state.tokenContractId, adapterContractId: adapterId, rpcUrl: rpcUrl, horizonUrl: null, startLedger: plan.rpcStartLedger, pollIntervalMs: 5000 });
-      let inserted = 0, duplicates = 0, skipped = 0;
-      for (let page = 0; page < 200; page++) {
-        const s = await indexer.pollRpcOnce();
-        inserted += s.inserted.length; duplicates += s.duplicates; skipped += s.skipped;
-        if (!s.inserted.length && !s.duplicates && !s.skipped) break;
-        await sleep(300);
+      // Throws unless every ledger up to the current latest was scanned.
+      const sync = await indexer.syncRpcToLatest({ paceMs: 300 });
+      check("RPC scan reached latest ledger", sync.scannedThrough >= sync.targetLedger,
+        `${plan.rpcStartLedger}..${sync.scannedThrough} (${sync.scannedThrough - plan.rpcStartLedger + 1} ledgers, ${sync.polls} requests) new entries=${sync.inserted}`);
+      const gap = plan.rpcStartLedger - checkpoint.checkpointLedger - 1;
+      if (plan.mode === "checkpoint-horizon" && gap > 0) {
+        console.log(`note: ledgers ${checkpoint.checkpointLedger + 1}..${plan.rpcStartLedger - 1} have aged out of RPC and are not event-scanned; Proof A compares recorded cashflow with the live liquid balance, so any net movement there would show as a non-zero delta`);
       }
-      console.log(`indexer inserted=${inserted} duplicates=${duplicates} skipped=${skipped}`);
     }
     const balances = db.allBalances();
     const customersTotal = balances.reduce((a, b) => a + b.balance, 0n);
@@ -120,7 +124,9 @@ async function main() {
     const receiptInput = { vaultContractId: vaultId, customers: balances, undistributedYield: snapshotSurplus, unattributed: db.unattributed(), onChainTotal: live.total, ledger: health.latestLedger };
     const receipt = buildReconciliationReceipt(receiptInput as any);
     check("receipt digest verifies", verifyReconciliationReceipt(receipt, receiptInput as any), `hash=${receipt.receiptHash.slice(0, 16)} delta=${receipt.delta} root=${receipt.merkleRoot.slice(0, 16)}`);
-    check("receipt delta 0 with surplus line", receipt.delta === "0", `delta=${receipt.delta}`);
+    // The surplus line is derived from the live total, so this delta is 0 by
+    // construction: it checks receipt arithmetic. Proof A is the independent check.
+    check("receipt arithmetic closes (surplus derived; Proof A is the independent check)", receipt.delta === "0", `delta=${receipt.delta}`);
     for (const id of [1n, 2n]) {
       const proof = buildInclusionProof(vaultId, balances, id);
       check(`merkle proof customer ${id}`, verifyInclusionProof(proof), `balance=${proof.balance} root=${proof.merkleRoot.slice(0, 16)}`);
@@ -141,6 +147,7 @@ async function main() {
     const body: any = await res.json().catch(() => ({}));
     check(`tx ${label}`, res.ok && body.successful === true, `${hash.slice(0, 12)} http=${res.status} successful=${body.successful} ledger=${body.ledger}`);
   }
+  console.log(`E2E V2 MODE: ${runMode}`);
   console.log(failures === 0 ? `E2E V2 READ-ONLY: ALL ${checks} CHECKS PASSED` : `E2E V2: ${failures}/${checks} FAILED`);
   if (failures) process.exit(1);
 }

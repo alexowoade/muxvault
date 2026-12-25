@@ -1,7 +1,6 @@
-# Cloudflare Pages hosting (prepared, not deployed)
+# Cloudflare Pages hosting (live at https://muxvault.pages.dev)
 
-Alex signs up / connects his own Cloudflare account. No signup or deploy
-was done by Muse.
+Static Vite build; the settings below reproduce the live deployment.
 
 ## Two-vault model
 - Verified Proof Vault (immutable seed, cold-clone e2e target):

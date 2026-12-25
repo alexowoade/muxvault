@@ -53,12 +53,7 @@ async function main(): Promise<void> {
           `checkpoint capture is no longer possible from getEvents`,
       );
     }
-    let inserted = 0;
-    for (let page = 0; page < 200; page++) {
-      const summary = await indexer.pollRpcOnce();
-      inserted += summary.inserted.length;
-      if (summary.inserted.length === 0 && summary.duplicates === 0 && summary.skipped === 0) break;
-    }
+    const { inserted } = await indexer.syncRpcToLatest({ paceMs: 300 });
     const entries = db.listEntries({ limit: 1000 });
     if (entries.length === 0) throw new Error("no entries captured");
     const checkpoint: Checkpoint = {
@@ -66,8 +61,8 @@ async function main(): Promise<void> {
       version: 1,
       label:
         "Recorded checkpoint of seed entries captured from RPC getEvents inside the " +
-        "retention window. Recorded data, not a live read. Yield entry is " +
-        "treasury-funded SIMULATED yield.",
+        "retention window. Recorded data, not a live read. Yield on this vault is " +
+        "Blend TestnetV2 accrual, read live and not part of these entries.",
       capturedAt: new Date().toISOString(),
       captureLedger: health.latestLedger,
       rpcOldestLedgerAtCapture: health.oldestLedger,

@@ -3,16 +3,20 @@
 #
 #   ./scripts/verify-all.sh           full: contracts + all TS suites + web
 #                                     browser-direct build + read-only E2E
-#                                     (live-window and forced-expired)
 #   ./scripts/verify-all.sh --quick   TS suites + web build only
 #                                     (skips cargo test and the E2E chain reads)
 #
 # Read-only: no transaction is submitted, nothing is spent, no keys needed.
-# The E2E steps only read Stellar testnet RPC/Horizon. Expected totals:
-# 179 tests (contracts 68, cap84-kit 42, ledger-api 33, web 21,
-# x402-gateway 11, scripts 4), E2E 30/30 live + 35/35 forced-expired.
-# Public testnet RPC throttling (429 / -32001 processing limit) is
-# retried 2s->4s->8s (max 3) with 300ms pacing between E2E RPC bursts.
+# The E2E steps only read Stellar testnet RPC/Horizon. Expected test
+# totals: 185 (contracts 68, cap84-kit 42, ledger-api 36, web 24,
+# x402-gateway 11, scripts 4). A count that differs fails the run, and
+# the E2E line reports the mode and check count of the run itself.
+# RPC keeps ~7 days of events. While the 2026-12-16 seed was inside that
+# window, E2E replayed it live and the expired path was forced as a second
+# run. Now the default run IS the expired path (recorded checkpoint,
+# verified against Horizon, plus a live RPC scan), so it runs once.
+# Throttling (429 / -32001) and dropped connections are retried
+# 2s->4s->8s (max 3) with 300ms pacing between E2E RPC bursts.
 # Override the endpoint if throttled: STELLAR_RPC_URL=https://... ./scripts/verify-all.sh
 # First full run compiles Rust dependencies once (opt-level=2 test profile);
 # later cargo runs take seconds. npm ci runs only where node_modules is
@@ -85,6 +89,7 @@ TOTAL=0
 record() { # name passed expected
   SUMMARY+=("$(printf '  %-28s %s/%s' "$1" "$2" "$3")")
   TOTAL=$((TOTAL + $2))
+  [ "$2" -eq "$3" ] || die "$1: $2 tests passed, expected $3"
 }
 
 # --- contracts --------------------------------------------------------------
@@ -106,17 +111,17 @@ step "Offline sample proof/receipt verification (recorded seed data)"
   && node dist/cli.js verify-proof ../../deployments/sample-proof-customer1.json \
   && node dist/cli.js verify-receipt ../../deployments/sample-receipt.json)
 
-step "services/ledger-api: build + typecheck + test (expect 33)"
+step "services/ledger-api: build + typecheck + test (expect 36)"
 install_if_needed services/ledger-api
 (cd services/ledger-api && npm run build && npm run typecheck)
 run_logged ledger-api bash -c 'cd services/ledger-api && npm test'
-record "ledger-api" "$(node_passed "$LOGDIR/ledger-api.log")" 33
+record "ledger-api" "$(node_passed "$LOGDIR/ledger-api.log")" 36
 
-step "apps/web: typecheck + test + browser-direct build (expect 21)"
+step "apps/web: typecheck + test + browser-direct build (expect 24)"
 install_if_needed apps/web
 (cd apps/web && npm run typecheck)
 run_logged web bash -c 'cd apps/web && npm test'
-record "apps/web" "$(node_passed "$LOGDIR/web.log")" 21
+record "apps/web" "$(node_passed "$LOGDIR/web.log")" 24
 (cd apps/web && VITE_DATA_MODE=browser-direct npm run build)
 
 step "services/x402-gateway: build + typecheck + test (expect 11)"
@@ -133,23 +138,28 @@ record "scripts" "$(node_passed "$LOGDIR/scripts.log")" 4
 
 # --- read-only E2E against live testnet -------------------------------------
 if [ "$QUICK" -eq 0 ]; then
-  step "E2E read-only, live window (expect 30/30, delta 0)"
-  (cd scripts && npx tsx e2e-readonly-v2.ts)
-  step "E2E read-only, forced-expired checkpoint replay (expect 35/35)"
-  sleep 0.3
-  (cd scripts && MUXVAULT_FORCE_EXPIRED=1 npx tsx e2e-readonly-v2.ts)
+  e2e_field() { sed -n "s/^E2E V2 $1//p" "$LOGDIR/$2.log" | tail -n 1; }
+  step "E2E read-only against live testnet (about 3-7 min: scans ~7 days of ledgers)"
+  run_logged e2e bash -c 'cd scripts && npx tsx e2e-readonly-v2.ts'
+  E2E_MODE="$(e2e_field 'MODE: ' e2e)"
+  E2E_SUMMARY="$E2E_MODE: $(e2e_field 'READ-ONLY: ' e2e)"
+  if [ "$E2E_MODE" = "live-rpc" ]; then
+    step "E2E read-only, forced-expired checkpoint replay"
+    run_logged e2e-forced bash -c 'cd scripts && MUXVAULT_FORCE_EXPIRED=1 npx tsx e2e-readonly-v2.ts'
+    E2E_SUMMARY="$E2E_SUMMARY; forced-expired: $(e2e_field 'READ-ONLY: ' e2e-forced)"
+  fi
 fi
 
 # --- summary ----------------------------------------------------------------
 step "PASS summary"
 printf '%s\n' "${SUMMARY[@]}"
 if [ "$QUICK" -eq 1 ]; then
-  echo "  TS suites total: $TOTAL passed (full total with contracts: 179)"
-  echo "SCORECARD (quick) TS: $TOTAL/111 · Contracts/E2E: skipped (--quick) · Full total with contracts: 179"
+  echo "  TS suites total: $TOTAL passed (full total with contracts: 185)"
+  echo "SCORECARD (quick) TS: $TOTAL/117 · Contracts/E2E: skipped (--quick) · Full total with contracts: 185"
   echo "PASS (quick): TS suites + web browser-direct build. Run without --quick for contracts + E2E."
 else
-  echo "  TOTAL: $TOTAL/179 tests"
-  echo "  E2E: 30/30 live-window, 35/35 forced-expired"
-  echo "SCORECARD Contracts: 68/68 · TS: 111/111 · E2E: 30/30 live + 35/35 forced-expired · Live RPC delta: 0 · Verifiers: ML-DSA-65 + BN254 Groth16 LIVE (testnet simulate)"
-  echo "PASS: MuxVault verified (read-only, testnet, delta 0)."
+  echo "  TOTAL: $TOTAL/185 tests"
+  echo "  E2E: $E2E_SUMMARY"
+  echo "SCORECARD Tests: $TOTAL/185 · E2E ($E2E_SUMMARY) · Proof A delta: 0 stroops"
+  echo "PASS: MuxVault verified (read-only, testnet)."
 fi

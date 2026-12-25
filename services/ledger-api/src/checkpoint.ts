@@ -62,6 +62,9 @@ export interface ReplayPlan {
  * past the latest ledger. The +10 buffer avoids boundary rejections
  * as the rolling window advances during pagination.
  */
+/** Safety margin above the RPC retention floor for the tail scan. */
+export const RETENTION_MARGIN_LEDGERS = 60;
+
 export function planReplay(opts: {
   deployLedger: number;
   checkpointLedger: number;
@@ -77,7 +80,9 @@ export function planReplay(opts: {
       reason: `deploy start ${liveStart} >= RPC oldest ${opts.oldestLedger} (inside retention window)`,
     };
   }
-  const tailStart = Math.max(opts.checkpointLedger + 1, opts.oldestLedger + 10);
+  // The retention floor advances about one ledger every 5s while the
+  // checkpoint is being verified, so start a few minutes above it.
+  const tailStart = Math.max(opts.checkpointLedger + 1, opts.oldestLedger + RETENTION_MARGIN_LEDGERS);
   return {
     mode: "checkpoint-horizon",
     rpcStartLedger: tailStart <= opts.latestLedger ? tailStart : null,

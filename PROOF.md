@@ -5,7 +5,7 @@ One page, every claim checkable. Values copied exactly from `deployments/testnet
 ## Verify in one command
 
 ```bash
-./scripts/verify-all.sh          # 179 tests + web build + E2E 30/30 live, 35/35 forced-expired
+./scripts/verify-all.sh          # 185 tests + web build + read-only E2E
 ./scripts/verify-all.sh --quick  # TS suites + web build only
 ```
 
@@ -98,7 +98,7 @@ Author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2`. `unverified/`
 
 402 challenge -> Friendbot-funded deposit of 200000 stroops to `WCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BAAAAAAABLV7TW5P7M` (customer id 366474167) in tx [`a6d6bde8e53bb0e0aa54551a090fe07daad41ced070aa7f166e0c316aad0f0da`](https://stellar.expert/explorer/testnet/tx/a6d6bde8e53bb0e0aa54551a090fe07daad41ced070aa7f166e0c316aad0f0da) (ledger 6277306) -> unlock 200, idempotent replay 200, second unlock 200, third 402. Indexer source `live-rpc-events`, live=true, mocked=false; demo scope: resource content + in-memory challenge/spend tracking + bounded RPC event scan; ledger-api is the durable indexer. Record: `deployments/x402-live-demo.json`.
 
-## V3 sandbox steps 5-7 (branch feat/v3-sprint1-sandbox, testnet, 2026-12-17)
+## Sandbox steps 5-7 (live on main and muxvault.pages.dev, testnet, 2026-12-17)
 
 - Step 5 CAP-87 ML-DSA-65: browser keygen/sign, live Soroban
   simulateTransaction against stateless echo verifier
@@ -106,10 +106,12 @@ Author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2`. `unverified/`
   valid OK (cpuInstructions 3108431 at ledger 6295212), 1-byte tamper
   REJECTED `HostError: Error(Crypto, InvalidInput)`. Production guardian
   verifier stays locked to its stored key, never rotated.
-- Step 6 x402: browser-direct verifier, real testnet SAC settlement;
-  receipt reports only verified settlement (tx, ledger, to_muxed_id,
+- Step 6 x402: real testnet SAC settlement; the 402/200 messages are
+  built in the page, not sent over HTTP (`services/x402-gateway` is the
+  HTTP server). The receipt reports only verified settlement (tx, ledger, to_muxed_id,
   attributionObserved), no hardcoded vault delta.
-- Step 7 Proof C BN254 Groth16 ZK solvency, anchored-root + nullifier
+- Step 7 Proof C BN254 Groth16 private balance threshold (one record in
+  an operator-anchored root, not vault solvency), anchored-root + nullifier
   replay guard: solvency-verifier
   [`CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY`](https://stellar.expert/explorer/testnet/contract/CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY),
   WASM 7874 bytes, hash
@@ -158,7 +160,7 @@ Author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2`. `unverified/`
   (ledger 6296763); ml-dsa-echo-verifier instance/code liveUntil
   9405606 (tx 81a6a6cd..., ledger 6295207).
 
-## Pre-merge gate smoke + TTL audit (2026-12-17, branch, testnet)
+## Pre-merge gate smoke + TTL audit (2026-12-17, testnet)
 
 Live run of the actual sandbox TS (`apps/web/src/sandbox/`), not a
 browser click-through; Steps 5/7 are simulateTransaction by design,
@@ -185,4 +187,6 @@ Steps 2/6 are real submitted testnet txs:
 
 ## Test totals
 
-179 total: contracts 68, cap84-kit 42, ledger-api 33, apps/web 21 (+ browser-direct build), x402-gateway 11, scripts 4. E2E read-only: 30/30 live-window, 35/35 forced-expired, delta 0.
+185 total (2026-12-25): contracts 68, cap84-kit 42, ledger-api 36, apps/web 24 (+ browser-direct build), x402-gateway 11, scripts 4.
+
+E2E read-only, 2026-12-25: 36/36 on 2026-12-25: recorded checkpoint verified on Horizon + live RPC scan of 120,948 ledgers, exit 0. The seed events left the RPC window around 2026-12-23. Before that, on 2026-12-16, it passed 30/30 replaying them live and 35/35 with the expired path forced.

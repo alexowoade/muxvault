@@ -2,14 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Address, nativeToScVal } from "@stellar/stellar-sdk";
 import { LedgerDb } from "../src/db.js";
-import { Indexer, RetentionWindowError, fetchWithRateLimitRetry, RPC_RATE_LIMIT_RETRY_DELAYS_MS } from "../src/indexer.js";
+import { Indexer, RetentionWindowError, fetchWithRateLimitRetry, isTransientNetworkError, RPC_RATE_LIMIT_RETRY_DELAYS_MS, RPC_SCAN_CHUNK_LEDGERS } from "../src/indexer.js";
 import {
   planReplay,
   replayCheckpoint,
   verifyCheckpointAgainstHorizon,
   type Checkpoint,
 } from "../src/checkpoint.js";
-import { ADAPTER, PAYEE, TOKEN, VAULT } from "./fixtures.js";
+import { ADAPTER, PAYEE, TOKEN, VAULT, sacDepositEvent } from "./fixtures.js";
 
 /** Synthetic recorded checkpoint mirroring the live seed shape:
  *  deposits 120+80, payout 10, sweep 50, simulated yield 5, recall 20
@@ -94,7 +94,7 @@ test("planReplay: inside window live, expired checkpoint with strict tail", () =
   // Mocked floor past deploy: seed aged out (post ~Dec 23 / January judging).
   const expired = planReplay({ deployLedger: 6274669, checkpointLedger: 6274689, oldestLedger: 6400000, latestLedger: 6520960 });
   assert.equal(expired.mode, "checkpoint-horizon");
-  assert.equal(expired.rpcStartLedger, 6400010); // max(checkpoint+1, oldest+10)
+  assert.equal(expired.rpcStartLedger, 6400060); // max(checkpoint+1, oldest+60)
   assert.ok(expired.rpcStartLedger! > 6274689, "tail strictly after checkpoint");
 
   const tailPastLatest = planReplay({ deployLedger: 6274669, checkpointLedger: 6274689, oldestLedger: 6400000, latestLedger: 6400005 });
@@ -188,4 +188,87 @@ test("indexer pollRpcOnce refuses start below retention floor", async () => {
   const broken = (async () => { calls500++; return new Response("boom", { status: 500 }); }) as typeof fetch;
   assert.equal((await fetchWithRateLimitRetry(broken, "https://rpc.example", undefined, sleepFn)).status, 500);
   assert.equal(calls500, 1);
+});
+
+/** Mock RPC over a sparse event list; records each getEvents request. */
+function mockRpc(latest: number, events: { ledger: number; muxedId: bigint; amount: bigint }[]) {
+  const requests: Record<string, any>[] = [];
+  const fetchFn = (async (_url: unknown, init?: RequestInit) => {
+    const { method, params } = JSON.parse(String(init!.body));
+    if (method === "getHealth") {
+      return Response.json({ result: { oldestLedger: 6400000, latestLedger: latest, ledgerRetentionWindow: 120960 } });
+    }
+    requests.push(params);
+    const from = params.startLedger as number;
+    const to = Math.min(params.endLedger as number, latest + 1);
+    const hits = events.filter((e) => e.ledger >= from && e.ledger < to);
+    return Response.json({
+      result: {
+        events: hits.map((e) => ({
+          ...sacDepositEvent({ txHash: `tx${e.ledger}`, customerId: e.muxedId, amount: e.amount, ledger: e.ledger }),
+          id: `${(BigInt(e.ledger) << 32n).toString().padStart(19, "0")}-0000000000`,
+        })),
+        cursor: `${((BigInt(to) << 32n) - 1n).toString().padStart(19, "0")}-4294967295`,
+        latestLedger: latest,
+      },
+    });
+  }) as typeof fetch;
+  return { fetchFn, requests };
+}
+
+test("syncRpcToLatest scans through empty chunks and finds a late deposit", async () => {
+  const start = 6400060;
+  const latest = start + RPC_SCAN_CHUNK_LEDGERS * 3 + 7;
+  const { fetchFn, requests } = mockRpc(latest, [{ ledger: latest - 1, muxedId: 1n, amount: 25n }]);
+  const db = new LedgerDb(":memory:");
+  const indexer = new Indexer(
+    db, { vaultContractId: VAULT, tokenContractId: TOKEN, adapterContractId: ADAPTER, rpcUrl: "https://rpc.example", startLedger: start }, fetchFn,
+  );
+  const sync = await indexer.syncRpcToLatest();
+  assert.equal(sync.inserted, 1);
+  assert.equal(sync.scannedThrough, latest);
+  assert.equal(db.customerBalance("1"), 25n);
+  // Contiguous, non-overlapping, bounded chunks.
+  assert.equal(requests.length, 4);
+  assert.equal(requests[0]!.startLedger, start);
+  for (let i = 1; i < requests.length; i++) assert.equal(requests[i]!.startLedger, requests[i - 1]!.endLedger);
+  assert.ok(requests.every((r) => r.endLedger - r.startLedger <= RPC_SCAN_CHUNK_LEDGERS));
+  // SAC filter is narrowed to transfers whose recipient is the vault.
+  const [sac, own] = requests[0]!.filters;
+  assert.deepEqual(sac.contractIds, [TOKEN]);
+  assert.equal(sac.topics[0].length, 4);
+  assert.equal(sac.topics[0][2], new Address(VAULT).toScVal().toXdr("base64"));
+  assert.deepEqual(own.contractIds, [VAULT, ADAPTER]);
+  // Already caught up: no further getEvents request, nothing double-counted.
+  assert.equal((await indexer.syncRpcToLatest()).inserted, 0);
+  assert.equal(requests.length, 4);
+  db.close();
+});
+
+test("syncRpcToLatest throws instead of reporting a partial scan as complete", async () => {
+  const { fetchFn } = mockRpc(6400060 + RPC_SCAN_CHUNK_LEDGERS * 3, []);
+  const db = new LedgerDb(":memory:");
+  const indexer = new Indexer(
+    db, { vaultContractId: VAULT, tokenContractId: TOKEN, rpcUrl: "https://rpc.example", startLedger: 6400060 }, fetchFn,
+  );
+  await assert.rejects(() => indexer.syncRpcToLatest({ maxPolls: 2 }), /RPC scan incomplete/);
+  db.close();
+});
+
+test("dropped connections are retried, other fetch errors are not", async () => {
+  const connectTimeout = Object.assign(new TypeError("fetch failed"), { cause: { code: "UND_ERR_CONNECT_TIMEOUT" } });
+  assert.equal(isTransientNetworkError(connectTimeout), true);
+  assert.equal(isTransientNetworkError(new Error("invalid URL")), false);
+  const delays: number[] = [];
+  const sleepFn = async (ms: number) => { delays.push(ms); };
+  let calls = 0;
+  const flaky = (async () => { if (++calls < 3) throw connectTimeout; return Response.json({ result: {} }); }) as typeof fetch;
+  assert.equal((await fetchWithRateLimitRetry(flaky, "https://rpc.example", undefined, sleepFn)).status, 200);
+  assert.deepEqual(delays, [2000, 4000]);
+  const down = (async () => { throw connectTimeout; }) as typeof fetch;
+  await assert.rejects(() => fetchWithRateLimitRetry(down, "https://rpc.example", undefined, sleepFn), /fetch failed/);
+  let bad = 0;
+  const broken = (async () => { bad++; throw new Error("invalid URL"); }) as typeof fetch;
+  await assert.rejects(() => fetchWithRateLimitRetry(broken, "https://rpc.example", undefined, sleepFn), /invalid URL/);
+  assert.equal(bad, 1);
 });
