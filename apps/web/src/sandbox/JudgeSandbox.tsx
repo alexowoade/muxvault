@@ -367,7 +367,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         </div>
       )}
 
-      <div className="phase-header">Phase II · Govern &amp; Monetize <span className="dim">— policy gate, ML-DSA-65 guardian, x402 settlement (steps 3, 5, 6)</span></div>
+      <div className="phase-header">Phase II · Govern &amp; Monetize <span className="dim">— policy gate, ML-DSA-65 guardian, x402 settlement (steps 3, 4, 5)</span></div>
       <h3>3 · Live policy red-team (simulateTransaction)</h3>
       <div className="dim small">
         Four rejections simulated by the real host against the deployed vault (unsigned, auth-recording,
@@ -405,12 +405,12 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         </table>
       )}
 
-      <h3>5 · CAP-87 ML-DSA-65 browser sign + tamper (live Soroban simulateTransaction)</h3>
+      <h3>4 · CAP-87 ML-DSA-65 browser sign + tamper (live Soroban simulateTransaction)</h3>
       <div className="dim small">Generates a fresh ML-DSA-65 key in your browser, signs a freeze-check challenge, and verifies it live on Soroban via simulateTransaction (a throwaway key, not the vault guardian) against the stateless companion echo verifier <a href={explorerContractUrl(ML_DSA_ECHO_VERIFIER_ID)} target="_blank" rel="noreferrer">{ML_DSA_ECHO_VERIFIER_ID}</a> (caller-supplied key, never authorization): valid signature returns OK, 1-byte tamper returns REJECTED. The production guardian verifier stays locked to its stored guardian key and is never rotated here.</div>
       <div className="row"><button disabled={mldsaRunning} onClick={() => { setMldsaRunning(true); try { const d = runMlDsaDemo(burner?.ledger ?? 0); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper 1 byte verify ${d.tamperVerify} (expected false) · simulating on Soroban host...`); void simulateEchoVerify(config, d, false).then(async (ok) => { const bad = await simulateEchoVerify(config, d, true); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper local ${d.tamperVerify} · ${ok} · tampered: ${bad}`); }).catch((e) => setMldsaMsg(`local ok, host simulate failed: ${String(e)}`)).finally(() => setMldsaRunning(false)); } catch (e) { setMldsaMsg(String(e)); setMldsaRunning(false); } }}>{mldsaRunning ? "running ML-DSA..." : "generate key + sign + tamper test"}</button></div>
       {mldsaMsg && <div className="notice mono small">{mldsaMsg}</div>}
 
-      <h3>6 · x402 AI-agent pay-per-call unlock (live testnet)</h3>
+      <h3>5 · x402 AI-agent pay-per-call unlock (live testnet)</h3>
       <div className="dim small">REAL TESTNET PAYMENT · x402 MESSAGES BUILT IN THIS PAGE, NOT SENT OVER HTTP. The page builds a 402-style challenge, pays 0.1 XLM to a fresh W invoice address via Friendbot burner, waits for the to_muxed_id event, then builds the 200-style unlock receipt from that verified settlement. The real HTTP 402/200 server is services/x402-gateway in the repo.</div>
       <div className="row"><button disabled={x402Running || !depositsAllowed} onClick={() => { void (async () => {
         setX402Running(true);
@@ -428,8 +428,8 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
       })(); }}>{x402Running ? "running x402..." : "run live x402 agent call"}</button></div>
       {x402Msg && <pre className="notice mono small proof-json">{x402Msg}</pre>}
       {x402TxHash && <div className="dim small">settlement tx: <a href={explorerTxUrl(x402TxHash) ?? undefined} target="_blank" rel="noreferrer">{x402TxHash}</a></div>}
-      <div className="phase-header">Phase III · Audit &amp; Prove <span className="dim">— Merkle inclusion + BN254 Groth16 private balance proof (steps 4, 7)</span></div>
-      <h3>4 · Merkle proof verifier drawer (local)</h3>
+      <div className="phase-header">Phase III · Audit &amp; Prove <span className="dim">— Merkle inclusion + BN254 Groth16 private balance proof (steps 6, 7)</span></div>
+      <h3>6 · Merkle proof verifier drawer (local)</h3>
       <div className="dim small">
         Verifies cap84-kit inclusion proofs fully in your browser (the kit itself is browser-isomorphic:
         SHA-256 via @noble/hashes, no node:crypto/Buffer). Build a proof from the displayed customers

@@ -100,13 +100,13 @@ Author `GCLF4PIARQU2TAJSRTQHQSEEOICYDH3QP6W7KIPNCSRLMOAVQ2QYWCR2`. `unverified/`
 
 ## Sandbox steps 5-7 (live on main and muxvault.pages.dev, testnet, 2026-12-17)
 
-- Step 5 CAP-87 ML-DSA-65: browser keygen/sign, live Soroban
+- Step 4 CAP-87 ML-DSA-65: browser keygen/sign, live Soroban
   simulateTransaction against stateless echo verifier
   [`CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56`](https://stellar.expert/explorer/testnet/contract/CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56):
   valid OK (cpuInstructions 3108431 at ledger 6295212), 1-byte tamper
   REJECTED `HostError: Error(Crypto, InvalidInput)`. Production guardian
   verifier stays locked to its stored key, never rotated.
-- Step 6 x402: real testnet SAC settlement; the 402/200 messages are
+- Step 5 x402: real testnet SAC settlement; the 402/200 messages are
   built in the page, not sent over HTTP (`services/x402-gateway` is the
   HTTP server). The receipt reports only verified settlement (tx, ledger, to_muxed_id,
   attributionObserved), no hardcoded vault delta.
@@ -170,10 +170,10 @@ Steps 2/6 are real submitted testnet txs:
   [`3a2fb32ee4b04c99c425ad2e8f728c0694fe936ea4701b95fb48adf80577a091`](https://stellar.expert/explorer/testnet/tx/3a2fb32ee4b04c99c425ad2e8f728c0694fe936ea4701b95fb48adf80577a091)
   ledger 6295364, raw SAC event value
   `{amount: 10000000, to_muxed_id: 42}` observed.
-- Step 5 ML-DSA-65 echo simulate at ledger 6295364: valid OK
+- Step 4 ML-DSA-65 echo simulate at ledger 6295364: valid OK
   (cpuInstructions 3108431), tamper REJECTED
   `HostError: Error(Crypto, InvalidInput)`.
-- Step 6 x402 live: 402 challenge (0.1 XLM, invoice 357125281) ->
+- Step 5 x402 live: 402 challenge (0.1 XLM, invoice 357125281) ->
   settlement tx
   [`6d977f0ac6bfbba6a1dd86ab6e8e3ad61899326231e10f9c40e8543732c12a81`](https://stellar.expert/explorer/testnet/tx/6d977f0ac6bfbba6a1dd86ab6e8e3ad61899326231e10f9c40e8543732c12a81)
   ledger 6295366, `to_muxed_id=357125281` observed -> HTTP 200 receipt

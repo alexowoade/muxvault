@@ -23,14 +23,14 @@ Soroban = "SOR-o-ban", x402 = "x four-oh-two".
 [0:38 Phase II, step 3: red-team table, four rejections]
 7. Payouts must pass hard limits on chain. Too big, wrong recipient, breaking the reserve: the host says no, four times.
 
-[0:50 Explorer: recorded guardian freeze tx 11f452ee, then step 5 ML-DSA sign, OK then REJECTED]
+[0:50 Explorer: recorded guardian freeze tx 11f452ee, then step 4 ML-DSA sign, OK then REJECTED]
 8. A post-quantum guardian key can freeze this vault, but never move funds. Here is that freeze, on chain.
 9. Try the same check with a throwaway key. Valid: OK. Change one byte: rejected by Soroban.
 
-[1:03 Step 6: x402 challenge, payment, HTTP 200 unlock]
+[1:03 Step 5: x402 challenge, payment, HTTP 200 unlock]
 10. The same address can be a pay-per-call till for AI agents. A real testnet payment lands, and the receipt unlocks.
 
-[1:15 Phase III, step 4: Merkle proof valid, tamper invalid]
+[1:15 Phase III, step 6: Merkle proof valid, tamper invalid]
 11. Anyone can check the vault. This proof is valid. Add one stroop, and it fails.
 
 [1:25 Step 7: ZK verify Ok(true), tamper Ok(false), replay #4]

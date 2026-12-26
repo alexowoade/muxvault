@@ -85,9 +85,9 @@ All contract IDs and tx hashes: [PROOF.md](PROOF.md).
 | Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s; `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
 
 
-V3 (merged to main and hosted 2026-12-17): Sandbox Step 5 ML-DSA
+V3 (merged to main and hosted 2026-12-17): Sandbox Step 4 ML-DSA
 echo verifier `CADOHBV5ORZKETOSQUXT6NPU3HWKROSR6D6BCNGEQIAMZ47KIVZCMT56`,
-Step 6 x402 (real settlement; 402/200 messages built in the page, not HTTP; receipt = verified settlement only, no
+Step 5 x402 (real settlement; 402/200 messages built in the page, not HTTP; receipt = verified settlement only, no
 hardcoded delta), Step 7 Proof C BN254 Groth16 private balance threshold (never call it a solvency proof), solvency-verifier
 `CCTRRORSX6VIV6JM4D7OB5AYVKSZ2BVNPGQ6X5VV37HA4MU7RIARDWRY` anchored-root + nullifier replay guard (DEV
 SINGLE-PARTY SETUP, never real funds; verify_proof stateless
