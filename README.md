@@ -232,7 +232,7 @@ yield: 5 XLM). Full record: `deployments/testnet.json`. Reproduce with
 | services/x402-gateway (mocked demo labelled; live-rpc-events indexer) | 11/11 |
 | scripts (deploy-guard tests) | 4/4 |
 | **Total unit/integration tests** | **185** |
-| Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s; `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
+| Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s (pre-v3 verifier count; current contract suite is 68/68 above); `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
 | Read-only E2E (`cd scripts && npx tsx e2e-readonly-v2.ts`) | 36/36 on 2026-12-25: recorded checkpoint verified on Horizon + live RPC scan of 120,948 ledgers, exit 0 |
 | Recorded tx hashes verified on Horizon | v2 15/15 successful (incl. TTL) |
 | Reconciliation delta | Proof A cashflow 0 stroops vs the live liquid balance; Proof B SOLVENT_WITH_YIELD (1.8662040 XLM accrued on 30 XLM, read 2026-12-25 near ledger 6434593; no APY claimed) |
@@ -259,6 +259,8 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
 | `contracts/yield-vault-adapter` | Deterministic simulated-yield adapter, CI only (v1 deployment); labelled simulated, event topic `sim_yield`. |
 | `contracts/pq-guardian-verifier` | Standalone CAP-87 ML-DSA-65 verifier (fixed context `muxvault-guardian-v1`), independently testable. |
 | `contracts/blend-adapter` | v2, deployed on testnet (proof + sandbox adapters above): real Blend TestnetV2 supply/withdraw behind the deposit/withdraw/redeemable_value interface. |
+| `contracts/ml-dsa-echo-verifier` | Stateless CAP-87 ML-DSA-65 echo verifier (sandbox Step 4, caller-supplied key), deployed on testnet above. |
+| `contracts/solvency-verifier` + `circuits/` | BN254 Groth16 balance-inclusion verifier (sandbox Step 7, dev single-party setup), deployed on testnet above; circuit source in `circuits/solvency_inclusion.circom`. |
 
 ## Scope & limitations (honest)
 
@@ -290,7 +292,7 @@ submitted); `VaultFrozen` was a host-simulation rejection during seeding.
 - `yield_adapter` is set once in the omnibus-vault constructor and is
   immutable (no setter), closing the admin-compromise adapter-swap drain.
 - Single operator key with an expiry ledger; no multi-operator map in
-  Stage 1. Signature variants carry no caller-supplied public key;
+  this testnet build. Signature variants carry no caller-supplied public key;
   verification always uses stored role keys.
 - **RPC event retention:** stock Stellar RPC `getEvents` retains 120,960
   ledgers (~7 days), so the Dec 16 seed events aged out around Dec 23.
@@ -324,6 +326,8 @@ Before any mainnet use:
 - This is an unaudited testnet build; do not custody real funds with it.
 - Formal audit of the Soroban contracts and the CAP-87 ML-DSA-65
   guardian verification path.
+- Multi-party Groth16 ceremony to replace the dev single-party setup
+  before any mainnet use of the solvency verifier.
 - Automated TTL keeper for contract instance/code and persistent
   storage entries, so state archival cannot silently break the vault.
 - Indexer backfill beyond Stellar RPC event retention windows
@@ -361,10 +365,11 @@ its `dist/` through `file:` dependencies):
 cd packages/cap84-kit && npm ci && npm run build && npm test && cd ../..
 cd services/ledger-api && npm ci && npm test && cd ../..
 cd apps/web && npm ci && npm test && npm run build && cd ../..
+cd services/x402-gateway && npm ci && npm test && cd ../..
 cd scripts && npm ci && npm run typecheck && npm test && cd ..
 ```
 
-See `BUILD-REPORT.md` for Stage 1 test counts, wasm sizes/hashes, and
+See `BUILD-REPORT.md` for detailed test counts, wasm sizes/hashes, and
 deviations from the blueprint.
 
 ## License
