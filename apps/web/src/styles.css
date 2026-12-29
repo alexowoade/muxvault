@@ -124,3 +124,56 @@ h1{font-size:20px;margin:0}
 .phase-header .dim{font-weight:400;font-size:12px}
 /* Full contract ids and tx hashes must wrap on phones, not run off-screen. */
 .mono { overflow-wrap: anywhere; }
+
+/* Design audit pass 2026-12-29: hierarchy, readability, live/recorded clarity */
+:root{--bg:#080d1a;--surface:#0f172a;--border:#26334d;--text:#e8eef7;--muted:#a3b1c6;--action:#6ee7a0;--recorded:#7dbbff;--warning:#ffc261}
+body{font-size:16px;line-height:1.6;color:var(--text)}
+.room{width:min(1200px,100%);padding:0 24px 32px}
+.small{font-size:14px}.dim{color:var(--muted)}
+.panel,.stat-card,.generator,.hero-visual,.compare-card{background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.panel{padding:24px;margin-top:24px}
+.panel p,.sandbox .dim.small{max-width:68ch}
+.panel p.small{font-size:16px;line-height:1.65;color:var(--text)}
+h2{font-size:clamp(28px,3vw,32px);line-height:1.2;color:#fff;text-transform:none;letter-spacing:0;margin:0 0 16px}
+h2.hero-title{font-size:clamp(32px,4.2vw,52px)}
+h3,.sandbox h3{font-size:20px;color:#fff;margin:32px 0 12px;padding-top:20px;border-top:1px solid var(--border)}
+.site-header{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--border);padding:8px 0}
+.site-header h1{font-size:24px;margin:0}
+.header-nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.header-nav a{color:var(--text);text-decoration:none}
+.header-cta{padding:10px 16px!important}
+.hero{grid-template-columns:1fr 1fr;gap:32px;align-items:start;padding:40px 0 8px}
+.hero-copy,.hero-visual{width:100%}
+.hero-lede{font-size:16px;max-width:54ch}
+.generator{max-width:none}
+.cta.primary{background:var(--action);color:#06210f;border:0;font-weight:700;box-shadow:none}
+.cta.ghost{color:var(--text);border-color:var(--border)}
+.trust-row{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0 16px;color:var(--muted)}
+.trust-row a{color:var(--muted)}
+.safety-chip,.notice.safety{color:#ffe1a8;background:#2a1d08;border:1px solid var(--warning);border-radius:8px;padding:6px 10px}
+.notice.safety{border-left:4px solid var(--warning);padding:14px 16px;font-size:15px}
+.data-chip{display:inline-block;font:700 12px/1 ui-monospace,monospace;letter-spacing:.08em;border:1px solid;border-radius:999px;padding:5px 9px;margin-bottom:12px}
+.data-chip.live{color:#06210f;background:var(--action);border-color:var(--action)}
+.data-chip.recorded{color:var(--recorded);border-color:var(--recorded);background:#0b1d33}
+.stat-num{font-variant-numeric:tabular-nums}
+.stat-label{color:var(--muted)}
+.timeline{display:grid;gap:10px;max-width:68ch;padding-left:24px;line-height:1.6}
+.compare-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.compare-card{padding:20px}.compare-card.accent{border-color:var(--action)}
+.compare-table{table-layout:fixed}
+.compare-table th:last-child,.compare-table td:last-child{background:rgba(110,231,160,.1);color:#fff;font-weight:600}
+.legend{display:flex;gap:20px;flex-wrap:wrap;margin:8px 0 16px;color:var(--muted)}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.swatch.liquid{background:#2f9e5f}.swatch.yield{background:#14532d;border:1px solid #1a6b3c}.swatch.reserve{background:var(--warning);width:4px}
+.field-label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--text);margin:12px 0}
+.field-label input,.field-label select,.field-label textarea{font-size:16px}
+.short-field{width:180px;max-width:100%}
+button{min-height:44px;padding:10px 16px;font-size:14px;border-radius:8px}
+input,select,textarea{min-height:44px}
+:focus-visible{outline:3px solid var(--recorded);outline-offset:3px}
+.tech-details{display:inline}.tech-details summary{cursor:pointer;color:var(--recorded)}
+.phase-header{font-size:18px;color:#fff;margin-top:40px}
+.phase-header .dim{font-size:14px}
+table{font-size:15px}th{color:var(--muted)}
+a{color:#8fd8ff}
+@media(max-width:900px){.hero,.compare-cards{grid-template-columns:1fr}.site-header{align-items:flex-start;flex-direction:column}.room{padding:0 16px 24px}}

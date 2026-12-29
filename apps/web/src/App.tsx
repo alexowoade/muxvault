@@ -233,30 +233,25 @@ export default function App() {
 
   return (
     <div className="room">
-      <header>
-        <div>
-          <h1>MuxVault <span className="dim">one vault, a deposit address per customer</span></h1>
-          <div className="mono dim small">Stellar testnet · {snapshot.source === "live" ? "live RPC snapshot" : snapshotSourceLabel(snapshot.source) + " (fallback, recorded seed)"}</div>
-          {DATA_MODE === "browser-direct" && <div className="row"><button disabled={liveBusy} onClick={() => void reverifyLive()}>{liveBusy ? "Verifying live…" : "Re-verify live from Testnet RPC"}</button>{liveMsg && <span className="dim small" aria-live="polite">{liveMsg}</span>}</div>}
-        </div>
-        <nav className="row wrap small" aria-label="Repository links">
-          <a href="https://github.com/alexowoade/muxvault" target="_blank" rel="noreferrer">GitHub ↗</a>
-          <a href="https://github.com/alexowoade/muxvault/blob/main/PROOF.md" target="_blank" rel="noreferrer">PROOF.md ↗</a>
-          <a href="https://github.com/alexowoade/muxvault/blob/main/AGENTS.md" target="_blank" rel="noreferrer">AGENTS.md ↗</a>
+      <header className="site-header">
+        <h1>MuxVault</h1>
+        <nav className="header-nav small" aria-label="Main">
+          <a href="#proof">Proof</a>
+          <a href="https://github.com/alexowoade/muxvault/blob/main/PROOF.md" target="_blank" rel="noreferrer">Docs</a>
+          <a href="https://github.com/alexowoade/muxvault" target="_blank" rel="noreferrer">GitHub</a>
+          <span className="badge testnet">TESTNET</span>
+          <a className="cta primary header-cta" href="#sandbox">Try the sandbox</a>
         </nav>
-        <div className="badges">
-          <span className={`badge ${mode}`}>{view.decision.badge}</span>
-          <span className={`badge ${snapshot.frozen ? "frozen" : "open"}`}>
-            {`${mode === "browser" ? "PROOF VAULT" : "VAULT"}: ${snapshot.frozen ? "FROZEN" : "NOT FROZEN"} · ML-DSA-65 GUARDIAN`}
-          </span>
-          
-        </div>
       </header>
-
-      {viewVaultId && <div className="dim small">Vault: <a href={explorerContractUrl(viewVaultId)} target="_blank" rel="noreferrer" className="mono">{viewVaultId}</a></div>}
       <Landing total={snapshot.total} yieldBalance={snapshot.yieldBalance} source={snapshot.source} delta={reconcile?.delta ?? null} />
 
-      <div className="notice" role="note">
+      <div className="notice safety" role="note">
+        <strong>Unaudited testnet build. Not for real funds.</strong>{" "}
+        <span className={`badge ${mode}`}>{view.decision.badge}</span>{" "}
+        <span className={`badge ${snapshot.frozen ? "frozen" : "open"}`}>{`${mode === "browser" ? "PROOF VAULT" : "VAULT"}: ${snapshot.frozen ? "FROZEN" : "NOT FROZEN"} · ML-DSA-65 GUARDIAN`}</span>{" "}
+        <span className="dim">Stellar testnet · {snapshot.source === "live" ? "live RPC snapshot" : snapshotSourceLabel(snapshot.source) + " (fallback, recorded seed)"}</span>
+        {viewVaultId && <> · Vault <a href={explorerContractUrl(viewVaultId)} target="_blank" rel="noreferrer" className="mono" title={viewVaultId}>{truncateAddress(viewVaultId, 10, 8)}</a></>}
+        <br />
         {mode === "browser"
           ? <>VIEWING: VERIFIED PROOF VAULT · <span className="mono">{PROOF_VAULT_CONTRACT_ID}</span> (immutable seed; judge deposits land in the separate Sandbox Vault below)</>
           : mode === "api"
@@ -266,10 +261,17 @@ export default function App() {
 
       <section className="panel" id="operator">
         <h2>Operator control room: pooled liquidity</h2>
+        <span className={`data-chip ${snapshot.source === "live" ? "live" : "recorded"}`}>{snapshot.source === "live" ? "LIVE" : "RECORDED · 2026-12-16"}</span>
+        {DATA_MODE === "browser-direct" && <div className="row wrap"><button disabled={liveBusy} onClick={() => void reverifyLive()}>{liveBusy ? "Verifying live…" : "Re-verify live from Testnet RPC"}</button>{liveMsg && <span className="dim small" aria-live="polite">{liveMsg}</span>}</div>}
         <div className="bar" role="img" aria-label={`liquid ${liquidPct}%`}>
           <div className="bar-liquid" style={{ width: `${liquidPct}%` }} />
           <div className="bar-yield" style={{ width: `${100 - liquidPct}%` }} />
           <div className="bar-reserve" style={{ left: `${reservePct}%` }} title={`reserve floor ${reservePct}%`} />
+        </div>
+        <div className="legend small" aria-label="Liquidity legend">
+          <span><i className="swatch liquid" /> Liquid</span>
+          <span><i className="swatch yield" /> Deployed in Blend</span>
+          <span><i className="swatch reserve" /> Reserve floor {reservePct}%</span>
         </div>
         <div className="grid3 mono">
           <div>liquid<br /><strong>{stroopsToXlm(liquid)} XLM</strong><br /><span className="dim">{formatStroops(snapshot.liquid)} stroops</span></div>
@@ -286,6 +288,7 @@ export default function App() {
       <div className="cols">
         <section className="panel">
           <h2>Customers (CAP-84 W... deposit addresses)</h2>
+          <span className="data-chip recorded">RECORDED · 2026-12-16</span>
           <table>
             <thead><tr><th>id</th><th>label</th><th>W... address</th><th>balance</th></tr></thead>
             <tbody>
@@ -295,7 +298,7 @@ export default function App() {
                   <td>{c.label}</td>
                   <td className="mono">
                     {truncateAddress(c.address)}{" "}
-                    <button onClick={() => void copyText(c.address).then((ok) => setCopiedId(ok ? c.id : null))}>{copiedId === c.id ? "Copied! ✓" : "copy"}</button>
+                    <button onClick={() => void copyText(c.address).then((ok) => setCopiedId(ok ? c.id : null))}>{copiedId === c.id ? "Copied! ✓" : "Copy"}</button>
                   </td>
                   <td className="mono">{stroopsToXlm(BigInt(c.balanceStroops))} XLM<br />
                     <span className="dim">{formatStroops(c.balanceStroops)} stroops</span></td>
@@ -304,9 +307,9 @@ export default function App() {
             </tbody>
           </table>
           <div className="row">
-            <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="new customer label" />
+            <label className="field-label">New customer label<input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="new customer label" /></label>
             <button onClick={() => void provision()}>
-              {mode === "api" ? "provision customer" : mode === "browser" ? "derive local W... (preview only)" : "provision customer (fixture)"}
+              {mode === "api" ? "Provision customer" : mode === "browser" ? "Derive local W... (preview only)" : "Provision customer (fixture)"}
             </button>
           </div>
           {notice && <div className="notice">{notice}</div>}
@@ -314,37 +317,35 @@ export default function App() {
 
         <section className="panel">
           <h2>Reconciliation</h2>
+          <span className="data-chip recorded">RECORDED · 2026-12-16</span>
           {reconcile ? (
             <>
               <div className={`delta ${reconcile.delta === "0" ? "ok" : "bad"}`}>
-                delta {formatStroops(reconcile.delta)} stroops {reconcile.delta === "0" ? "✓ reconciled" : "✗ MISMATCH"}
+                delta {formatStroops(reconcile.delta)} stroops {reconcile.delta === "0" ? "✓ reconciled at seed, 2026-12-16" : "✗ MISMATCH"}
               </div>
               <dl className="mono small">
-                <dt>customers total</dt><dd>{formatStroops(reconcile.customersTotal)}</dd>
-                <dt>{snapshot.source === "fixture" ? "undistributed simulated yield (fixture only)" : snapshot.source === "live" ? "undistributed Blend TestnetV2 yield (accrued)" : "undistributed Blend yield (accrued, recorded)"}</dt><dd>{formatStroops(reconcile.undistributedYield ?? "0")}</dd>
-                <dt>unattributed deposits</dt><dd>{formatStroops(reconcile.unattributed ?? reconcile.undistributed)}</dd>
-                <dt>on-chain total ({reconcile.onChainTotalSource})</dt><dd>{formatStroops(reconcile.onChainTotal)}</dd>
+                <dt>customers total</dt><dd>{formatStroops(reconcile.customersTotal)} stroops</dd>
+                <dt>{snapshot.source === "fixture" ? "undistributed simulated yield (fixture only)" : snapshot.source === "live" ? "undistributed Blend TestnetV2 yield (accrued)" : "undistributed Blend yield (accrued, recorded)"}</dt><dd>{formatStroops(reconcile.undistributedYield ?? "0")} stroops</dd>
+                <dt>unattributed deposits</dt><dd>{formatStroops(reconcile.unattributed ?? reconcile.undistributed)} stroops</dd>
+                <dt>on-chain total ({reconcile.onChainTotalSource})</dt><dd>{formatStroops(reconcile.onChainTotal)} stroops</dd>
                 <dt>receipt hash</dt><dd>{reconcile.receiptHash ? truncateAddress(reconcile.receiptHash, 16, 8) : "none (fixture)"}</dd>
                 <dt>merkle root</dt><dd>{reconcile.merkleRoot ? truncateAddress(reconcile.merkleRoot, 16, 8) : "none (fixture)"}</dd>
               </dl>
-              <button onClick={verifyReconcile}>rebuild + verify receipt locally</button>
+              <button onClick={verifyReconcile}>Rebuild + verify receipt locally</button>
               {verifyMsg && <div className="notice">{verifyMsg}</div>}
             </>
           ) : (
             <div className="notice">reconcile unavailable: {view.reconcileError ?? "not configured"}</div>
           )}
 
-          <h2>Policy red-team</h2>
-          <div className="dim small">No local mock here: policy rejections run against the real Soroban host.</div>
-          <div className="row wrap">
-            <a className="cta primary" href="#sandbox">Run live Soroban simulateTransaction red-team ↓</a>
-          </div>
+          <p className="small"><a href="#sandbox">Policy red-team runs in Sandbox Step 3 ↓</a> No local mock: rejections run against the real Soroban host.</p>
         </section>
       </div>
 
       <div className="cols">
         <section className="panel">
           <h2>{mode === "browser" ? "Verified proof transactions (testnet)" : mode === "api" ? "Entries (SSE live from ledger-api)" : "Entries (fixture)"}</h2>
+          <span className={`data-chip ${mode === "api" ? "live" : "recorded"}`}>{mode === "api" ? "LIVE" : "RECORDED · 2026-12-16"}</span>
           <table>
             <thead><tr><th>kind</th><th>customer</th><th>amount</th><th>tx</th></tr></thead>
             <tbody>
@@ -379,9 +380,9 @@ export default function App() {
           <h2>W... address decoder (dry run)</h2>
           <div className="dim small">Paste a customer W... address to see who a deposit would credit. No payment is made here.{" "}
             <a href="#sandbox">Send a real Testnet deposit in Sandbox Step 2 ↓</a></div>
-          <input value={checkoutW} onChange={(e) => setCheckoutW(e.target.value)} placeholder="W... muxed contract address" className="wide mono" />
-          <input value={checkoutAmt} onChange={(e) => setCheckoutAmt(e.target.value)} placeholder="amount in XLM, e.g. 0.5" className="wide mono" />
-          {checkoutInfo && <div className="notice mono small">{checkoutInfo}</div>}
+          <label className="field-label">W... muxed contract address<input value={checkoutW} onChange={(e) => setCheckoutW(e.target.value)} placeholder="W... muxed contract address" className="wide mono" /></label>
+          <label className="field-label">Amount (XLM)<input value={checkoutAmt} onChange={(e) => setCheckoutAmt(e.target.value)} placeholder="0.5" className="mono short-field" inputMode="decimal" /></label>
+          <div className="notice mono small" aria-live="polite">{checkoutInfo ?? "Decode result will appear here. Paste a W... address above."}</div>
         </section>
       </div>
 

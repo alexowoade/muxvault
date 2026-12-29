@@ -232,6 +232,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
       <h2>
         Judge Sandbox <span className="badge testnet">TESTNET ONLY</span>
       </h2>
+      <div className="notice safety"><strong>Testnet only. Unaudited. Not for real funds.</strong> ZK proof below uses a dev single-party setup.</div>
       <div className="dim small">
         No mainnet switcher exists in this UI. Sandbox vault{" "}
         <span className="mono">{truncateAddress(vaultId, 10, 8)}</span> · deposit token{" "}
@@ -242,25 +243,26 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
       </div>
 
       <div className="row wrap">
-        <label>vault{" "}
+        <label className="field-label">Vault{" "}
           <select value={vaultChoice} onChange={(e) => setVaultChoice(e.target.value as VaultChoice)}>
             <option value="sandbox">{VAULTS.sandbox.label}</option>
             <option value="proof">{VAULTS.proof.label}</option>
           </select>
         </label>
-        <span className="dim small mono">{vaultId}</span>
+        <span className="dim small mono" title={vaultId}>{truncateAddress(vaultId, 10, 8)}</span>
       </div>
       {!depositsAllowed && <div className="notice">Proof vault is immutable: derive/proof/red-team only, deposits disabled so judge funds never pollute cold-clone e2e.</div>}
       <div className="phase-header">Phase I · Onboard &amp; Fund <span className="dim">— CAP-84 W addresses + real Blend yield (steps 1–2)</span></div>
       <h3>1 · Derive a CAP-84 W address (any uint64)</h3>
       <div className="row">
+        <label className="field-label">Customer id
         <input
           value={customerIdInput}
           onChange={(e) => setCustomerIdInput(e.target.value)}
           placeholder="customer id, 0 .. 18446744073709551615"
-          className="mono"
           inputMode="numeric"
-        />
+          className="mono short-field"
+        /></label>
         <button
           onClick={() =>
             setCustomerIdInput(
@@ -268,14 +270,14 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
             )
           }
         >
-          random id
+          Random id
         </button>
       </div>
       {derived ? (
         <div className="notice mono small">
           customer {parsedId.ok ? parsedId.value.toString() : "?"} → {derived}{" "}
-          <button onClick={() => void copyText(derived).then(setCopiedW)}>{copiedW ? "Copied! ✓" : "copy"}</button>{" "}
-          <button onClick={() => setDepositW(derived)}>use for deposit</button>
+          <button onClick={() => void copyText(derived).then(setCopiedW)}>{copiedW ? "Copied! ✓" : "Copy"}</button>{" "}
+          <button onClick={() => setDepositW(derived)}>Use for deposit</button>
           <div className="dim">round-trip verified locally (base vault + id parse back exactly)</div>
         </div>
       ) : (
@@ -289,21 +291,24 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         after getTransaction reports SUCCESS; attribution is claimed only if the SAC event with matching
         to_muxed_id is observed. Burner funds are testnet-only and worthless; do not reuse the burner.
       </div>
+      <label className="field-label">Destination W... address
       <input
         value={depositW}
         onChange={(e) => setDepositW(e.target.value)}
         placeholder="W... destination (blank = derived address above)"
         className="wide mono"
-      />
+      /></label>
       <div className="row">
+        <label className="field-label">Amount (XLM)
         <input
           value={depositAmount}
           onChange={(e) => setDepositAmount(e.target.value)}
-          placeholder="amount in token units, e.g. 1"
-          className="mono"
-        />
+          placeholder="1"
+          className="mono short-field"
+          inputMode="decimal"
+        /></label>
         <button onClick={() => void runBurner()} disabled={burnerRunning || !depositsAllowed}>
-          {burnerRunning ? "running…" : "fund burner + deposit"}
+          {burnerRunning ? "Running…" : "Fund burner + deposit"}
         </button>
       </div>
       {burner && (
@@ -358,7 +363,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
                   }).finally(() => setBurnerRunning(false));
                 }}
               >
-                re-check attribution
+                Re-check attribution
               </button>
             </div>
           )}
@@ -370,9 +375,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
       <div className="phase-header">Phase II · Govern &amp; Monetize <span className="dim">— policy gate, ML-DSA-65 guardian, x402 settlement (steps 3, 4, 5)</span></div>
       <h3>3 · Live policy red-team (simulateTransaction)</h3>
       <div className="dim small">
-        Four rejections simulated by the real host against the deployed vault (unsigned, auth-recording,
-        nothing submitted): ExceedsMaxTx #10, RecipientNotAllowlisted #9, ReserveFloorBreach #12,
-        AmountNotPositive #8. VaultFrozen #7 is not live-triggerable without actually freezing the vault,
+        Four rejections simulated by the real host against the deployed vault (unsigned, auth-recording, nothing submitted). <details className="tech-details"><summary>Technical details: error codes</summary>ExceedsMaxTx #10, RecipientNotAllowlisted #9, ReserveFloorBreach #12, AmountNotPositive #8.</details> VaultFrozen #7 is not live-triggerable without actually freezing the vault,
         which this UI refuses to do. Recorded (not live): guardian freeze{" "}
         <a href={explorerTxUrl("11f452ee50a109b850d636e655eb06c8a7d2b08675d49c0282ffe929f9c38f4b") ?? "#"} target="_blank" rel="noreferrer" className="mono">11f452ee…</a>{" "}
         → payout simulation Error(Contract, #7) VaultFrozen → admin unfreeze{" "}
@@ -380,7 +383,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
       </div>
       <div className="row">
         <button onClick={() => void runRedTeam()} disabled={redTeamRunning}>
-          {redTeamRunning ? "simulating…" : "run live red-team"}
+          {redTeamRunning ? "Simulating…" : "Run live red-team"}
         </button>
       </div>
       {redTeamMeta && <div className="notice mono small">{redTeamMeta}</div>}
@@ -406,8 +409,8 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
       )}
 
       <h3>4 · CAP-87 ML-DSA-65 browser sign + tamper (live Soroban simulateTransaction)</h3>
-      <div className="dim small">Generates a fresh ML-DSA-65 key in your browser, signs a freeze-check challenge, and verifies it live on Soroban via simulateTransaction (a throwaway key, not the vault guardian) against the stateless companion echo verifier <a href={explorerContractUrl(ML_DSA_ECHO_VERIFIER_ID)} target="_blank" rel="noreferrer">{ML_DSA_ECHO_VERIFIER_ID}</a> (caller-supplied key, never authorization): valid signature returns OK, 1-byte tamper returns REJECTED. The production guardian verifier stays locked to its stored guardian key and is never rotated here.</div>
-      <div className="row"><button disabled={mldsaRunning} onClick={() => { setMldsaRunning(true); try { const d = runMlDsaDemo(burner?.ledger ?? 0); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper 1 byte verify ${d.tamperVerify} (expected false) · simulating on Soroban host...`); void simulateEchoVerify(config, d, false).then(async (ok) => { const bad = await simulateEchoVerify(config, d, true); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper local ${d.tamperVerify} · ${ok} · tampered: ${bad}`); }).catch((e) => setMldsaMsg(`local ok, host simulate failed: ${String(e)}`)).finally(() => setMldsaRunning(false)); } catch (e) { setMldsaMsg(String(e)); setMldsaRunning(false); } }}>{mldsaRunning ? "running ML-DSA..." : "generate key + sign + tamper test"}</button></div>
+      <div className="dim small">Generates a fresh ML-DSA-65 key in your browser, signs a freeze-check challenge, and verifies it live on Soroban via simulateTransaction (a throwaway key, not the vault guardian) against the stateless companion echo verifier <a href={explorerContractUrl(ML_DSA_ECHO_VERIFIER_ID)} target="_blank" rel="noreferrer" title={ML_DSA_ECHO_VERIFIER_ID}>{truncateAddress(ML_DSA_ECHO_VERIFIER_ID, 10, 8)}</a> (caller-supplied key, never authorization): valid signature returns OK, 1-byte tamper returns REJECTED. The production guardian verifier stays locked to its stored guardian key and is never rotated here.</div>
+      <div className="row"><button disabled={mldsaRunning} onClick={() => { setMldsaRunning(true); try { const d = runMlDsaDemo(burner?.ledger ?? 0); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper 1 byte verify ${d.tamperVerify} (expected false) · simulating on Soroban host...`); void simulateEchoVerify(config, d, false).then(async (ok) => { const bad = await simulateEchoVerify(config, d, true); setMldsaMsg(`publicKey ${d.publicKey.length} bytes · signature ${d.signature.length} bytes · local verify ${d.localVerify} · tamper local ${d.tamperVerify} · ${ok} · tampered: ${bad}`); }).catch((e) => setMldsaMsg(`local ok, host simulate failed: ${String(e)}`)).finally(() => setMldsaRunning(false)); } catch (e) { setMldsaMsg(String(e)); setMldsaRunning(false); } }}>{mldsaRunning ? "Running ML-DSA..." : "Generate key + sign + tamper test"}</button></div>
       {mldsaMsg && <div className="notice mono small">{mldsaMsg}</div>}
 
       <h3>5 · x402 AI-agent pay-per-call unlock (live testnet)</h3>
@@ -425,7 +428,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
           } else setX402Msg(`x402 settlement not claimed: ${final.detail} tx ${final.txHash ?? "none"}`);
         } catch (e) { setX402Msg(`x402 failed: ${e instanceof Error ? e.message : String(e)}`); }
         finally { setX402Running(false); }
-      })(); }}>{x402Running ? "running x402..." : "run live x402 agent call"}</button></div>
+      })(); }}>{x402Running ? "Running x402..." : "Run live x402 agent call"}</button></div>
       {x402Msg && <pre className="notice mono small proof-json">{x402Msg}</pre>}
       {x402TxHash && <div className="dim small">settlement tx: <a href={explorerTxUrl(x402TxHash) ?? undefined} target="_blank" rel="noreferrer">{x402TxHash}</a></div>}
       <div className="phase-header">Phase III · Audit &amp; Prove <span className="dim">— Merkle inclusion + BN254 Groth16 private balance proof (steps 6, 7)</span></div>
@@ -437,6 +440,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         (snake_case accepted).
       </div>
       <div className="row wrap">
+        <label className="field-label">Proof customer
         <select
           value={proofCustomer || customers[0]?.id || ""}
           onChange={(e) => setProofCustomer(e.target.value)}
@@ -446,29 +450,30 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
               customer {c.id} ({c.label}) — {stroopsToXlm(BigInt(c.balanceStroops))} XLM ({formatStroops(c.balanceStroops)} stroops)
             </option>
           ))}
-        </select>
-        <button onClick={() => void buildAndVerifyProof()}>build + verify proof</button>
-        <button onClick={() => void tamperDemo()}>tamper check (+1 stroop)</button>
+        </select></label>
+        <button onClick={() => void buildAndVerifyProof()}>Build + verify proof</button>
+        <button onClick={() => void tamperDemo()}>Tamper check (+1 stroop)</button>
       </div>
       {proof && (
         <pre className="mono small proof-json">{JSON.stringify(proof, null, 2)}</pre>
       )}
+      <label className="field-label">Paste proof JSON
       <textarea
         value={pastedProof}
         onChange={(e) => setPastedProof(e.target.value)}
         placeholder='paste proof JSON {"vault":"C...","customer":"1","balance":"...","merkle_root":"...","siblings":[...]}'
         className="wide mono"
         rows={4}
-      />
+      /></label>
       <div className="row">
-        <button onClick={() => void verifyPasted()}>verify pasted proof</button>
+        <button onClick={() => void verifyPasted()}>Verify pasted proof</button>
       </div>
       {proofMsg && <div className="notice mono small">{proofMsg}</div>}
 
       <h3>7 · Proof C · BN254 Groth16 private balance threshold on Soroban host</h3>
-      <div className="dim small">{ZK_LABEL}. Proves "I hold at least 500,000,000 stroops inside the live Proof Vault root" without revealing which customer or the exact balance. It does not prove vault solvency: the operator posts the root, and Proof A / Proof B cover the vault totals. Tree depth 10, so one root holds up to 1,024 customers. Root is built from the real Proof Vault seed balances (110 + 80 XLM) with private random salts, anchored on-chain; embedded proof verified live via simulateTransaction against <a href={explorerContractUrl(SOLVENCY_VERIFIER_ID)} target="_blank" rel="noreferrer">{SOLVENCY_VERIFIER_ID}</a>; tampering the threshold by +1 stroop must return Ok(false). Anchored-root + nullifier replay guard: the live nullifier was already spent on-chain in consume tx <a href={explorerTxUrl(ZK_CONSUME_TX) ?? undefined} target="_blank" rel="noreferrer">{ZK_CONSUME_TX}</a>, so replaying verify_and_consume must reject Error(Contract, #4) NullifierAlreadySpent and a flipped root must reject Error(Contract, #3) RootMismatch (simulate only, click as often as you like).</div>
+      <div className="dim small">{ZK_LABEL}. Proves "I hold at least 500,000,000 stroops inside the live Proof Vault root" without revealing which customer or the exact balance. It does not prove vault solvency: the operator posts the root, and Proof A / Proof B cover the vault totals. Tree depth 10, so one root holds up to 1,024 customers. Root is built from the real Proof Vault seed balances (110 + 80 XLM) with private random salts, anchored on-chain; embedded proof verified live via simulateTransaction against <a href={explorerContractUrl(SOLVENCY_VERIFIER_ID)} target="_blank" rel="noreferrer" title={SOLVENCY_VERIFIER_ID}>{truncateAddress(SOLVENCY_VERIFIER_ID, 10, 8)}</a>; tampering the threshold by +1 stroop must return Ok(false). Anchored-root + nullifier replay guard: the live nullifier was already spent on-chain in consume tx <a href={explorerTxUrl(ZK_CONSUME_TX) ?? undefined} target="_blank" rel="noreferrer" title={ZK_CONSUME_TX}>{truncateAddress(ZK_CONSUME_TX, 10, 8)}</a>, so replaying verify_and_consume must reject Error(Contract, #4) NullifierAlreadySpent and a flipped root must reject Error(Contract, #3) RootMismatch (simulate only, click as often as you like).</div>
       <div className="row wrap">
-        <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating verify_proof on Soroban host..."); void simulateZkVerify(config, false).then((r) => setZkMsg(r.detail)).catch((e) => setZkMsg(`ZK simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>{zkRunning ? "running ZK..." : "Verify BN254 Groth16 proof on Soroban"}</button>
+        <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating verify_proof on Soroban host..."); void simulateZkVerify(config, false).then((r) => setZkMsg(r.detail)).catch((e) => setZkMsg(`ZK simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>{zkRunning ? "Running ZK..." : "Verify BN254 Groth16 proof on Soroban"}</button>
         <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating tampered threshold (+1 stroop)..."); void simulateZkVerify(config, true).then((r) => setZkMsg(`tamper threshold (+1 stroop): ${r.detail}`)).catch((e) => setZkMsg(`ZK simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>Tamper threshold (+1 stroop)</button>
         <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating verify_and_consume replay (spent nullifier)..."); void simulateZkConsume(config, "replay").then((r) => setZkMsg(r.detail)).catch((e) => setZkMsg(`ZK consume simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>Replay spent nullifier (expect #4)</button>
         <button disabled={zkRunning} onClick={() => { setZkRunning(true); setZkMsg("simulating verify_and_consume flipped root..."); void simulateZkConsume(config, "rootMismatch").then((r) => setZkMsg(r.detail)).catch((e) => setZkMsg(`ZK consume simulate failed: ${String(e)}`)).finally(() => setZkRunning(false)); }}>Flipped root (expect #3)</button>

@@ -50,8 +50,9 @@ function FlowDiagram() {
       <g aria-label="ML-DSA-65 guardian, freeze only">
         <path d="M355 200 L355 224" className="flow-line" />
         <path d="M355 220 l38 10 v20 c0 18 -16 30 -38 38 c-22 -8 -38 -20 -38 -38 v-20 z" className="flow-box" />
-        <text x="355" y="250" textAnchor="middle" className="flow-text" fontSize="11">ML-DSA-65</text>
-        <text x="355" y="266" textAnchor="middle" className="flow-dim" fontSize="9">guardian · freeze only</text>
+        <text x="355" y="246" textAnchor="middle" className="flow-text" fontSize="11">ML-DSA-65</text>
+        <text x="355" y="260" textAnchor="middle" className="flow-dim" fontSize="9">guardian</text>
+        <text x="355" y="272" textAnchor="middle" className="flow-dim" fontSize="9">freeze only</text>
       </g>
       <rect x="460" y="112" width="72" height="76" rx="12" className="flow-box" />
       <text x="496" y="146" textAnchor="middle" className="flow-text">Blend</text>
@@ -78,7 +79,7 @@ function WGenerator({ id, setId }: { id: string; setId: (v: string) => void }) {
           onChange={(e) => { setId(e.target.value); setCopied(false); }} aria-label="Customer id" />
         <button disabled={!result.address}
           onClick={() => { if (result.address) void copyText(result.address).then(setCopied); }}>
-          {copied ? "Copied! ✓" : "copy W address"}
+          {copied ? "Copied! ✓" : "Copy W address"}
         </button>
       </div>
       <div className="mono small gen-out" aria-live="polite">
@@ -91,6 +92,7 @@ function WGenerator({ id, setId }: { id: string; setId: (v: string) => void }) {
 
 export interface LandingProps { total: string; yieldBalance: string; source: string; delta: string | null; }
 
+function xlm2(stroops: string) { const v = BigInt(stroops); const whole = v / 10000000n; const cents = (v % 10000000n) / 100000n; return `${whole.toLocaleString("en-US")}.${cents.toString().padStart(2, "0")}`; }
 export default function Landing({ total, yieldBalance, source, delta }: LandingProps) {
   const [custId, setCustId] = useState("42");
   const [copiedSnippet, setCopiedSnippet] = useState(false);
@@ -103,21 +105,24 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
       <section className="hero" id="top">
         <div className="hero-copy">
           <div className="eyebrow">STELLAR TESTNET · CAP-84 + CAP-87 · PROTOCOL 30</div>
-          <h2 className="hero-title">1,000,000 customers.<br />1 contract.<br /><span className="grad">0 rent</span> per deposit address.</h2>
+          <h2 className="hero-title">Built for 1,000,000 customers.<br />1 contract.<br /><span className="grad">0 rent</span> per deposit address.</h2>
           <p className="hero-lede">
             Customer forgot the memo. MuxVault still knows whose money arrived.
             Built for a fintech or anchor receiving deposits from many customers:
             every customer gets their own <span className="mono">W...</span> deposit
             address, funds pool in one vault, and idle float sweeps to real Blend yield.
-            Vault totals reconcile publicly (delta 0), and a customer can privately prove a
-            balance of at least X (BN254 Groth16 ZK, operator-anchored root). No memos, no million reserves. Unaudited testnet build.
+            Vault totals reconcile publicly (delta 0 at seed, 2026-12-16), and a customer can privately prove a
+            balance of at least X (BN254 Groth16 ZK, operator-anchored root, up to 1,024 customers per root). No memos, no million reserves.
           </p>
           <div className="row wrap hero-ctas">
-            <a className="cta primary" href="#sandbox">Verify in 60 seconds: Judge Sandbox →</a>
-            <a className="cta ghost" href="https://youtu.be/ktcTQQFa310" target="_blank" rel="noreferrer">Watch 65-second cut</a>
-            <a className="cta ghost" href="https://youtu.be/DwBa2HwIaMM" target="_blank" rel="noreferrer">Watch full flow (2:20)</a>
-            <a className="cta ghost" href="https://github.com/alexowoade/muxvault/actions/workflows/ci.yml" target="_blank" rel="noreferrer">CI ran Node + Rust</a>
-            <a className="cta ghost" href="#proof">See the proof</a>
+            <a className="cta primary" href="#sandbox">Try the sandbox</a>
+            <a className="cta ghost" href="https://youtu.be/ktcTQQFa310" target="_blank" rel="noreferrer">Watch the 65-second demo</a>
+          </div>
+          <div className="trust-row small" aria-label="Trust links">
+            <span className="safety-chip">Unaudited · Testnet only · Not for real funds</span>
+            <a href="https://github.com/alexowoade/muxvault/actions/workflows/ci.yml" target="_blank" rel="noreferrer">CI ran Node + Rust</a>
+            <a href="https://youtu.be/DwBa2HwIaMM" target="_blank" rel="noreferrer">Full flow (2:20)</a>
+            <a href="#proof">See the proof</a>
           </div>
           <WGenerator id={custId} setId={setCustId} />
         </div>
@@ -125,15 +130,25 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
       </section>
 
       <section className="stat-grid" aria-label="Proof numbers">
-        <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(total))} XLM</div><div className="stat-label">vault total</div><div className="dim small">{sourceNote}</div></div>
-        <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(yieldBalance))} XLM</div><div className="stat-label">in Blend yield</div><div className="dim small">{yieldNote(source, yieldBalance)}</div></div>
-        <div className="stat-card accent"><div className="stat-num">delta {delta === null ? "—" : formatStroops(delta)}</div><div className="stat-label">stroops, reconciled</div><div className="dim small">Proof A: recorded cashflow vs vault balance, seed 2026-12-16</div></div>
-        <div className="stat-card"><div className="stat-num">189</div><div className="stat-label">tests passing</div><div className="dim small">contracts 68 · kit 42 · api 36 · web 24 · x402 11 · scripts 8</div></div>
+        <div className="stat-card"><span className={`data-chip ${source === "live" ? "live" : "recorded"}`}>{source === "live" ? "LIVE" : "RECORDED · 2026-12-16"}</span><div className="stat-num">{xlm2(total)} XLM</div><div className="stat-label">vault total</div><div className="dim small">{stroopsToXlm(BigInt(total))} XLM · {formatStroops(total)} stroops · {sourceNote}</div></div>
+        <div className="stat-card"><span className={`data-chip ${source === "live" ? "live" : "recorded"}`}>{source === "live" ? "LIVE" : "RECORDED · 2026-12-16"}</span><div className="stat-num">{xlm2(yieldBalance)} XLM</div><div className="stat-label">deployed in Blend</div><div className="dim small">{stroopsToXlm(BigInt(yieldBalance))} XLM deployed, including 30 XLM principal · {yieldNote(source, yieldBalance)}</div></div>
+        <div className="stat-card accent"><span className="data-chip recorded">RECORDED · 2026-12-16</span><div className="stat-num">delta {delta === null ? "—" : formatStroops(delta)}</div><div className="stat-label">stroops, reconciled at seed</div><div className="dim small">Delta 0 at seed, 2026-12-16. Proof A: recorded cashflow vs vault balance. Live total above includes later Blend accrual, so it is higher.</div></div>
+        <div className="stat-card"><span className="data-chip live">CI</span><div className="stat-num">189</div><div className="stat-label">tests passing</div><div className="dim small">contracts 68 · kit 42 · api 36 · web 24 · x402 11 · scripts 8</div></div>
       </section>
 
       <section className="panel" id="blend-usdc">
         <h2>BlendUSDC instance proven</h2>
-        <p className="small">Same vault code, second testnet instance in BlendUSDC, Blend's test token: deposits 120 + 80 to customer W addresses, payout 10, three policy rejections, sweep 50 to Blend, recall 20, guardian freeze proof, reconciliation delta 0, accrued 187 stroops measured. Vault CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ. BlendUSDC is never plain USDC. Circle mainnet USDC remains the production configuration path, not yet proven.</p>
+        <span className="data-chip recorded">RECORDED · TESTNET</span>
+        <p className="small">Same vault code, second testnet instance in BlendUSDC, Blend's test token.</p>
+        <ol className="timeline small">
+          <li><strong>Deposits</strong> 120 + 80 BlendUSDC to customer W addresses</li>
+          <li><strong>Payout</strong> 10 BlendUSDC under policy</li>
+          <li><strong>Policy</strong> three rejections: max transaction, unlisted recipient, reserve floor</li>
+          <li><strong>Blend</strong> sweep 50, recall 20, accrued 187 stroops measured</li>
+          <li><strong>Guardian</strong> freeze proof, frozen payout rejected, then unfrozen</li>
+          <li><strong>Reconciliation</strong> delta 0 stroops</li>
+        </ol>
+        <p className="small">Vault <a href={explorer("CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ")} target="_blank" rel="noreferrer" className="mono" title="CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ">CBC34A4X…2GWQZ</a>. BlendUSDC is never plain USDC. Circle mainnet USDC remains the production configuration path, not yet proven.</p>
       </section>
 
       <section className="panel" id="market">
@@ -145,6 +160,14 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
           trustline) before any deposit arrives: 15,000 XLM locked at 10,000 customers.
           A MuxVault W address locks 0 XLM per customer address.
         </p>
+        <div className="compare-cards" aria-label="Locked reserve comparison">
+          <div className="compare-card"><div className="stat-num">1.5 XLM</div><div className="stat-label">locked per classic customer account</div><p className="small">Account plus one USDC trustline. 15,000 XLM locked at 10,000 customers.</p></div>
+          <div className="compare-card accent"><div className="stat-num">0 XLM</div><div className="stat-label">locked per MuxVault W address</div><p className="small">Derived locally from vault plus customer id. No ledger entry per customer.</p></div>
+        </div>
+      </section>
+
+      <section className="panel" id="pricing">
+        <h2>Proposed pricing</h2>
         <p className="small">
           Proposed pricing, not claimed revenue: self-host free under MIT; hosted operator
           service $49/month up to 10,000 active customer addresses, $0.001 per proof or
@@ -155,17 +178,18 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
 
       <section className="panel" id="proof">
         <h2>Proof, not promises</h2>
+        <span className="data-chip recorded">RECORDED · 2026-12-16</span>
         <p className="small">
           Two customers deposited 120 + 80 XLM to their own W addresses into one vault; 10 paid out
           under policy, 50 swept to real Blend, 20 recalled, ML-DSA-65 guardian froze the vault,
-          a frozen payout was rejected, then unfrozen. Cashflow delta 0, surplus yield accrued on top.
+          a frozen payout was rejected, then unfrozen. Cashflow delta 0 at seed, 2026-12-16, surplus yield accrued on top.
           Design capacity is a million-plus u64 ids derived locally; that is capacity, not claimed users.
         </p>
         <div className="small">
           Verified Proof Vault (immutable seed, do not deposit):{" "}
-          <a href={explorer(PROOF_VAULT)} target="_blank" rel="noreferrer" className="mono">{PROOF_VAULT}</a><br />
+          <a href={explorer(PROOF_VAULT)} target="_blank" rel="noreferrer" className="mono" title={PROOF_VAULT}>{truncateAddress(PROOF_VAULT, 10, 8)}</a><br />
           Judge Sandbox Vault (identical WASM, deposits land here):{" "}
-          <a href={explorer(SANDBOX_VAULT)} target="_blank" rel="noreferrer" className="mono">{SANDBOX_VAULT}</a>
+          <a href={explorer(SANDBOX_VAULT)} target="_blank" rel="noreferrer" className="mono" title={SANDBOX_VAULT}>{truncateAddress(SANDBOX_VAULT, 10, 8)}</a>
         </div>
         <div className="small row wrap" aria-label="Proof transaction explorer links">
           {([["deposit 120","815257efa0193c88887d2a154ddbb61e133014ded607cab2f48c4a17f6a2c543"],["deposit 80","362ad9eb82442c17679c890a10eca1f78d7c9980fb874ad9af90ef7c8decf62c"],["payout 10","eeb69afe3aaad88fbcb0bf4f58e865a9995dd77c1c9f7bc223a5bd7ad40a9210"],["Blend sweep 50","0d7f4978a9c913bf4e305fbbb102c32f0904ff09fc80f8d4a37386c6e085ab1a"],["recall 20","e2d8cbf63b14569963c19dca0b2ed74a11fcfb3b87cc2ded2222be0d264d3012"],["ML-DSA freeze","11f452ee50a109b850d636e655eb06c8a7d2b08675d49c0282ffe929f9c38f4b"],["unfreeze","146ee69b3007e5b50c7f626c3b5de1c59736ea8bdcc3f012820dba58cbaf3d41"]] as const).map(([label,hash]) => (
@@ -201,28 +225,28 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
             <tr><td>New customer deposit address</td><td className="mono"><strong>0 rent, 0 reserve</strong></td><td>Derived locally (vault + u64 id); no ledger entry created.</td></tr>
             <tr><td>On-chain footprint</td><td className="mono">1 vault + 1 adapter + 1 verifier</td><td>TTL rent paid once, however many customers.</td></tr>
             <tr><td>Deposit</td><td className="mono">1 SAC transfer fee</td><td>Sender-paid (measured 6,497 stroops); attribution in the event.</td></tr>
-            <tr><td>Idle pool</td><td className="mono">+1,810 accrued total at seed · +1,380 / 35s measured</td><td>Real Blend TestnetV2 accrual. Testnet measurement, not a rate promise.</td></tr>
+            <tr><td>Idle pool</td><td className="mono">+1,810 stroops accrued total at seed · +1,380 stroops / 35s measured</td><td>Real Blend TestnetV2 accrual. Testnet measurement, not a rate promise.</td></tr>
           </tbody>
         </table>
       </section>
 
       <section className="panel" id="compare">
         <h2>Against the alternatives</h2>
-        <table>
+        <table className="compare-table">
           <thead><tr><th></th><th>Per-customer contracts</th><th>One classic account (memos / M...)</th><th>MuxVault</th></tr></thead>
           <tbody>
             <tr><td>Address per customer</td><td>Yes, reserve + rent each</td><td>No, shared + memo</td><td>Yes, 0 rent</td></tr>
             <tr><td>Attribution failure</td><td>Funds fragment</td><td>Wrong memo = unattributed</td><td>Id inside the address</td></tr>
             <tr><td>Liquidity</td><td>Fragmented, N sweeps</td><td>Pooled</td><td>Pooled, one Blend sweep</td></tr>
-            <tr><td>Payout policy</td><td>Per contract</td><td>Off-chain only — no Soroban reserve floor, allowlist, or CAP-87 ML-DSA-65 guardian freeze</td><td>On-chain + PQ freeze</td></tr>
+            <tr><td>Payout policy</td><td>Per contract</td><td>Off-chain only</td><td>On-chain + PQ freeze</td></tr>
             <tr><td>Verifiable balance</td><td>Read their contract</td><td>Trust the database</td><td>Merkle proof</td></tr>
           </tbody>
         </table>
       </section>
 
       <section className="panel" id="integrate">
-        <h2>Integrate in 10 lines</h2>
-        <pre className="proof-json mono small">{snippet}</pre><button onClick={() => void copyText(snippet).then(setCopiedSnippet)}>{copiedSnippet ? "Copied! \u2713" : "copy snippet"}</button>
+        <h2>Integrate: derive and deposit</h2>
+        <pre className="proof-json mono small">{snippet}</pre><button onClick={() => void copyText(snippet).then(setCopiedSnippet)}>{copiedSnippet ? "Copied! \u2713" : "Copy snippet"}</button>
         <div className="dim small">
           Agent platforms: the x402 gateway turns the same W address into a metered pay-per-call
           unlock (402, deposit, unlock), live-run against the sandbox; mocked demo stays labelled mocked.
