@@ -19,7 +19,8 @@ forget, no rent per customer, books reconciled to the last stroop.
    delta 0 at https://muxvault.pages.dev
 2. **Try it:** derive customer 42's own deposit address in the Judge
    Sandbox at https://muxvault.pages.dev/#sandbox
-3. **Watch the full flow (2:20):** https://youtu.be/DwBa2HwIaMM
+3. **Watch the 65-second cut:** https://youtu.be/ktcTQQFa310
+   Full flow (2:20): https://youtu.be/DwBa2HwIaMM
 4. **CI already ran Node and Rust for you:** click the CI badge above.
    CI covers the offline suites; the live testnet E2E stays out of CI
    so public RPC throttling cannot turn CI red.
@@ -32,6 +33,33 @@ Deeper checks, only if you want them:
   (Node 24 plus Rust; 185 tests plus live testnet E2E, 3 to 7 minutes)
 
 Testnet only. Unaudited. No users, revenue or APY claimed.
+
+## Why this market hurts
+
+SEP-29 exists because users often forget the memo on pooled deposits,
+which can mean lost funds and manual support work. Stellar's own
+Protocol 30 post puts the contract version plainly: one contract per
+customer "works for ten customers. It doesn't work for a million."
+CAP-84 lets one contract carry a customer ID in the address itself.
+Sources: [Stellar pooled accounts guide](https://developers.stellar.org/docs/build/guides/transactions/pooled-accounts-muxed-accounts-memos),
+[Introducing Bell, Protocol 30](https://stellar.org/blog/developers/introducing-bell-protocol-30-on-stellar).
+
+## Unit economics and proposed pricing
+
+A classic Stellar account per customer locks a minimum balance of
+1 XLM, plus 0.5 XLM for one USDC trustline: **1.5 XLM locked per
+customer** before any deposit arrives. That is 15,000 XLM locked at
+10,000 customers and 1,500,000 XLM locked at 1,000,000 customers.
+Reserve is recoverable, not a fee, but it is capital the operator
+cannot use. A MuxVault W address is derived locally and locks
+**0 XLM per customer address**. Source:
+[Stellar lumens and reserves](https://developers.stellar.org/docs/learn/fundamentals/lumens).
+
+Proposed pricing, not claimed revenue: self-host free under MIT;
+hosted operator service $49/month for up to 10,000 active customer
+addresses, $0.001 per proof or reconciliation API call over x402,
+and an optional 10% share of measured yield only. No customers or
+revenue are claimed today.
 
 Imagine a bank with a million customers. Giving
 every customer their own on-chain account costs rent for every single

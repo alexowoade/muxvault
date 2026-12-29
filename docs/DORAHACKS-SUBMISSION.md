@@ -12,6 +12,7 @@ Paste-ready text. Deadline extended to 2027-01-01 17:00 UTC (18:00 WAT).
 - **Repository:** https://github.com/alexowoade/muxvault
 - **Proof page:** https://github.com/alexowoade/muxvault/blob/main/PROOF.md
 - **Demo video:** https://youtu.be/DwBa2HwIaMM
+- **65-second cut:** https://youtu.be/ktcTQQFa310
 - **Network:** Stellar testnet (Protocol 30)
 - **Licence:** MIT
 
@@ -19,12 +20,23 @@ Paste-ready text. Deadline extended to 2027-01-01 17:00 UTC (18:00 WAT).
 
 **Verify in 60 seconds.** Live vault and reconciliation delta 0:
 https://muxvault.pages.dev · Judge Sandbox:
-https://muxvault.pages.dev/#sandbox · Watch the flow (2:20):
-https://youtu.be/DwBa2HwIaMM · CI already ran Node and Rust:
+https://muxvault.pages.dev/#sandbox · Watch the 65-second cut:
+https://youtu.be/ktcTQQFa310 · Full flow (2:20): https://youtu.be/DwBa2HwIaMM · CI already ran Node and Rust:
 https://github.com/alexowoade/muxvault/actions/workflows/ci.yml
 (CI covers the offline suites; live testnet E2E is in the full local
 check.) Node only, no Rust: `./scripts/verify-all.sh --quick`.
 Full proof: `./scripts/verify-all.sh` (185 tests plus live E2E).
+
+**Market and pricing.** SEP-29 exists because users often forget the memo
+on pooled deposits, which can mean lost funds and manual support work.
+One contract per customer works for ten customers, not a million. A
+classic account per customer locks 1.5 XLM (account plus one USDC
+trustline) before any deposit arrives: 15,000 XLM locked at 10,000
+customers. A MuxVault W address locks 0 XLM per customer address.
+Proposed pricing, not claimed revenue: self-host free under MIT; hosted
+operator service $49/month up to 10,000 active customer addresses,
+$0.001 per proof or reconciliation API call over x402, optional 10%
+share of measured yield only. No customers or revenue claimed today.
 
 **The problem.** An exchange, anchor or fintech that takes deposits for many
 customers has two poor options on Stellar. An account or contract per

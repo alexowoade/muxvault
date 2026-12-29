@@ -114,7 +114,8 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
           </p>
           <div className="row wrap hero-ctas">
             <a className="cta primary" href="#sandbox">Verify in 60 seconds: Judge Sandbox →</a>
-            <a className="cta ghost" href="https://youtu.be/DwBa2HwIaMM" target="_blank" rel="noreferrer">Watch the flow (2:20)</a>
+            <a className="cta ghost" href="https://youtu.be/ktcTQQFa310" target="_blank" rel="noreferrer">Watch 65-second cut</a>
+            <a className="cta ghost" href="https://youtu.be/DwBa2HwIaMM" target="_blank" rel="noreferrer">Watch full flow (2:20)</a>
             <a className="cta ghost" href="https://github.com/alexowoade/muxvault/actions/workflows/ci.yml" target="_blank" rel="noreferrer">CI ran Node + Rust</a>
             <a className="cta ghost" href="#proof">See the proof</a>
           </div>
@@ -128,6 +129,23 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
         <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(yieldBalance))} XLM</div><div className="stat-label">in Blend yield</div><div className="dim small">{yieldNote(source, yieldBalance)}</div></div>
         <div className="stat-card accent"><div className="stat-num">delta {delta === null ? "—" : formatStroops(delta)}</div><div className="stat-label">stroops, reconciled</div><div className="dim small">Proof A: recorded cashflow vs vault balance, seed 2026-12-16</div></div>
         <div className="stat-card"><div className="stat-num">185</div><div className="stat-label">tests passing</div><div className="dim small">contracts 68 · kit 42 · api 36 · web 24 · x402 11 · scripts 4</div></div>
+      </section>
+
+      <section className="panel" id="market">
+        <h2>Why this market hurts</h2>
+        <p className="small">
+          SEP-29 exists because users often forget the memo on pooled deposits, which can mean
+          lost funds and manual support work. One contract per customer works for ten customers,
+          not a million. A classic account per customer locks 1.5 XLM (account plus one USDC
+          trustline) before any deposit arrives: 15,000 XLM locked at 10,000 customers.
+          A MuxVault W address locks 0 XLM per customer address.
+        </p>
+        <p className="small">
+          Proposed pricing, not claimed revenue: self-host free under MIT; hosted operator
+          service $49/month up to 10,000 active customer addresses, $0.001 per proof or
+          reconciliation API call over x402, optional 10% share of measured yield only.
+          No customers or revenue claimed today.
+        </p>
       </section>
 
       <section className="panel" id="proof">
