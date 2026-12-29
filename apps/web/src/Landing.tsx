@@ -105,14 +105,17 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
           <div className="eyebrow">STELLAR TESTNET · CAP-84 + CAP-87 · PROTOCOL 30</div>
           <h2 className="hero-title">1,000,000 customers.<br />1 contract.<br /><span className="grad">0 rent</span> per deposit address.</h2>
           <p className="hero-lede">
-            Built for Stellar exchanges, anchors, fintech treasuries and x402 AI-agent
-            platforms: every customer gets their own <span className="mono">W...</span> deposit
+            Customer forgot the memo. MuxVault still knows whose money arrived.
+            Built for a fintech or anchor receiving deposits from many customers:
+            every customer gets their own <span className="mono">W...</span> deposit
             address, funds pool in one vault, and idle float sweeps to real Blend yield.
             Vault totals reconcile publicly (delta 0), and a customer can privately prove a
             balance of at least X (BN254 Groth16 ZK, operator-anchored root). No memos, no million reserves. Unaudited testnet build.
           </p>
           <div className="row wrap hero-ctas">
-            <a className="cta primary" href="#sandbox">Try the Judge Sandbox →</a>
+            <a className="cta primary" href="#sandbox">Verify in 60 seconds: Judge Sandbox →</a>
+            <a className="cta ghost" href="https://youtu.be/DwBa2HwIaMM" target="_blank" rel="noreferrer">Watch the flow (2:20)</a>
+            <a className="cta ghost" href="https://github.com/alexowoade/muxvault/actions/workflows/ci.yml" target="_blank" rel="noreferrer">CI ran Node + Rust</a>
             <a className="cta ghost" href="#proof">See the proof</a>
           </div>
           <WGenerator id={custId} setId={setCustId} />

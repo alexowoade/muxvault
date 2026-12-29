@@ -4,8 +4,34 @@
 
 ## 1,000,000 customers. 1 contract. 0 rent per deposit address.
 
-**Built for Stellar exchanges, anchors, fintech treasuries, and `x402`
-AI-agent platforms.**
+**Customer forgot the memo. MuxVault still knows whose money arrived.**
+
+Built for a fintech or anchor receiving deposits from many customers.
+Customer 42 gets their own deposit address, pays it, and the payment
+itself carries customer number 42 into one pooled vault. No memo to
+forget, no rent per customer, books reconciled to the last stroop.
+
+[![CI](https://github.com/alexowoade/muxvault/actions/workflows/ci.yml/badge.svg)](https://github.com/alexowoade/muxvault/actions/workflows/ci.yml)
+
+## Verify in 60 seconds
+
+1. **Live vault, install nothing:** pooled total and reconciliation
+   delta 0 at https://muxvault.pages.dev
+2. **Try it:** derive customer 42's own deposit address in the Judge
+   Sandbox at https://muxvault.pages.dev/#sandbox
+3. **Watch the full flow (2:20):** https://youtu.be/DwBa2HwIaMM
+4. **CI already ran Node and Rust for you:** click the CI badge above.
+   CI covers the offline suites; the live testnet E2E stays out of CI
+   so public RPC throttling cannot turn CI red.
+
+Deeper checks, only if you want them:
+
+- Node only, no Rust: `./scripts/verify-all.sh --quick`
+  (TypeScript suites and web build; skips cargo and chain reads)
+- Full proof: `./scripts/verify-all.sh`
+  (Node 24 plus Rust; 185 tests plus live testnet E2E, 3 to 7 minutes)
+
+Testnet only. Unaudited. No users, revenue or APY claimed.
 
 Imagine a bank with a million customers. Giving
 every customer their own on-chain account costs rent for every single

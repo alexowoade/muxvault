@@ -1,21 +1,30 @@
 # DoraHacks submission: Stellar Hacks: Full Orbit
 
-Paste-ready text. Deadline 2026-12-29 20:00 UTC (21:00 WAT).
+Paste-ready text. Deadline extended to 2027-01-01 17:00 UTC (18:00 WAT).
 
 ## Fields
 
 - **Name:** MuxVault
-- **Tagline:** One vault. A deposit address for every customer. 0 rent.
+- **Tagline:** Customer forgot the memo. MuxVault still knows whose money arrived.
 - **Logo:** `docs/brand/logo.png` (512 × 512)
 - **Cover image:** `apps/web/public/og.png` (1200 × 630)
 - **Live demo:** https://muxvault.pages.dev
 - **Repository:** https://github.com/alexowoade/muxvault
 - **Proof page:** https://github.com/alexowoade/muxvault/blob/main/PROOF.md
-- **Demo video:** _add link_
+- **Demo video:** https://youtu.be/DwBa2HwIaMM
 - **Network:** Stellar testnet (Protocol 30)
 - **Licence:** MIT
 
 ## Description
+
+**Verify in 60 seconds.** Live vault and reconciliation delta 0:
+https://muxvault.pages.dev · Judge Sandbox:
+https://muxvault.pages.dev/#sandbox · Watch the flow (2:20):
+https://youtu.be/DwBa2HwIaMM · CI already ran Node and Rust:
+https://github.com/alexowoade/muxvault/actions/workflows/ci.yml
+(CI covers the offline suites; live testnet E2E is in the full local
+check.) Node only, no Rust: `./scripts/verify-all.sh --quick`.
+Full proof: `./scripts/verify-all.sh` (185 tests plus live E2E).
 
 **The problem.** An exchange, anchor or fintech that takes deposits for many
 customers has two poor options on Stellar. An account or contract per
