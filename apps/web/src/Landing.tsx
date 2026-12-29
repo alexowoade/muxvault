@@ -128,7 +128,12 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
         <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(total))} XLM</div><div className="stat-label">vault total</div><div className="dim small">{sourceNote}</div></div>
         <div className="stat-card"><div className="stat-num">{stroopsToXlm(BigInt(yieldBalance))} XLM</div><div className="stat-label">in Blend yield</div><div className="dim small">{yieldNote(source, yieldBalance)}</div></div>
         <div className="stat-card accent"><div className="stat-num">delta {delta === null ? "—" : formatStroops(delta)}</div><div className="stat-label">stroops, reconciled</div><div className="dim small">Proof A: recorded cashflow vs vault balance, seed 2026-12-16</div></div>
-        <div className="stat-card"><div className="stat-num">185</div><div className="stat-label">tests passing</div><div className="dim small">contracts 68 · kit 42 · api 36 · web 24 · x402 11 · scripts 4</div></div>
+        <div className="stat-card"><div className="stat-num">189</div><div className="stat-label">tests passing</div><div className="dim small">contracts 68 · kit 42 · api 36 · web 24 · x402 11 · scripts 8</div></div>
+      </section>
+
+      <section className="panel" id="blend-usdc">
+        <h2>BlendUSDC instance proven</h2>
+        <p className="small">Same vault code, second testnet instance in BlendUSDC, Blend's test token: deposits 120 + 80 to customer W addresses, payout 10, three policy rejections, sweep 50 to Blend, recall 20, guardian freeze proof, reconciliation delta 0, accrued 187 stroops measured. Vault CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ. BlendUSDC is never plain USDC. Circle mainnet USDC remains the production configuration path, not yet proven.</p>
       </section>
 
       <section className="panel" id="market">

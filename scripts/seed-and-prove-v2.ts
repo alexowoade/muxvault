@@ -12,19 +12,25 @@ import { LedgerDb } from "../services/ledger-api/src/db.js";
 import { Indexer } from "../services/ledger-api/src/indexer.js";
 import { reconcileBlendMarkToMarket, reconcileBlendTwoProof, blendTwoProofJson } from "../services/ledger-api/src/blend-reconcile.js";
 import {
-  addr, bool, buildInvokeTx, DEPLOY_DIR, i128, invokeVault, KEYS_V2_PATH, latestLedger,
-  loadOrCreateKeys, loadState, PASSPHRASE, readContract, RPC_URL, saveState, server,
-  simulateAssembleSubmit, sleep, STATE_V2_PATH, u64, withRetry,
+  addr, blendUsdcAsset, blendUsdcBalance, bool, buildInvokeTx, DEPLOY_DIR,
+  ensureBlendUsdcTrustline, i128, invokeVault, latestLedger, loadOrCreateKeys, loadState,
+  PASSPHRASE, readContract, resolveInstance, RPC_URL, saveState, SEED_AMOUNTS, server,
+  simulateAssembleSubmit, sleep, u64, withRetry,
 } from "./lib.js";
 
 const XLM = 10_000_000n;
 const json = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x)));
 
 async function main(): Promise<void> {
-  const state = loadState(STATE_V2_PATH);
-  if (!state.contracts?.omnibusVault || !state.contracts?.blendAdapter) throw new Error("no v2 deployment; run deploy-testnet-v2 first");
+  const inst = resolveInstance(process.argv.slice(2));
+  if (inst.mode === "sandbox") throw new Error("seed-and-prove-v2 does not seed the sandbox; use seed-sandbox");
+  const blendUsdc = inst.mode === "blend-usdc";
+  const UNIT = blendUsdc ? "BlendUSDC (Blend test token)" : "XLM";
+  const state = loadState(inst.statePath);
+  if (!state.contracts?.omnibusVault || !state.contracts?.blendAdapter) throw new Error(`no ${inst.mode} deployment; run deploy-testnet-v2 ${blendUsdc ? "--blend-usdc " : ""}first`);
+  if (state.tokenContractId !== inst.tokenId) throw new Error(`state token ${state.tokenContractId} != expected ${inst.tokenId}; refusing to seed wrong instance`);
   if (state.seed?.seededAt) { console.log("Already seeded", state.seed.seededAt); return; }
-  const { keys } = loadOrCreateKeys(KEYS_V2_PATH);
+  const { keys } = loadOrCreateKeys(inst.keysPath);
   const deployer = Keypair.fromSecret(keys.deployer);
   const recipient = Keypair.fromSecret(keys.payoutRecipient);
   const vaultId = state.contracts.omnibusVault.contractId;
@@ -36,7 +42,7 @@ async function main(): Promise<void> {
   const operatorSigner: VaultSigner = { role: "operator", keypair: Keypair.fromSecret(keys.operator) };
   const guardianSigner: VaultSigner = { role: "guardian", mlDsaSecretKey: Buffer.from(keys.guardianMlDsaSecretHex, "hex") };
   const steps: any[] = state.seed?.steps ?? [];
-  const record = (s: any) => { steps.push(s); state.seed = { ...(state.seed ?? {}), steps }; saveState(state, STATE_V2_PATH); console.log(`${s.status} ${s.step}${s.txHash ? " tx " + s.txHash : ""}${s.error ? " " + s.error : ""}`); };
+  const record = (s: any) => { steps.push(s); state.seed = { ...(state.seed ?? {}), steps }; saveState(state, inst.statePath); console.log(`${s.status} ${s.step}${s.txHash ? " tx " + s.txHash : ""}${s.error ? " " + s.error : ""}`); };
   const done = (name: string) => steps.some((s) => s.step === name && s.status === "success");
 
   async function vaultStep(step: string, fn: string, args: xdr.ScVal[], signer: VaultSigner, detail?: string) {
@@ -49,25 +55,55 @@ async function main(): Promise<void> {
   const poolReserve = async () => json(await readContract(deployer, poolId, "get_reserve", [addr(tokenId)]));
   const bTokens = async () => String(await readContract(deployer, adapterId, "b_token_balance", [addr(vaultId)]));
 
+  if (blendUsdc) {
+    for (const secret of [keys.customer1Funder, keys.customer2Funder, keys.payoutRecipient]) {
+      await ensureBlendUsdcTrustline(Keypair.fromSecret(secret));
+    }
+    for (const [name, secret, amount] of [["customer1Funder", keys.customer1Funder, SEED_AMOUNTS.customer1], ["customer2Funder", keys.customer2Funder, SEED_AMOUNTS.customer2]] as const) {
+      if (done(`customer${name === "customer1Funder" ? 1 : 2}_deposit_cap84`)) continue;
+      const pk = Keypair.fromSecret(secret).publicKey();
+      const bal = await blendUsdcBalance(deployer, pk);
+      if (bal < amount) throw new Error(`FAUCET GATE: ${name} ${pk} holds ${bal} BlendUSDC units, need ${amount}. Faucet at https://testnet.blend.capital (Freighter Testnet), send BlendUSDC to that public address, rerun.`);
+    }
+  }
   await vaultStep("admin_set_recipient_allowlist", "set_recipient_allowlist", [addr(recipient.publicKey()), bool(true)], adminSigner, `allowlist ${recipient.publicKey()}`);
 
   for (const [cust, funderSecret, amount] of [
-    [customers[0]!, keys.customer1Funder, 120n * XLM],
-    [customers[1]!, keys.customer2Funder, 80n * XLM],
+    [customers[0]!, keys.customer1Funder, SEED_AMOUNTS.customer1],
+    [customers[1]!, keys.customer2Funder, SEED_AMOUNTS.customer2],
   ] as const) {
     const step = `customer${cust.id}_deposit_cap84`;
     if (done(step)) continue;
     const funder = Keypair.fromSecret(funderSecret);
     const account = await withRetry("getAccount", () => server.getAccount(funder.publicKey()));
-    const tx = buildSacDepositTx({ sourceAccountId: funder.publicKey(), sourceSequence: account.sequenceNumber(), destination: cust.wAddress, amountStroops: amount, networkPassphrase: PASSPHRASE });
+    const tx = buildSacDepositTx({ sourceAccountId: funder.publicKey(), sourceSequence: account.sequenceNumber(), destination: cust.wAddress, amountStroops: amount, networkPassphrase: PASSPHRASE, ...(blendUsdc ? { asset: blendUsdcAsset() } : {}) });
     const localTx = TransactionBuilder.fromXDR(tx.toXDR(), PASSPHRASE) as import("@stellar/stellar-sdk").Transaction;
     const res = await simulateAssembleSubmit(localTx, funder);
     record({ step, status: "success", txHash: res.hash, ledger: res.ledger, detail: `${amount} stroops to ${cust.wAddress}` });
   }
 
-  await vaultStep("operator_payout_customer1", "payout", [u64(1n), addr(recipient.publicKey()), i128(10n * XLM)], operatorSigner, "10 XLM");
+  await vaultStep("operator_payout_customer1", "payout", [u64(1n), addr(recipient.publicKey()), i128(SEED_AMOUNTS.payout)], operatorSigner, `10 ${UNIT}`);
+  if (blendUsdc) {
+    // Simulation-only policy rejections (nothing submitted), same
+    // method as policy-rejection-proofs.ts. Liquid is 190 after
+    // deposits 120+80 and payout 10; reserve floor is 20% of total.
+    const cases: [string, string, xdr.ScVal[], number, string][] = [
+      ["policy_exceeds_max_tx_must_fail", "payout", [u64(1n), addr(recipient.publicKey()), i128(51n * XLM)], 10, "payout 51 BlendUSDC, policy max_tx 50"],
+      ["policy_recipient_not_allowlisted_must_fail", "payout", [u64(1n), addr(adapterId), i128(1n * XLM)], 9, "payout 1 BlendUSDC to adapter, not allowlisted"],
+      ["policy_reserve_floor_breach_must_fail", "sweep_to_yield", [i128(190n * XLM)], 12, "sweep full liquid 190 BlendUSDC, reserve floor 2000 bps"],
+    ];
+    for (const [step, fn, args, code, detail] of cases) {
+      if (done(step) || steps.some((x) => x.step === step)) continue;
+      const tx = await buildInvokeTx(deployer, vaultId, fn, args);
+      const sim = await withRetry("simulate policy proof", () => server.simulateTransaction(tx));
+      const error = rpc.Api.isSimulationError(sim) ? sim.error : null;
+      const matched = error !== null && error.includes(`Error(Contract, #${code})`);
+      record({ step, status: matched ? "failed-as-expected" : "UNEXPECTED", error: error?.slice(0, 300), detail: `${detail}; simulation only, not submitted` });
+      if (!matched) throw new Error(`policy proof ${step} did not match Error(Contract, #${code})`);
+    }
+  }
   const reserveBeforeSweep = await poolReserve();
-  await vaultStep("operator_sweep_to_blend", "sweep_to_yield", [i128(50n * XLM)], operatorSigner, "50 XLM supplied to Blend TestnetV2 XLM reserve (Supply=0)");
+  await vaultStep("operator_sweep_to_blend", "sweep_to_yield", [i128(SEED_AMOUNTS.sweep)], operatorSigner, `50 ${UNIT} supplied to Blend TestnetV2 ${blendUsdc ? "BlendUSDC" : "XLM"} reserve (Supply=0)`);
   const snapAfterSweep = await snapshot();
   const bAfterSweep = await bTokens();
   console.log("after sweep snapshot", JSON.stringify(snapAfterSweep), "bTokens", bAfterSweep, "b_rate", reserveBeforeSweep?.data?.b_rate);
@@ -77,7 +113,7 @@ async function main(): Promise<void> {
   const reserveAfterWait = await poolReserve();
   console.log("after wait snapshot", JSON.stringify(snapAfterWait), "b_rate", reserveAfterWait?.data?.b_rate);
 
-  await vaultStep("operator_recall_from_blend", "recall_from_yield", [i128(20n * XLM)], operatorSigner, "20 XLM recalled from Blend (Withdraw=1)");
+  await vaultStep("operator_recall_from_blend", "recall_from_yield", [i128(SEED_AMOUNTS.recall)], operatorSigner, `20 ${UNIT} recalled from Blend (Withdraw=1)`);
   const snapAfterRecall = await snapshot();
   console.log("after recall snapshot", JSON.stringify(snapAfterRecall));
 
@@ -101,7 +137,7 @@ async function main(): Promise<void> {
   console.log("final snapshot", JSON.stringify(finalSnap), "bTokens", finalBTokens, "b_rate", finalReserve?.data?.b_rate);
 
   // Indexer + two-proof reconciliation
-  const dbPath = join(DEPLOY_DIR, "ledger-testnet-v2.db");
+  const dbPath = join(DEPLOY_DIR, blendUsdc ? "ledger-usdc-testnet.db" : "ledger-testnet-v2.db");
   if (existsSync(dbPath)) rmSync(dbPath);
   const db = new LedgerDb(dbPath);
   for (const c of customers) db.provisionCustomer(vaultId, c.label, BigInt(c.id));
@@ -134,15 +170,15 @@ async function main(): Promise<void> {
   state.seed = {
     steps, snapshot: finalSnap, reconcile, seededAt: new Date().toISOString(),
     blend: {
-      poolContractId: poolId, adapterContractId: adapterId, asset: "XLM SAC (testnet)",
+      poolContractId: poolId, adapterContractId: adapterId, asset: inst.assetLabel,
       reserveBeforeSweep, snapAfterSweep, bTokensAfterSweep: bAfterSweep,
       snapAfterWait, reserveAfterWait, waitSeconds: 35, snapAfterRecall,
       finalReserve, finalBTokens,
       interestObservedStroops: (BigInt(snapAfterWait.yield_balance) - BigInt(snapAfterSweep.yield_balance)).toString(),
     },
   } as any;
-  saveState(state, STATE_V2_PATH);
-  console.log("Wrote deployments/testnet-v2.json classification", reconcile.classification, "cashflowDelta", reconcile.cashflowDeltaStroops);
+  saveState(state, inst.statePath);
+  console.log(`Wrote ${inst.statePath}`, "classification", reconcile.classification, "cashflowDelta", reconcile.cashflowDeltaStroops);
 }
 
 main().catch((err) => { console.error("SEED V2 FAILED:", err instanceof Error ? err.message : err); process.exit(1); });

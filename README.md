@@ -30,9 +30,19 @@ Deeper checks, only if you want them:
 - Node only, no Rust: `./scripts/verify-all.sh --quick`
   (TypeScript suites and web build; skips cargo and chain reads)
 - Full proof: `./scripts/verify-all.sh`
-  (Node 24 plus Rust; 185 tests plus live testnet E2E, 3 to 7 minutes)
+  (Node 24 plus Rust; 189 tests plus live testnet E2E, 3 to 7 minutes)
 
 Testnet only. Unaudited. No users, revenue or APY claimed.
+
+Second instance, same vault code, BlendUSDC test token: vault
+`CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ`,
+deposits 120 + 80 BlendUSDC to customer W addresses, payout 10,
+three policy rejections, sweep 50 to Blend TestnetV2 BlendUSDC
+reserve, recall 20, guardian freeze proof, reconciliation cashflow
+delta 0, accrued 187 stroops measured, no APY claimed. BlendUSDC is
+Blend's testnet test token, never plain USDC. Circle mainnet USDC
+is the production configuration path, not yet proven. Proof record:
+`deployments/usdc-testnet.json`.
 
 ## Why this market hurts
 
@@ -112,7 +122,7 @@ testnet only. Hosted web UI live at https://muxvault.pages.dev
 room, W... address decoder, seven-step Judge Sandbox; settings in
 `docs/CLOUDFLARE-PAGES.md`).
 
-**Judges, one command:** `./scripts/verify-all.sh` runs all 185 tests,
+**Judges, one command:** `./scripts/verify-all.sh` runs all 189 tests,
 the web browser-direct build, and a read-only E2E against live testnet,
 exit 0 on pass (the E2E takes about 3-7 minutes); `--quick` skips cargo
 and chain reads. Prerequisites: Node.js 24 + npm, and Rust stable >= 1.91 (full mode).
@@ -285,7 +295,7 @@ yield: 5 XLM). Full record: `deployments/testnet.json`. Reproduce with
 | apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 24/24, build clean |
 | services/x402-gateway (mocked demo labelled; live-rpc-events indexer) | 11/11 |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **185** |
+| **Total unit/integration tests** | **189** |
 | Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s (pre-v3 verifier count; current contract suite is 68/68 above); `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
 | Read-only E2E (`cd scripts && npx tsx e2e-readonly-v2.ts`) | 36/36 on 2026-12-25: recorded checkpoint verified on Horizon + live RPC scan of 120,948 ledgers, exit 0 |
 | Recorded tx hashes verified on Horizon | v2 15/15 successful (incl. TTL) |

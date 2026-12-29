@@ -1,0 +1,419 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "deployLedger": 6509850,
+  "version": 2,
+  "role": "blendusdc-proof",
+  "yieldMode": "blend-mark-to-market",
+  "blendPoolContractId": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+  "deployedAt": "2026-12-29T19:35:13.267Z",
+  "accounts": {
+    "deployer": "GCC2LGSSH2M75FIFYEY6YHBOG64BZWKMK3OY56IUICXROBTCSUBCP4EK",
+    "admin": "GCGHMQ747VZUGRNKJAK6JTIXN6W4ANFJ3HEDWVMA47UQET6DZ4FHFMDW",
+    "operator": "GA3KQWCV25PFIGYJ3ZEXTDD54UN5R3HMOG4TQCRELDXPI2MWDBH4S5HX",
+    "treasury": "GAYTAIMKCYMTBH2BBX42M2UU6O4RKH3Q4R5W72DJLLLD3YBXDXDWTJGP",
+    "payoutRecipient": "GAJTIQ2QYOMCII6V4ICM2C25PYSZUIKLI7WWIMBASVUPZEBEI2KPWGOD",
+    "customer1Funder": "GATTYRFIE4IISOVJKNJNGM6CAICJ6U27EUCB2MQ3AXOIRNVH74FZSLQ4",
+    "customer2Funder": "GBCGDVW6OJJE552H2JRAQNTW5U77GQVYAJKMVNJYQE7FOO6EMLCKQSUJ"
+  },
+  "guardianMlDsaPublicKeyHex": "2217c6b5dd7fad0953785a20dcd17cb2384c4061dd8f10c2b20442142bcda1b102b787ec0a8fc90f014c8066b37c0da81b2b18b909b14f500cb57e773043b918b930991118d694cf64237c6266d40f3edc367e74bb5c450b4c1010033e6808c003274c44535b3b8838cd5a0811240d24a6504b6ee2d63751bad38600921bbe5ba334c700e61ba43b21a248d425e885c2f2497ae6752c7b43cea7f74a2a7b0ae46a4d4cb20e7bd95525a1f0479c73f1b3b24e05f5410c5fa0fa8fc86a064f6925d1c63333546fa0912a8d64f4bef3c25b0b0acb90025072089c5be74a5a966b0728ec915d52c7017efe2bbe0ca7c37abc9507b035af7df582abb2feb8b14032255dc1679de0897eac56a0f2faa85e3a0a8b5945983fc5c9df018ae8097cf1e207e60a8b49ec74e9c87335cc30e2e489f7b8548d7cabebf7440ea64cce22910222f7bdf5d06276ff95deb90458c7fc09cb4e25ffc88f390c87a70ce27bc9f932bdd5b25a9ddae584dd875ccfd1679ae35332859eb5ef978ac18b8bcf81eb36a24eae642317b52a868b051e22115a4029e97ce15e178de9546437a91de4a58177a6d597ac9e6882ce0db8f67053ad8b4a4bae7eeeca251457b6c2c4bd18227ea768d5d4a984df3be6b4944bba8b75cbb0802e5447678412a339dd1a4c8605b655d96b2b4ff36e7fc6008893cc22c1bbd870b84079016c8502f8ef55756a95e271ae875a89b2c9ad702776fdb621dfc514cd94502e46f1a508aefbcb03f3b3caee17900e1cf93abb50334d472583a9ae999e087a9f602f991c5bdbe02564943d6aeed79aba3f5479508f0b04aa46e37df82d2c5cb0052ffba74e2edfc5d0d5170637ded978be53d37ef62bf67bfef8f64c66dd940fff28348b05ceb7358559271b7087bf738e9f87261809887ab63bd93cf959c3d5d1e902073c681f4f29af603e7129055e333ee503db956933099be4fefe65d47243b01f4d5dac918d06d1c3bcdd557d39fa863df4ef2ca2507f62fceba83245bd249520411b46d70da0992d517b87b3b6a62c78009429ff4fcff64a8aad0af33126b9b2589075f1c35b39c29d6722af159d64eab872e98f1eb94158e2cc858f220b9ee243f68535b439da5fe0a2c7061b79898d5866fb1e05e5e3f17e0c6d2707ef01842195777632763372be9202f6dbadd4a36ca85150c0eec746d3159321d43ad768272e15f35161e5eef1492d0e683296fd81feda84af7f4ff2040d5b358ffeb10c15c0cc7b9bcea9b48a594cb339490d3286eddd2d4b0ec37bda0dcf79652d39a39c9aa4e09d3678b7a22cf97d29332115d850274513a3398506d6d1dd6be2379940cdfc164c4187a0c17dfaafcdf2679fa8ecf4cc4d0305a50a1030586ff022f96278e5f42ec73d0fd978c8297fd089b8653e687890aef0b0fef723e3d2894b8e4ff33a3e777321a98b5dd7203ae179c375ad8c9141f96483a7693ef0fb689af046d5c4e1938a10d857d1b3d8b1202bd88901fdc689e369ebc45a271228689ef52e835c655e5cc887c4ded173009946e65ed105269c8e0128972655c30deb9f22c13938ecec2111682baf673be1f292a6cfdbd7d8d933593045862c013a74cf15259262236f4fecb5710a3b4502d6da8fb7783e33fa9a1a8db6affd294afa179ede01cd15bbaa2f78ca4aea8ecf5fd62570d0d1859c48898ee3d43ce19f9ac1163651722674bff994ef102a64125e218ebb8dbfe99fbde1c510b6d6056475659981caa93bb2e886533b554ddde48e42b5b0bf42ebb80f4d6c61973289d37365ceda864721d2c0fefb076ce28ff8ead5bf64abd751f642c19e940a8d917e5f262438cdb46432c0af67455e29dfb80d4bf8f1cd012e5be8b9504800df18e6042045f8de1fc598498c656dd1c208cfc82bdd1d2dea6c1efc93c3bd091258261ac18dad036d5caa6b4c7087ad191086411d8f876f127e50e3a4170e1a52a3ca644738b960118b20b4254f137d5eb4e1afcb810c5cb5edcaed4e35a7b174740ff4861c6a588662eb6dec4d41299676cf167c7bef29ede9e6004da98420d704954d018cd59899b17322af7d2f173de39d1e8e05a9f6476349d9e0360a8c8cd4e44e0722c7bc8bead5c6603aaccb2de0f9b683b6100f6f0ee8f8375aa788bc2046a1b3c2aa7daacfb1c2de93ef1f496702debbe5ed6446e4b4513656bc7c06388ac9d61b2d280e55be9662cd2a80f34070944dee0d1611eccc6e8d891b72ad591118f427af43fd6ed8fb5a2284f45b8403c352e7e2912b542a16417ee36554d1a517664ad6c606e27444318700d949574f00fe74e44689e0f45783a0d0fb903c0d659535d98b9f44bf8bf6224344751d5512ce4cfd63e368a56af30a836ff2853b99e2a76f158286b5aca8bc238cc9228897cb1f3d26ac594f0b84d2531025eadc7eb2b7711fb7e754a6cfe778a1af0ac2774bdddfc315bae00f96f06d037ab28ca5660bb5ea63898ab951811883d3c4cafcbaf91a2af45fd5d8cd23163ff90d2e89d8853b95c37b879aa7fed1d79bb3ee08f253c9d7448f0e6ae7c44fb545fc5077c133bbd1e9f86cecdd2c53c625c7e83803e70c964a613c2c3b8f72e303bb8ebd419581e50375c085abb9d3c1630dc6c2880087dd323d08fb5f997bf4b8f2f258ae9f1857eb22be2b5a7e60aea5dcba1080ad39024318046ed7e1e0e3f264175cc1381c57aa7bcf7c7392f8083ca8cf722c2e4f35056525f5408de3d907784bbb75a813dcaa215de3a2d598b9",
+  "tokenContractId": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+  "assetLabel": "BlendUSDC (Blend test token, testnet)",
+  "contracts": {
+    "blendAdapter": {
+      "contractId": "CC3PI6FJRXDWD26UEHBANFGQS26PPXONSAPCXQUW3JCCGO77QZ2PKS42",
+      "wasmHash": "53ff24b604bdded118d98a782953d66b7472268fe882cc75c045f9a7e70ac105",
+      "wasmBytes": 13325,
+      "deployTxHash": "28600b5dcf4697f971ce0f49cce17ef1a4522003d1e3923f155a970b1c5ee76a"
+    },
+    "pqGuardianVerifier": {
+      "contractId": "CBI4KFY3RK5LOIGPERGCLE5RNFEIF5YUICBBVTZCTTBNWDEQVTAKB3JG",
+      "wasmHash": "bf82ca0dac77867a39460891e925c5035ade81df2b3df39f619a0576d6607bcb",
+      "wasmBytes": 2726,
+      "deployTxHash": "b676f99d7cfbc6ce8c08705a3677db435cdcfdd85fbe606d86f1d8945d87f8b2"
+    },
+    "omnibusVault": {
+      "contractId": "CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ",
+      "wasmHash": "7203dce6b0cb5e2f016619874a7dfa531d8f497f36b542fb69fe160b55ac7ab9",
+      "wasmBytes": 18261,
+      "deployTxHash": "877fa50feafb3b541ebdb96fcfc7e01770dcc33e8a0dbd634815ecadd664f9a8"
+    }
+  },
+  "policy": {
+    "maxTxAmountStroops": "500000000",
+    "dailyLimitStroops": "1000000000",
+    "reserveFloorBps": 2000
+  },
+  "operatorExpiryLedger": 7509846,
+  "customers": [
+    {
+      "id": 1,
+      "label": "Customer 1",
+      "wAddress": "WBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GAAAAAAAAAAAAHVPQ"
+    },
+    {
+      "id": 2,
+      "label": "Customer 2",
+      "wAddress": "WBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GAAAAAAAAAAAAKE4Q"
+    }
+  ],
+  "authCredentials": "address-v2",
+  "seed": {
+    "steps": [
+      {
+        "step": "admin_set_recipient_allowlist",
+        "status": "success",
+        "txHash": "1a5584448e7d501d262c8dee625c9461c95f4a6221d46baaf4cc7b7365ab3f73",
+        "ledger": 6509860,
+        "detail": "allowlist GAJTIQ2QYOMCII6V4ICM2C25PYSZUIKLI7WWIMBASVUPZEBEI2KPWGOD"
+      },
+      {
+        "step": "customer1_deposit_cap84",
+        "status": "success",
+        "txHash": "4b7904b81657b1a6e41c6b0ccca314acf25881ee9bbc94c7d9dc7c878dac33ee",
+        "ledger": 6509861,
+        "detail": "1200000000 stroops to WBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GAAAAAAAAAAAAHVPQ"
+      },
+      {
+        "step": "customer2_deposit_cap84",
+        "status": "success",
+        "txHash": "13e0c2710a01fff42fc487ca54808d633fbca8cc689266234533414f977bcd2a",
+        "ledger": 6509862,
+        "detail": "800000000 stroops to WBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GAAAAAAAAAAAAKE4Q"
+      },
+      {
+        "step": "operator_payout_customer1",
+        "status": "success",
+        "txHash": "77b03d01df638521e09e3877c81f6e5dc62e2cb13ef18b8e3b3632740384f9cc",
+        "ledger": 6509863,
+        "detail": "10 BlendUSDC (Blend test token)"
+      },
+      {
+        "step": "policy_exceeds_max_tx_must_fail",
+        "status": "failed-as-expected",
+        "error": "HostError: Error(Contract, #10)",
+        "detail": "payout 51 BlendUSDC, policy max_tx 50; simulation only, not submitted"
+      },
+      {
+        "step": "policy_recipient_not_allowlisted_must_fail",
+        "status": "failed-as-expected",
+        "error": "HostError: Error(Contract, #9)",
+        "detail": "payout 1 BlendUSDC to adapter, not allowlisted; simulation only, not submitted"
+      },
+      {
+        "step": "policy_reserve_floor_breach_must_fail",
+        "status": "failed-as-expected",
+        "error": "HostError: Error(Contract, #12)",
+        "detail": "sweep full liquid 190 BlendUSDC, reserve floor 2000 bps; simulation only, not submitted"
+      },
+      {
+        "step": "operator_sweep_to_blend",
+        "status": "success",
+        "txHash": "a531b9adb372b703d6428406ea3884f90bcc4e9cabecfbc985324f035bd3d314",
+        "ledger": 6509865,
+        "detail": "50 BlendUSDC (Blend test token) supplied to Blend TestnetV2 BlendUSDC reserve (Supply=0)"
+      },
+      {
+        "step": "operator_recall_from_blend",
+        "status": "success",
+        "txHash": "a866f8fcfa530a8a108a3160adf1137f333faf30eee68d0c7806d69c2b1b4814",
+        "ledger": 6509875,
+        "detail": "20 BlendUSDC (Blend test token) recalled from Blend (Withdraw=1)"
+      },
+      {
+        "step": "guardian_mldsa_set_frozen_true",
+        "status": "success",
+        "txHash": "bdf561ca125dabe6573bc2e8ce1514cb2d55a4d5c1cfe6756bb60ebe9d5f8dd4",
+        "ledger": 6509877,
+        "detail": "ML-DSA-65 guardian"
+      },
+      {
+        "step": "operator_payout_while_frozen_must_fail",
+        "status": "failed-as-expected",
+        "error": "HostError: Error(Contract, #7)",
+        "detail": "host simulation rejected (VaultFrozen); not submitted"
+      },
+      {
+        "step": "admin_set_frozen_false",
+        "status": "success",
+        "txHash": "f5a7790739d3abdc99c9fde3a6590183ece2f9393ba5b187b19732d4dfa735cb",
+        "ledger": 6509880
+      }
+    ],
+    "snapshot": {
+      "daily_spent": "100000000",
+      "day": "20816",
+      "frozen": false,
+      "liquid": "1600000000",
+      "max_withdrawable": "300000187",
+      "policy": {
+        "daily_limit": "1000000000",
+        "max_tx_amount": "500000000",
+        "reserve_floor_bps": 2000
+      },
+      "total": "1900000187",
+      "yield_balance": "300000187"
+    },
+    "reconcile": {
+      "indexerInserted": 5,
+      "indexerDuplicates": 0,
+      "indexerSkipped": 6,
+      "entries": [
+        {
+          "kind": "deposit",
+          "customerId": "1",
+          "amountStroops": "1200000000",
+          "txHash": "4b7904b81657b1a6e41c6b0ccca314acf25881ee9bbc94c7d9dc7c878dac33ee",
+          "ledgerSeq": 6509861
+        },
+        {
+          "kind": "deposit",
+          "customerId": "2",
+          "amountStroops": "800000000",
+          "txHash": "13e0c2710a01fff42fc487ca54808d633fbca8cc689266234533414f977bcd2a",
+          "ledgerSeq": 6509862
+        },
+        {
+          "kind": "payout",
+          "customerId": "1",
+          "amountStroops": "100000000",
+          "txHash": "77b03d01df638521e09e3877c81f6e5dc62e2cb13ef18b8e3b3632740384f9cc",
+          "ledgerSeq": 6509863
+        },
+        {
+          "kind": "sweep",
+          "customerId": null,
+          "amountStroops": "500000000",
+          "txHash": "a531b9adb372b703d6428406ea3884f90bcc4e9cabecfbc985324f035bd3d314",
+          "ledgerSeq": 6509865
+        },
+        {
+          "kind": "recall",
+          "customerId": null,
+          "amountStroops": "200000000",
+          "txHash": "a866f8fcfa530a8a108a3160adf1137f333faf30eee68d0c7806d69c2b1b4814",
+          "ledgerSeq": 6509875
+        }
+      ],
+      "customerBalances": [
+        {
+          "id": 1,
+          "balanceStroops": "1100000000"
+        },
+        {
+          "id": 2,
+          "balanceStroops": "800000000"
+        }
+      ],
+      "customersTotalStroops": "1900000000",
+      "unattributedStroops": "0",
+      "cashflow": {
+        "deposits": "2000000000",
+        "payouts": "100000000",
+        "swept": "500000000",
+        "recalled": "200000000",
+        "simulatedYield": "0",
+        "unattributed": "0",
+        "sweepCount": 1,
+        "recallCount": 1
+      },
+      "blendMtm": {
+        "mode": "blend-mark-to-market",
+        "blendValue": "300000187",
+        "accruedYield": "187",
+        "assets": "1900000187",
+        "liabilities": "1900000000",
+        "surplus": "187",
+        "roundingBound": "2",
+        "cycles": 1,
+        "accruedNonNegative": true,
+        "accruedWithinRounding": true,
+        "solvent": true,
+        "solventWithinRounding": true,
+        "reconciled": true
+      },
+      "twoProof": {
+        "classification": "SOLVENT_WITH_YIELD",
+        "two_proof_verified": true,
+        "proof_a": {
+          "cashflow_delta": "0",
+          "verified": true,
+          "liquid": "1600000000",
+          "net_swept_principal": "300000000",
+          "customer_principal": "1900000000",
+          "deposits": "2000000000",
+          "payouts": "100000000",
+          "swept": "500000000",
+          "recalled": "200000000",
+          "unattributed": "0",
+          "simulated_yield": "0",
+          "sweep_count": 1,
+          "recall_count": 1
+        },
+        "proof_b": {
+          "surplus": "187",
+          "liquid": "1600000000",
+          "blend_mtm": "300000187",
+          "liabilities": "1900000000",
+          "dust_bound_stroops": "2",
+          "k_sweeps": "2",
+          "cycles": 1,
+          "max_rounding_per_cycle_stroops": "2"
+        },
+        "cashflow_delta": "0",
+        "net_swept_principal": "300000000",
+        "customer_principal": "1900000000",
+        "blend_mtm": "300000187",
+        "dust_bound_stroops": "2",
+        "k_sweeps": "2",
+        "max_withdrawable": "300000187",
+        "serviceable_assets": "1900000187",
+        "serviceable_coverage_bps": "10000",
+        "net_supplied_principal_ledger": "300000000",
+        "net_supplied_principal_matches_ledger": true
+      },
+      "classification": "SOLVENT_WITH_YIELD",
+      "cashflowDeltaStroops": "0",
+      "accruedYieldStroops": "187",
+      "note": "accruedYield = blendValue - net swept principal, measured live; may be 0 or negative dust, reported as measured, no APY claimed"
+    },
+    "seededAt": "2026-12-29T19:37:48.191Z",
+    "blend": {
+      "poolContractId": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+      "adapterContractId": "CC3PI6FJRXDWD26UEHBANFGQS26PPXONSAPCXQUW3JCCGO77QZ2PKS42",
+      "asset": "BlendUSDC (Blend test token, testnet)",
+      "reserveBeforeSweep": {
+        "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+        "config": {
+          "c_factor": 9500000,
+          "decimals": 7,
+          "enabled": true,
+          "index": 3,
+          "l_factor": 9500000,
+          "max_util": 9500000,
+          "r_base": 5000,
+          "r_one": 300000,
+          "r_three": 10000000,
+          "r_two": 1000000,
+          "reactivity": 20,
+          "supply_cap": "170141183460469231731687303715884105727",
+          "util": 7000000
+        },
+        "data": {
+          "b_rate": "1087323278605",
+          "b_supply": "3333101732093",
+          "backstop_credit": "1390036268",
+          "d_rate": "1110170406542",
+          "d_supply": "2736115457782",
+          "ir_mod": "28316840",
+          "last_time": "1798572976"
+        },
+        "scalar": "10000000"
+      },
+      "snapAfterSweep": {
+        "daily_spent": "100000000",
+        "day": "20816",
+        "frozen": false,
+        "liquid": "1400000000",
+        "max_withdrawable": "499999999",
+        "policy": {
+          "daily_limit": "1000000000",
+          "max_tx_amount": "500000000",
+          "reserve_floor_bps": 2000
+        },
+        "total": "1899999999",
+        "yield_balance": "499999999"
+      },
+      "bTokensAfterSweep": "459844814",
+      "snapAfterWait": {
+        "daily_spent": "100000000",
+        "day": "20816",
+        "frozen": false,
+        "liquid": "1400000000",
+        "max_withdrawable": "500000101",
+        "policy": {
+          "daily_limit": "1000000000",
+          "max_tx_amount": "500000000",
+          "reserve_floor_bps": 2000
+        },
+        "total": "1900000101",
+        "yield_balance": "500000101"
+      },
+      "reserveAfterWait": {
+        "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+        "config": {
+          "c_factor": 9500000,
+          "decimals": 7,
+          "enabled": true,
+          "index": 3,
+          "l_factor": 9500000,
+          "max_util": 9500000,
+          "r_base": 5000,
+          "r_one": 300000,
+          "r_three": 10000000,
+          "r_two": 1000000,
+          "reactivity": 20,
+          "supply_cap": "170141183460469231731687303715884105727",
+          "util": 7000000
+        },
+        "data": {
+          "b_rate": "1087323594210",
+          "b_supply": "3333561576907",
+          "backstop_credit": "1390153164",
+          "d_rate": "1110170833775",
+          "d_supply": "2736115457782",
+          "ir_mod": "28316978",
+          "last_time": "1798573026"
+        },
+        "scalar": "10000000"
+      },
+      "waitSeconds": 35,
+      "snapAfterRecall": {
+        "daily_spent": "100000000",
+        "day": "20816",
+        "frozen": false,
+        "liquid": "1600000000",
+        "max_withdrawable": "300000144",
+        "policy": {
+          "daily_limit": "1000000000",
+          "max_tx_amount": "500000000",
+          "reserve_floor_bps": 2000
+        },
+        "total": "1900000144",
+        "yield_balance": "300000144"
+      },
+      "finalReserve": {
+        "asset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+        "config": {
+          "c_factor": 9500000,
+          "decimals": 7,
+          "enabled": true,
+          "index": 3,
+          "l_factor": 9500000,
+          "max_util": 9500000,
+          "r_base": 5000,
+          "r_one": 300000,
+          "r_three": 10000000,
+          "r_two": 1000000,
+          "reactivity": 20,
+          "supply_cap": "170141183460469231731687303715884105727",
+          "util": 7000000
+        },
+        "data": {
+          "b_rate": "1087323815154",
+          "b_supply": "3333377639034",
+          "backstop_credit": "1390234997",
+          "d_rate": "1110171132862",
+          "d_supply": "2736115457782",
+          "ir_mod": "28317075",
+          "last_time": "1798573061"
+        },
+        "scalar": "10000000"
+      },
+      "finalBTokens": "275906941",
+      "interestObservedStroops": "102"
+    }
+  }
+}

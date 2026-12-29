@@ -8,8 +8,8 @@
 #
 # Read-only: no transaction is submitted, nothing is spent, no keys needed.
 # The E2E steps only read Stellar testnet RPC/Horizon. Expected test
-# totals: 185 (contracts 68, cap84-kit 42, ledger-api 36, web 24,
-# x402-gateway 11, scripts 4). A count that differs fails the run, and
+# totals: 189 (contracts 68, cap84-kit 42, ledger-api 36, web 24,
+# x402-gateway 11, scripts 8). A count that differs fails the run, and
 # the E2E line reports the mode and check count of the run itself.
 # RPC keeps ~7 days of events. While the 2026-12-16 seed was inside that
 # window, E2E replayed it live and the expired path was forced as a second
@@ -130,11 +130,11 @@ install_if_needed services/x402-gateway
 run_logged x402 bash -c 'cd services/x402-gateway && npm test'
 record "x402-gateway" "$(node_passed "$LOGDIR/x402.log")" 11
 
-step "scripts: typecheck + test (expect 4)"
+step "scripts: typecheck + test (expect 8)"
 install_if_needed scripts
 (cd scripts && npm run typecheck)
 run_logged scripts bash -c 'cd scripts && npm test'
-record "scripts" "$(node_passed "$LOGDIR/scripts.log")" 4
+record "scripts" "$(node_passed "$LOGDIR/scripts.log")" 8
 
 # --- read-only E2E against live testnet -------------------------------------
 if [ "$QUICK" -eq 0 ]; then
@@ -154,12 +154,12 @@ fi
 step "PASS summary"
 printf '%s\n' "${SUMMARY[@]}"
 if [ "$QUICK" -eq 1 ]; then
-  echo "  TS suites total: $TOTAL passed (full total with contracts: 185)"
-  echo "SCORECARD (quick) TS: $TOTAL/117 · Contracts/E2E: skipped (--quick) · Full total with contracts: 185"
+  echo "  TS suites total: $TOTAL passed (full total with contracts: 189)"
+  echo "SCORECARD (quick) TS: $TOTAL/121 · Contracts/E2E: skipped (--quick) · Full total with contracts: 189"
   echo "PASS (quick): TS suites + web browser-direct build. Run without --quick for contracts + E2E."
 else
-  echo "  TOTAL: $TOTAL/185 tests"
+  echo "  TOTAL: $TOTAL/189 tests"
   echo "  E2E: $E2E_SUMMARY"
-  echo "SCORECARD Tests: $TOTAL/185 · E2E ($E2E_SUMMARY) · Proof A delta: 0 stroops"
+  echo "SCORECARD Tests: $TOTAL/189 · E2E ($E2E_SUMMARY) · Proof A delta: 0 stroops"
   echo "PASS: MuxVault verified (read-only, testnet)."
 fi

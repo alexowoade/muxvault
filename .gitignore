@@ -20,3 +20,5 @@ build/
 deployments/zk-solvency-keys.json
 
 .wrangler/
+
+deployments/usdc-testnet-keys.json

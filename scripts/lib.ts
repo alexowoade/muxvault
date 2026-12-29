@@ -38,6 +38,42 @@ export const STATE_V2_PATH = join(DEPLOY_DIR, "testnet-v2.json");
 export const CHECKPOINT_V2_PATH = join(DEPLOY_DIR, "checkpoint-v2.json");
 export const KEYS_SANDBOX_PATH = join(DEPLOY_DIR, "sandbox-keys.json");
 export const STATE_SANDBOX_PATH = join(DEPLOY_DIR, "sandbox.json");
+export const KEYS_USDC_PATH = join(DEPLOY_DIR, "usdc-testnet-keys.json");
+export const STATE_USDC_PATH = join(DEPLOY_DIR, "usdc-testnet.json");
+/** BlendUSDC: Blend's testnet test token (classic USDC asset SAC).
+ *  Never label plain USDC; Circle mainnet USDC is not proven here. */
+export const BLEND_USDC_TOKEN_ID = "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU";
+export const BLEND_USDC_ISSUER = "GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56";
+export const BLEND_USDC_LABEL = "BlendUSDC (Blend test token, testnet)";
+export const BLEND_POOL_ID = "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF";
+
+export type InstanceMode = "proof" | "sandbox" | "blend-usdc";
+export interface InstanceSelection {
+  mode: InstanceMode;
+  statePath: string;
+  keysPath: string;
+  tokenId: string;
+  assetLabel: string;
+  role: string;
+}
+/** Pure flag -> instance selection. --blend-usdc and --sandbox are
+ *  mutually exclusive; default preserves the XLM proof instance. */
+export function resolveInstance(argv: string[]): InstanceSelection {
+  const blend = argv.includes("--blend-usdc");
+  const sandbox = argv.includes("--sandbox");
+  if (blend && sandbox) throw new Error("--blend-usdc and --sandbox are mutually exclusive");
+  if (blend) return { mode: "blend-usdc", statePath: STATE_USDC_PATH, keysPath: KEYS_USDC_PATH, tokenId: BLEND_USDC_TOKEN_ID, assetLabel: BLEND_USDC_LABEL, role: "blendusdc-proof" };
+  if (sandbox) return { mode: "sandbox", statePath: STATE_SANDBOX_PATH, keysPath: KEYS_SANDBOX_PATH, tokenId: nativeSacId(), assetLabel: "XLM SAC (testnet)", role: "judge-sandbox" };
+  return { mode: "proof", statePath: STATE_V2_PATH, keysPath: KEYS_V2_PATH, tokenId: nativeSacId(), assetLabel: "XLM SAC (testnet)", role: "verified-proof" };
+}
+/** Seed amounts in 7-decimal units, same shape for XLM and BlendUSDC. */
+export const SEED_AMOUNTS = {
+  customer1: 120n * 10_000_000n,
+  customer2: 80n * 10_000_000n,
+  payout: 10n * 10_000_000n,
+  sweep: 50n * 10_000_000n,
+  recall: 20n * 10_000_000n,
+} as const;
 export const WASM_DIR = join(ROOT, "target/wasm32v1-none/release");
 
 export const server = new rpc.Server(RPC_URL);
@@ -301,6 +337,33 @@ export async function readContract(
   if (rpc.Api.isSimulationError(sim)) throw new Error(`read ${functionName} simulation error: ${sim.error}`);
   if (!sim.result?.retval) throw new Error(`read ${functionName}: no return value`);
   return scValToNative(sim.result.retval);
+}
+
+// ---------------------------------------------------------------- BlendUSDC
+
+export function blendUsdcAsset(): Asset {
+  return new Asset("USDC", BLEND_USDC_ISSUER);
+}
+
+/** Classic trustline so a G account can hold/receive BlendUSDC.
+ *  Idempotent: Horizon check first, changeTrust only if missing. */
+export async function ensureBlendUsdcTrustline(keypair: Keypair): Promise<"exists" | "created"> {
+  const res = await fetch(`${HORIZON_URL}/accounts/${keypair.publicKey()}`);
+  if (!res.ok) throw new Error(`Horizon account lookup HTTP ${res.status} for ${keypair.publicKey()}`);
+  const acct = (await res.json()) as { balances?: { asset_code?: string; asset_issuer?: string }[] };
+  if (acct.balances?.some((b) => b.asset_code === "USDC" && b.asset_issuer === BLEND_USDC_ISSUER)) return "exists";
+  const account = await withRetry("getAccount trustline", () => server.getAccount(keypair.publicKey()));
+  const tx = new TransactionBuilder(account, { fee: "100000", networkPassphrase: PASSPHRASE })
+    .addOperation(Operation.changeTrust({ asset: blendUsdcAsset() }))
+    .setTimeout(300)
+    .build();
+  tx.sign(keypair);
+  await submitAndPoll(tx);
+  return "created";
+}
+
+export async function blendUsdcBalance(source: Keypair, holder: string): Promise<bigint> {
+  return BigInt(String(await readContract(source, BLEND_USDC_TOKEN_ID, "balance", [addr(holder)])));
 }
 
 // ---------------------------------------------------------------- scval helpers
