@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { Address, Keypair, Operation, TransactionBuilder, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { deriveCustomerAddress } from "@muxvault/cap84-kit";
+import { deriveCustomerAddress } from "cap84-kit";
 import {
   addr, blendUsdcBalance, bytes, deployGuardDecision, ensureBlendUsdcTrustline, friendbotFund,
   guardianPublicKey, latestLedger, loadOrCreateKeys, loadState, PASSPHRASE, policyScVal,

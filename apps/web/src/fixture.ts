@@ -1,4 +1,4 @@
-import { deriveCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
+import { deriveCustomerAddress } from "cap84-kit/dist/address.js";
 import type { Customer, LedgerEntry, Reconcile, Snapshot } from "./types.js";
 
 /**

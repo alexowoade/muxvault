@@ -79,7 +79,7 @@ export class LedgerApiIndexer implements SubLedgerIndexer {
   }
 }
 
-import { decodeRpcSacTransferEvent, type RpcEventLike } from "@muxvault/cap84-kit";
+import { decodeRpcSacTransferEvent, type RpcEventLike } from "cap84-kit";
 import { rpc } from "@stellar/stellar-sdk";
 
 export interface RpcEventIndexerOptions {

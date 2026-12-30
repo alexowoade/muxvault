@@ -1,4 +1,4 @@
-import { deriveCustomerAddress, parseCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
+import { deriveCustomerAddress, parseCustomerAddress } from "cap84-kit/dist/address.js";
 
 export const U64_MAX = (1n << 64n) - 1n;
 

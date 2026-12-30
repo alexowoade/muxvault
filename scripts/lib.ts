@@ -21,7 +21,7 @@ import {
   type Transaction,
 } from "@stellar/stellar-sdk";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
-import { buildSignedVaultAuthEntry, type VaultSigner } from "@muxvault/cap84-kit";
+import { buildSignedVaultAuthEntry, type VaultSigner } from "cap84-kit";
 
 export const RPC_URL = process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";
 export const HORIZON_URL = "https://horizon-testnet.stellar.org";

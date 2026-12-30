@@ -5,7 +5,7 @@
  * direct from the browser (Judge Sandbox panel); proof vault total grows
  * with Blend b_rate, so recorded total is a seed-time reading, not live.
  */
-import { deriveCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
+import { deriveCustomerAddress } from "cap84-kit/dist/address.js";
 import { PROOF_VAULT_CONTRACT_ID } from "./sandbox/config.js";
 import type { Customer, LedgerEntry, Reconcile, Snapshot } from "./types.js";
 

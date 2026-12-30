@@ -31,7 +31,7 @@
  * here presents saved data as a live reading.
  */
 
-import { reconcileTwoProof, type TwoProofResult } from "@muxvault/cap84-kit";
+import { reconcileTwoProof, type TwoProofResult } from "cap84-kit";
 import type { CashflowTotals } from "./types.js";
 
 

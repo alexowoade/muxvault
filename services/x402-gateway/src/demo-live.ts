@@ -16,7 +16,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Keypair, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
-import { buildSacDepositTx } from "@muxvault/cap84-kit";
+import { buildSacDepositTx } from "cap84-kit";
 import { loadConfig, TESTNET_PASSPHRASE } from "./config.js";
 import { RpcEventIndexer } from "./indexer.js";
 import { createGatewayServer } from "./server.js";

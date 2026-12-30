@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { deriveCustomerAddress, assertU64 } from "@muxvault/cap84-kit";
+import { deriveCustomerAddress, assertU64 } from "cap84-kit";
 import type { CashflowTotals, Customer, EntryKind, InsertResult, LedgerEntry, NewEntry } from "./types.js";
 
 /**

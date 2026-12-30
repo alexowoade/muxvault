@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { parseCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
+import { parseCustomerAddress } from "cap84-kit/dist/address.js";
 import { copyText, explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, xlmToStroops } from "../format.js";
 import type { Customer } from "../types.js";
 import { createBurnerDeps, recheckAttribution, runBurnerDeposit, type BurnerState } from "./burner.js";
@@ -14,7 +14,7 @@ import {
   verifyInclusionProof,
   type InclusionProof,
   type InclusionProofInput,
-} from "@muxvault/cap84-kit/dist/merkle.js";
+} from "cap84-kit/dist/merkle.js";
 import { runLiveRedTeam, type RedTeamResult } from "./redteam.js";
 import { deriveWAddress, parseUint64 } from "./uint64.js";
 import { runMlDsaDemo, simulateEchoVerify } from "./mldsa.js";

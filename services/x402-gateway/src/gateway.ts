@@ -17,7 +17,7 @@
  * restart forgets them, it does not lose on-chain deposits).
  */
 import { randomUUID } from "node:crypto";
-import { deriveCustomerAddress } from "@muxvault/cap84-kit";
+import { deriveCustomerAddress } from "cap84-kit";
 import type { GatewayConfig } from "./config.js";
 import { BLEND_TESTNET_POOL_ID, BLEND_USDC_TESTNET_ID, TESTNET_PASSPHRASE } from "./config.js";
 import type { SubLedgerIndexer } from "./indexer.js";

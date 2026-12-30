@@ -110,7 +110,7 @@ Merkle root, delta).
 
 ## Stage 3: services/ledger-api (2026-12-15/16)
 
-TypeScript strict, consumes @muxvault/cap84-kit via file dependency,
+TypeScript strict, consumes cap84-kit via file dependency,
 @stellar/stellar-sdk 17.4.0. Stack: node:sqlite (Node 24 built-in, no
 better-sqlite3), node:http (no framework). `npm run typecheck` clean
 (src + test), `npm run build` clean, **11/11 tests passed, 0 failed**.
@@ -192,7 +192,7 @@ entries feed (SSE in API mode), reconciliation panel (delta stroops
 green/red, receipt hash, Merkle root, totals; verify button recomputes
 delta locally and says receipt-hash verification stays in
 ledger-api/cap84-kit), policy red-team panel, customer checkout view
-(parses W... via @muxvault/cap84-kit/dist/address.js deep import,
+(parses W... via cap84-kit/dist/address.js deep import,
 browser-safe; shows customer id a deposit would credit).
 
 ### Honest limits / deviations

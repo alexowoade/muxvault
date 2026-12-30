@@ -1,4 +1,4 @@
-# @muxvault/cap84-kit
+# cap84-kit
 
 TypeScript SDK for MuxVault: CAP-84 (`W...`) customer deposit addresses,
 SAC deposit building, transfer-event attribution, `VaultSignature`
@@ -16,13 +16,14 @@ typecheck: `npm run typecheck`, build: `npm run build`.
 
 ## Install
 
-Prepared for npm as `@muxvault/cap84-kit` 0.1.0 (not yet published;
-publish needs the `@muxvault` npm org/scope and Alex's npm login + 2FA).
-Until then build from this repo as a file dependency, exactly how
-`apps/web` and `services/ledger-api` consume it:
+npm package: `cap84-kit` 0.1.0. Install command:
+`npm install cap84-kit` (publish gate: maintainer login/2FA; not
+claimed published until the npm registry shows it). Inside this repo
+it is consumed as a file dependency, exactly how `apps/web` and
+`services/ledger-api` use it:
 
 ```json
-{ "dependencies": { "@muxvault/cap84-kit": "file:../../packages/cap84-kit" } }
+{ "dependencies": { "cap84-kit": "file:../../packages/cap84-kit" } }
 ```
 
 ```bash
@@ -59,7 +60,7 @@ import {
   deriveCustomerAddress,
   buildSacDepositTx,
   verifyInclusionProof,
-} from "@muxvault/cap84-kit";
+} from "cap84-kit";
 
 // Judge Sandbox vault on Stellar testnet (deposits allowed; the
 // Verified Proof Vault CDYNEVVV... is immutable, never deposit there).
@@ -84,7 +85,7 @@ const ok = verifyInclusionProof(proofFromLedgerApi); // boolean; +1 stroop tampe
 ## Customer addresses (CAP-84)
 
 ```ts
-import { deriveCustomerAddress, parseCustomerAddress } from "@muxvault/cap84-kit";
+import { deriveCustomerAddress, parseCustomerAddress } from "cap84-kit";
 
 const w = deriveCustomerAddress(vaultContractId, 42n); // W... (69 chars)
 const { baseContractId, customerId } = parseCustomerAddress(w); // C..., 42n
@@ -97,7 +98,7 @@ is recovered from payload bytes 32..40 (big-endian u64).
 ## SAC deposit
 
 ```ts
-import { buildSacDepositTx } from "@muxvault/cap84-kit";
+import { buildSacDepositTx } from "cap84-kit";
 
 const tx = buildSacDepositTx({
   sourceAccountId, sourceSequence,
@@ -113,7 +114,7 @@ the SAC `transfer` args, so the on-chain event carries `to_muxed_id`.
 ## Event attribution
 
 ```ts
-import { decodeRpcSacTransferEvent } from "@muxvault/cap84-kit";
+import { decodeRpcSacTransferEvent } from "cap84-kit";
 
 const ev = decodeRpcSacTransferEvent(rpcEvent, vaultContractId);
 // ev.kind: "deposit" | "deposit_unattributed" | "payout" | "other"
@@ -141,7 +142,7 @@ caller-supplied public key. This kit builds and signs entries carrying that
 exact ScVal:
 
 ```ts
-import { buildSignedVaultAuthEntry } from "@muxvault/cap84-kit";
+import { buildSignedVaultAuthEntry } from "cap84-kit";
 import { Keypair, nativeToScVal } from "@stellar/stellar-sdk";
 
 const entry = await buildSignedVaultAuthEntry({
@@ -189,7 +190,7 @@ Lower-level pieces are exported too: `vaultSignatureScVal`,
 ## Reconciliation receipt
 
 ```ts
-import { buildReconciliationReceipt, verifyReconciliationReceipt } from "@muxvault/cap84-kit";
+import { buildReconciliationReceipt, verifyReconciliationReceipt } from "cap84-kit";
 
 const receipt = buildReconciliationReceipt({
   vaultContractId,

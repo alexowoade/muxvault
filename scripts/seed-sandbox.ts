@@ -1,6 +1,6 @@
 /** Minimal Judge Sandbox seed: allowlist, 10 XLM CAP-84 deposit, 5 XLM Blend sweep. */
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { buildSacDepositTx, type VaultSigner } from "@muxvault/cap84-kit";
+import { buildSacDepositTx, type VaultSigner } from "cap84-kit";
 import { addr, bool, i128, invokeVault, KEYS_SANDBOX_PATH, loadOrCreateKeys, loadState, PASSPHRASE, readContract, saveState, server, simulateAssembleSubmit, STATE_SANDBOX_PATH, withRetry } from "./lib.js";
 const XLM = 10_000_000n;
 async function main() {

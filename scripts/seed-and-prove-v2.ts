@@ -7,7 +7,7 @@
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { Keypair, rpc, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
-import { buildSacDepositTx, buildSignedVaultAuthEntry, type VaultSigner } from "@muxvault/cap84-kit";
+import { buildSacDepositTx, buildSignedVaultAuthEntry, type VaultSigner } from "cap84-kit";
 import { LedgerDb } from "../services/ledger-api/src/db.js";
 import { Indexer } from "../services/ledger-api/src/indexer.js";
 import { reconcileBlendMarkToMarket, reconcileBlendTwoProof, blendTwoProofJson } from "../services/ledger-api/src/blend-reconcile.js";

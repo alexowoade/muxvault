@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
-import { verifyInclusionProof } from "@muxvault/cap84-kit";
+import { verifyInclusionProof } from "cap84-kit";
 import { LedgerDb } from "../src/db.js";
 import { createLedgerServer } from "../src/server.js";
 import { blendPositionValue, reconcileBlendMarkToMarket } from "../src/blend-reconcile.js";

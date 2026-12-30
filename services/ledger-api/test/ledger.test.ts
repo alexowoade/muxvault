@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildReconciliationReceipt } from "@muxvault/cap84-kit";
+import { buildReconciliationReceipt } from "cap84-kit";
 import { LedgerDb } from "../src/db.js";
 import { Indexer, horizonAmountStroops } from "../src/indexer.js";
 import {

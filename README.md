@@ -43,6 +43,13 @@ Blend's testnet test token, never plain USDC. Circle mainnet USDC
 is the production configuration path, not yet proven. Proof record:
 `deployments/usdc-testnet.json`.
 
+## One buyer, six jobs
+
+For one buyer: a fintech or anchor receiving deposits from many
+customers. MuxVault gives that buyer six jobs in one vault: customer
+deposits without memos, policy-guarded payouts, measured Blend yield,
+guardian freeze, private balance proof, and delta-0 reconciliation.
+
 ## Distribution
 
 - Anchor example: `examples/anchor-integration` derives W addresses,
@@ -51,10 +58,10 @@ is the production configuration path, not yet proven. Proof record:
 - Read-only MCP: `services/muxvault-mcp` exposes derive, live snapshot,
   recorded balance, reconciliation and proof links over stdio JSON-RPC.
   No signing, no operator keys, nothing submitted.
-- npm-ready kit: `packages/cap84-kit` prepared as
-  `@muxvault/cap84-kit` 0.1.0, tarball pack and install tested, not yet
-  published. Publish needs the `@muxvault` npm scope and maintainer
-  login + 2FA.
+- npm package: `cap84-kit` 0.1.0 in `packages/cap84-kit`, tarball pack
+  and install tested. Install command: `npm install cap84-kit`
+  (publish gate: maintainer login/2FA; not claimed published until the
+  npm registry shows it).
 
 ## Why this market hurts
 
@@ -201,7 +208,7 @@ entries 9,386,880 (code entries 9,386,843).
 ## Integrate in 10 lines
 
 ```ts
-import { deriveCustomerAddress, buildSacDepositTx } from "@muxvault/cap84-kit";
+import { deriveCustomerAddress, buildSacDepositTx } from "cap84-kit";
 const VAULT = "CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q"; // Judge Sandbox (testnet)
 const w = deriveCustomerAddress(VAULT, 42n); // customer 42's own W... address, 0 rent
 // show w at checkout; the customer pays it like any Stellar address

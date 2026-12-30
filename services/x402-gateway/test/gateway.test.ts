@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseCustomerAddress } from "@muxvault/cap84-kit";
+import { parseCustomerAddress } from "cap84-kit";
 import { loadConfig, DEFAULT_VAULT_CONTRACT_ID } from "../src/config.js";
 import { X402Gateway } from "../src/gateway.js";
 import { LedgerApiIndexer, MockIndexer, RpcEventIndexer } from "../src/indexer.js";

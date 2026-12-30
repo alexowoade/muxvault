@@ -1,5 +1,5 @@
 {
-  "name": "@muxvault/cap84-kit",
+  "name": "cap84-kit",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",

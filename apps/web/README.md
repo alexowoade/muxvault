@@ -66,7 +66,7 @@ browser — the kit is browser-isomorphic, SHA-256 via `@noble/hashes`,
 no `node:crypto`/`Buffer` — and compares delta/root/hash), policy
 red-team panel, and a customer checkout
 view that parses a `W...` address with cap84-kit
-(`@muxvault/cap84-kit/dist/address.js`, browser-safe deep import) and
+(`cap84-kit/dist/address.js`, browser-safe deep import) and
 shows which customer a deposit would credit.
 
 Red-team buttons run a **SIMULATED POLICY CHECK**: a local mirror of

@@ -1,5 +1,5 @@
 import { Address, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import type { RpcEventLike } from "@muxvault/cap84-kit";
+import type { RpcEventLike } from "cap84-kit";
 
 export const VAULT = "CAAQEAYEAUDAOCAJBIFQYDIOB4IBCEQTCQKRMFYYDENBWHA5DYPSBFLM";
 export const TOKEN = "CABQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGAYDAMBQGCK3";

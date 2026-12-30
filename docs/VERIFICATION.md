@@ -2,7 +2,7 @@
 
 There is no root `package.json` and no npm workspaces setup: each
 TypeScript package installs and verifies independently. `apps/web` and
-`services/ledger-api` consume `@muxvault/cap84-kit` through a symlinked
+`services/ledger-api` consume `cap84-kit` through a symlinked
 `file:` dependency and import its built `dist/`, so **build cap84-kit
 first**. cap84-kit's own dependencies (including `@noble/hashes`) are
 installed by cap84-kit's `npm ci`, not by the consuming packages.

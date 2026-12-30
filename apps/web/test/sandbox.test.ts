@@ -7,8 +7,8 @@ import {
   buildInclusionProof,
   customerMerkleRoot,
   verifyInclusionProof,
-} from "@muxvault/cap84-kit/dist/merkle.js";
-import { buildReconciliationReceipt } from "@muxvault/cap84-kit/dist/reconcile.js";
+} from "cap84-kit/dist/merkle.js";
+import { buildReconciliationReceipt } from "cap84-kit/dist/reconcile.js";
 import { runBurnerDeposit, type BurnerDeps, type BurnerState } from "../src/sandbox/burner.js";
 import { sandboxConfig, DEFAULT_VAULT_CONTRACT_ID, SANDBOX_ALLOWLISTED_RECIPIENT, VAULTS } from "../src/sandbox/config.js";
 import {

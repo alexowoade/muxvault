@@ -1,4 +1,4 @@
-import { buildReconciliationReceipt, deriveCustomerAddress, parseCustomerAddress, verifyReconciliationReceipt } from "@muxvault/cap84-kit";
+import { buildReconciliationReceipt, deriveCustomerAddress, parseCustomerAddress, verifyReconciliationReceipt } from "cap84-kit";
 
 /** Anchor integration example. Testnet only, unaudited, no keys, no signing.
  * Shows the read/derive/policy-check/reconcile path an anchor or fintech

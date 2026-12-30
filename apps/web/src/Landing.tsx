@@ -5,14 +5,14 @@
  * capacity, not traction. No users, revenue, or APY claimed.
  */
 import { useMemo, useState } from "react";
-import { deriveCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
+import { deriveCustomerAddress } from "cap84-kit/dist/address.js";
 import { copyText, explorerTxUrl, formatStroops, stroopsToXlm, truncateAddress, yieldNote } from "./format.js";
 
 const PROOF_VAULT = "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD";
 const SANDBOX_VAULT = "CCGSSFLQ4BXASADXDZVIP6FXSBMTZFHILL4AKAM3SFDRAMJ2FQ2BA27Q";
 const explorer = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 
-function snippetFor(id: string, w: string) { return `import { deriveCustomerAddress, buildSacDepositTx } from "@muxvault/cap84-kit";
+function snippetFor(id: string, w: string) { return `import { deriveCustomerAddress, buildSacDepositTx } from "cap84-kit";
 const VAULT = "${SANDBOX_VAULT}"; // Judge Sandbox (testnet)
 const w = deriveCustomerAddress(VAULT, ${id}n); // -> ${w}
 // show w at checkout; customer pays via SAC transfer (CAP-84)
@@ -151,9 +151,22 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
         <p className="small">Vault <a href={explorer("CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ")} target="_blank" rel="noreferrer" className="mono" title="CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ">CBC34A4X…2GWQZ</a>. BlendUSDC is never plain USDC. Circle mainnet USDC remains the production configuration path, not yet proven.</p>
       </section>
 
+      <section className="panel" id="buyer-uses">
+        <h2>One buyer. Six jobs.</h2>
+        <p className="small">Built for one buyer: a fintech or anchor receiving deposits from many customers.</p>
+        <ol className="timeline small">
+          <li><strong>Deposits</strong> each customer pays their own W address, no memo to forget</li>
+          <li><strong>Payouts</strong> only inside on-chain policy limits</li>
+          <li><strong>Yield</strong> idle funds supplied to Blend, accrual measured, no APY claimed</li>
+          <li><strong>Freeze</strong> post-quantum guardian can freeze, never move funds</li>
+          <li><strong>Private proof</strong> customer proves a balance threshold without revealing it</li>
+          <li><strong>Reconciliation</strong> books match the vault to delta 0</li>
+        </ol>
+      </section>
+
       <section className="panel" id="distribution">
-        <h2>Distribution: anchor example, MCP, npm-ready kit</h2>
-        <p className="small">Anchor integration example derives W addresses, attributes deposits, checks payout policy and verifies delta-0 reconciliation. Read-only MCP server exposes derive, live snapshot, recorded balance, reconciliation and proof links with no signing and no operator keys. cap84-kit is prepared for npm as @muxvault/cap84-kit 0.1.0, tarball install tested, not yet published. Testnet only, unaudited.</p>
+        <h2>Distribution: anchor example, MCP, npm package</h2>
+        <p className="small">Anchor integration example derives W addresses, attributes deposits, checks payout policy and verifies delta-0 reconciliation. Read-only MCP server exposes derive, live snapshot, recorded balance, reconciliation and proof links with no signing and no operator keys. npm package: cap84-kit 0.1.0, tarball install tested. Install command: <code>npm install cap84-kit</code> (publish gate: maintainer login/2FA; not claimed published until the npm registry shows it). Testnet only, unaudited.</p>
       </section>
 
       <section className="panel" id="market">

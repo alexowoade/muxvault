@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from "react";
-import { parseCustomerAddress, deriveCustomerAddress } from "@muxvault/cap84-kit/dist/address.js";
-import { buildReconciliationReceipt } from "@muxvault/cap84-kit/dist/reconcile.js";
+import { parseCustomerAddress, deriveCustomerAddress } from "cap84-kit/dist/address.js";
+import { buildReconciliationReceipt } from "cap84-kit/dist/reconcile.js";
 import { api } from "./api.js";
 import { FIXTURE_VAULT_ID, fixtureCustomers, fixtureEntries, fixtureReconcile, fixtureSnapshot } from "./fixture.js";
 import { MANIFEST_VAULT_ID, manifestCustomers, manifestEntries, manifestReconcile, manifestSnapshot } from "./manifest.js";

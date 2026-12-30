@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@muxvault/cap84-kit": "file:../../packages/cap84-kit",
+    "cap84-kit": "file:../../packages/cap84-kit",
     "@stellar/stellar-sdk": "17.4.0"
   },
   "devDependencies": {

@@ -1,7 +1,7 @@
 # @muxvault/ledger-api
 
 Stage 3: SQLite sub-ledger, dual-rail indexer, and HTTP API for MuxVault.
-Consumes `@muxvault/cap84-kit` (file dependency) for CAP-84 `W...`
+Consumes `cap84-kit` (file dependency) for CAP-84 `W...`
 addresses, SAC transfer event decoding, and reconciliation receipts.
 
 Stack choices, documented: **node:sqlite** (built into Node 24, no native

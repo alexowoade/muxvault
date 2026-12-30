@@ -1,6 +1,6 @@
 import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { decodeRpcSacTransferEvent, type RpcEventLike } from "@muxvault/cap84-kit";
+import { decodeRpcSacTransferEvent, type RpcEventLike } from "cap84-kit";
 import type { LedgerDb } from "./db.js";
 import type { EntryKind, InsertResult, LedgerEntry } from "./types.js";
 

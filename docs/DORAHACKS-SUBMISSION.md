@@ -25,7 +25,9 @@ https://github.com/alexowoade/muxvault/actions/workflows/ci.yml
 check.) Node only, no Rust: `./scripts/verify-all.sh --quick`.
 BlendUSDC instance: vault CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ, deposits 120 + 80 BlendUSDC, payout 10, policy rejections, sweep 50, recall 20, delta 0, accrued 187 stroops. BlendUSDC is Blend test token, never plain USDC. Circle mainnet USDC not yet proven.
 
-Distribution: anchor integration example, read-only MCP server (no signing/keys), and npm-ready @muxvault/cap84-kit 0.1.0 tarball install tested, not yet published.
+One buyer, six jobs: a fintech or anchor receiving many customer deposits gets deposits without memos, policy-guarded payouts, measured Blend yield, guardian freeze, private balance proof and delta-0 reconciliation in one vault.
+
+Distribution: anchor integration example, read-only MCP server (no signing/keys), and npm package cap84-kit 0.1.0, tarball install tested. Install command: npm install cap84-kit (publish gate: maintainer login/2FA; not claimed published until the npm registry shows it).
 
 Full proof: `./scripts/verify-all.sh` (199 tests plus live E2E).
 

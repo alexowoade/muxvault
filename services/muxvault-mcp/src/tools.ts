@@ -1,4 +1,4 @@
-import { deriveCustomerAddress } from "@muxvault/cap84-kit";
+import { deriveCustomerAddress } from "cap84-kit";
 import { Account, Networks, Operation, rpc, scValToNative, TransactionBuilder } from "@stellar/stellar-sdk";
 
 export const PROOF_VAULT = "CDYNEVVVJ3C6FNWEIXBGKCYWETWTVW6PJX553XVDUQHJ73DUFOLZ7VVD";

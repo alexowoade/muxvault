@@ -18,7 +18,7 @@ import { Account, Networks, Operation, rpc, scValToNative, TransactionBuilder } 
 import {
   buildInclusionProof, buildReconciliationReceipt, deriveCustomerAddress,
   parseCustomerAddress, verifyInclusionProof, verifyReconciliationReceipt,
-} from "@muxvault/cap84-kit";
+} from "cap84-kit";
 import { LedgerDb } from "../services/ledger-api/src/db.js";
 import { Indexer, fetchWithRateLimitRetry, isRateLimitMessage, isTransientNetworkError, RPC_RATE_LIMIT_RETRY_DELAYS_MS } from "../services/ledger-api/src/indexer.js";
 import { planReplay, replayCheckpoint, verifyCheckpointAgainstHorizon, type Checkpoint } from "../services/ledger-api/src/checkpoint.js";

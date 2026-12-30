@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { buildInclusionProof, buildReconciliationReceipt } from "@muxvault/cap84-kit";
+import { buildInclusionProof, buildReconciliationReceipt } from "cap84-kit";
 import {
   blendMtmJson,
   blendTwoProofJson,

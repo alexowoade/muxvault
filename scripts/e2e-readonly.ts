@@ -48,7 +48,7 @@ import {
   scValToNative,
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
-import { deriveCustomerAddress, parseCustomerAddress } from "@muxvault/cap84-kit";
+import { deriveCustomerAddress, parseCustomerAddress } from "cap84-kit";
 import { LedgerDb } from "../services/ledger-api/src/db.js";
 import { evaluateDynamicInvariant } from "../services/ledger-api/src/dynamic-invariant.js";
 import { Indexer, fetchWithRateLimitRetry } from "../services/ledger-api/src/indexer.js";
