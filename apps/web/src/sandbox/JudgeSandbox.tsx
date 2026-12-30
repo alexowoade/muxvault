@@ -382,7 +382,7 @@ export default function JudgeSandbox({ viewVaultId, customers, reconcileMerkleRo
         <a href={explorerTxUrl("146ee69b3007e5b50c7f626c3b5de1c59736ea8bdcc3f012820dba58cbaf3d41") ?? "#"} target="_blank" rel="noreferrer" className="mono">146ee69b…</a>.
       </div>
       <div className="row">
-        <button onClick={() => void runRedTeam()} disabled={redTeamRunning}>
+        <button className="red-team-button" onClick={() => void runRedTeam()} disabled={redTeamRunning}>
           {redTeamRunning ? "Simulating…" : "Run live red-team"}
         </button>
       </div>

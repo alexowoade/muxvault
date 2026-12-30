@@ -177,3 +177,5 @@ input,select,textarea{min-height:44px}
 table{font-size:15px}th{color:var(--muted)}
 a{color:#8fd8ff}
 @media(max-width:900px){.hero,.compare-cards{grid-template-columns:1fr}.site-header{align-items:flex-start;flex-direction:column}.room{padding:0 16px 24px}}
+
+.red-team-button{background:#b91c1c;border-color:#ef4444;color:#fff;font-weight:700}.red-team-button:hover{background:#dc2626}
