@@ -151,6 +151,16 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
         <p className="small">Vault <a href={explorer("CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ")} target="_blank" rel="noreferrer" className="mono" title="CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ">CBC34A4X…2GWQZ</a>. BlendUSDC is never plain USDC. Circle mainnet USDC remains the production configuration path, not yet proven.</p>
       </section>
 
+    </>
+  );
+}
+
+
+export function BuyerDistribution() {
+  const [copiedSnippet, setCopiedSnippet] = useState(false);
+  const snippet = snippetFor("42", deriveCustomerAddress(SANDBOX_VAULT, 42n));
+  return (
+    <>
       <section className="panel" id="market">
         <h2>Why this market hurts</h2>
         <p className="small">
@@ -253,14 +263,7 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
           Testnet only, no mainnet, no APY claimed.
         </div>
       </section>
-    </>
-  );
-}
 
-
-export function BuyerDistribution() {
-  return (
-    <>
       <section className="panel" id="buyer-uses">
         <h2>One buyer. Six jobs.</h2>
         <p className="small">Built for one buyer: a fintech or anchor receiving deposits from many customers.</p>
