@@ -17,8 +17,7 @@ typecheck: `npm run typecheck`, build: `npm run build`.
 ## Install
 
 npm package: `cap84-kit` 0.1.0. Install command:
-`npm install cap84-kit` (publish gate: maintainer login/2FA; not
-claimed published until the npm registry shows it). Inside this repo
+`npm install cap84-kit` published on npm: https://www.npmjs.com/package/cap84-kit. Inside this repo
 it is consumed as a file dependency, exactly how `apps/web` and
 `services/ledger-api` use it:
 

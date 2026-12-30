@@ -58,10 +58,8 @@ guardian freeze, private balance proof, and delta-0 reconciliation.
 - Read-only MCP: `services/muxvault-mcp` exposes derive, live snapshot,
   recorded balance, reconciliation and proof links over stdio JSON-RPC.
   No signing, no operator keys, nothing submitted.
-- npm package: `cap84-kit` 0.1.0 in `packages/cap84-kit`, tarball pack
-  and install tested. Install command: `npm install cap84-kit`
-  (publish gate: maintainer login/2FA; not claimed published until the
-  npm registry shows it).
+- npm package: `cap84-kit` 0.1.0 in `packages/cap84-kit`, published on npm. Install: `npm install cap84-kit`
+  published on npm: https://www.npmjs.com/package/cap84-kit.
 
 ## Why this market hurts
 

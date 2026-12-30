@@ -166,7 +166,7 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
 
       <section className="panel" id="distribution">
         <h2>Distribution: anchor example, MCP, npm package</h2>
-        <p className="small">Anchor integration example derives W addresses, attributes deposits, checks payout policy and verifies delta-0 reconciliation. Read-only MCP server exposes derive, live snapshot, recorded balance, reconciliation and proof links with no signing and no operator keys. npm package: cap84-kit 0.1.0, tarball install tested. Install command: <code>npm install cap84-kit</code> (publish gate: maintainer login/2FA; not claimed published until the npm registry shows it). Testnet only, unaudited.</p>
+        <p className="small">Anchor integration example derives W addresses, attributes deposits, checks payout policy and verifies delta-0 reconciliation. Read-only MCP server exposes derive, live snapshot, recorded balance, reconciliation and proof links with no signing and no operator keys. npm package: cap84-kit 0.1.0, published on npm. Install: <code>npm install cap84-kit</code> published on npm: https://www.npmjs.com/package/cap84-kit. Testnet only, unaudited.</p>
       </section>
 
       <section className="panel" id="market">
