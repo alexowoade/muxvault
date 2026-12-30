@@ -116,12 +116,12 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
           </p>
           <div className="row wrap hero-ctas">
             <a className="cta primary" href="#sandbox">Try the sandbox</a>
-            <a className="cta ghost" href="https://youtu.be/ktcTQQFa310" target="_blank" rel="noreferrer">Watch the 65-second demo</a>
+            <a className="cta ghost" href="https://youtu.be/x4dQdxTIp4g" target="_blank" rel="noreferrer">Watch the demo (2:40)</a>
           </div>
           <div className="trust-row small" aria-label="Trust links">
             <span className="safety-chip">Unaudited · Testnet only · Not for real funds</span>
             <a href="https://github.com/alexowoade/muxvault/actions/workflows/ci.yml" target="_blank" rel="noreferrer">CI ran Node + Rust</a>
-            <a href="https://youtu.be/DwBa2HwIaMM" target="_blank" rel="noreferrer">Full flow (2:20)</a>
+            <a href="https://youtu.be/x4dQdxTIp4g" target="_blank" rel="noreferrer">Demo video (2:40)</a>
             <a href="#proof">See the proof</a>
           </div>
           <WGenerator id={custId} setId={setCustId} />
@@ -133,7 +133,7 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
         <div className="stat-card"><span className={`data-chip ${source === "live" ? "live" : "recorded"}`}>{source === "live" ? "LIVE" : "RECORDED · 2026-12-16"}</span><div className="stat-num">{xlm2(total)} XLM</div><div className="stat-label">vault total</div><div className="dim small">{stroopsToXlm(BigInt(total))} XLM · {formatStroops(total)} stroops · {sourceNote}</div></div>
         <div className="stat-card"><span className={`data-chip ${source === "live" ? "live" : "recorded"}`}>{source === "live" ? "LIVE" : "RECORDED · 2026-12-16"}</span><div className="stat-num">{xlm2(yieldBalance)} XLM</div><div className="stat-label">deployed in Blend</div><div className="dim small">{stroopsToXlm(BigInt(yieldBalance))} XLM deployed, including 30 XLM principal · {yieldNote(source, yieldBalance)}</div></div>
         <div className="stat-card accent"><span className="data-chip recorded">RECORDED · 2026-12-16</span><div className="stat-num">delta {delta === null ? "—" : formatStroops(delta)}</div><div className="stat-label">stroops, reconciled at seed</div><div className="dim small">Delta 0 at seed, 2026-12-16. Proof A: recorded cashflow vs vault balance. Live total above includes later Blend accrual, so it is higher.</div></div>
-        <div className="stat-card"><span className="data-chip live">CI</span><div className="stat-num">189</div><div className="stat-label">tests passing</div><div className="dim small">contracts 68 · kit 42 · api 36 · web 24 · x402 11 · scripts 8</div></div>
+        <div className="stat-card"><span className="data-chip live">CI</span><div className="stat-num">199</div><div className="stat-label">tests passing</div><div className="dim small">contracts 68 · kit 42 · api 36 · web 24 · x402 11 · scripts 8 · anchor 4 · mcp 6</div></div>
       </section>
 
       <section className="panel" id="blend-usdc">
@@ -149,6 +149,11 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
           <li><strong>Reconciliation</strong> delta 0 stroops</li>
         </ol>
         <p className="small">Vault <a href={explorer("CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ")} target="_blank" rel="noreferrer" className="mono" title="CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ">CBC34A4X…2GWQZ</a>. BlendUSDC is never plain USDC. Circle mainnet USDC remains the production configuration path, not yet proven.</p>
+      </section>
+
+      <section className="panel" id="distribution">
+        <h2>Distribution: anchor example, MCP, npm-ready kit</h2>
+        <p className="small">Anchor integration example derives W addresses, attributes deposits, checks payout policy and verifies delta-0 reconciliation. Read-only MCP server exposes derive, live snapshot, recorded balance, reconciliation and proof links with no signing and no operator keys. cap84-kit is prepared for npm as @muxvault/cap84-kit 0.1.0, tarball install tested, not yet published. Testnet only, unaudited.</p>
       </section>
 
       <section className="panel" id="market">

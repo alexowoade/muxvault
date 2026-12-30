@@ -1,7 +1,6 @@
 {
   "name": "@muxvault/cap84-kit",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -11,7 +10,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "prepublishOnly": "npm run build && npm test"
   },
   "dependencies": {
     "@noble/hashes": "2.2.0",
@@ -23,5 +23,43 @@
     "fast-check": "^4.11.0",
     "tsx": "^4.0.0",
     "typescript": "^5.7.0"
+  },
+  "description": "CAP-84 W customer deposit addresses, SAC deposit building, event attribution and reconciliation receipts for MuxVault on Stellar testnet. Unaudited.",
+  "license": "MIT",
+  "author": "Alex Adeyemi Owoade",
+  "homepage": "https://muxvault.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alexowoade/muxvault.git",
+    "directory": "packages/cap84-kit"
+  },
+  "keywords": [
+    "stellar",
+    "soroban",
+    "cap-84",
+    "muxed",
+    "omnibus",
+    "blend",
+    "reconciliation"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

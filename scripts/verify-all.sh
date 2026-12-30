@@ -8,8 +8,8 @@
 #
 # Read-only: no transaction is submitted, nothing is spent, no keys needed.
 # The E2E steps only read Stellar testnet RPC/Horizon. Expected test
-# totals: 189 (contracts 68, cap84-kit 42, ledger-api 36, web 24,
-# x402-gateway 11, scripts 8). A count that differs fails the run, and
+# totals: 199 (contracts 68, cap84-kit 42, ledger-api 36, web 24,
+# x402-gateway 11, scripts 8, anchor-example 4, muxvault-mcp 6). A count that differs fails the run, and
 # the E2E line reports the mode and check count of the run itself.
 # RPC keeps ~7 days of events. While the 2026-12-16 seed was inside that
 # window, E2E replayed it live and the expired path was forced as a second
@@ -130,6 +130,18 @@ install_if_needed services/x402-gateway
 run_logged x402 bash -c 'cd services/x402-gateway && npm test'
 record "x402-gateway" "$(node_passed "$LOGDIR/x402.log")" 11
 
+step "examples/anchor-integration: typecheck + test (expect 4)"
+install_if_needed examples/anchor-integration
+(cd examples/anchor-integration && npm run typecheck)
+run_logged anchor bash -c 'cd examples/anchor-integration && npm test'
+record "anchor-example" "$(node_passed "$LOGDIR/anchor.log")" 4
+
+step "services/muxvault-mcp: build + typecheck + test (expect 6)"
+install_if_needed services/muxvault-mcp
+(cd services/muxvault-mcp && npm run build && npm run typecheck)
+run_logged mcp bash -c 'cd services/muxvault-mcp && npm test'
+record "muxvault-mcp" "$(node_passed "$LOGDIR/mcp.log")" 6
+
 step "scripts: typecheck + test (expect 8)"
 install_if_needed scripts
 (cd scripts && npm run typecheck)
@@ -154,12 +166,12 @@ fi
 step "PASS summary"
 printf '%s\n' "${SUMMARY[@]}"
 if [ "$QUICK" -eq 1 ]; then
-  echo "  TS suites total: $TOTAL passed (full total with contracts: 189)"
-  echo "SCORECARD (quick) TS: $TOTAL/121 · Contracts/E2E: skipped (--quick) · Full total with contracts: 189"
+  echo "  TS suites total: $TOTAL passed (full total with contracts: 199)"
+  echo "SCORECARD (quick) TS: $TOTAL/131 · Contracts/E2E: skipped (--quick) · Full total with contracts: 199"
   echo "PASS (quick): TS suites + web browser-direct build. Run without --quick for contracts + E2E."
 else
-  echo "  TOTAL: $TOTAL/189 tests"
+  echo "  TOTAL: $TOTAL/199 tests"
   echo "  E2E: $E2E_SUMMARY"
-  echo "SCORECARD Tests: $TOTAL/189 · E2E ($E2E_SUMMARY) · Proof A delta: 0 stroops"
+  echo "SCORECARD Tests: $TOTAL/199 · E2E ($E2E_SUMMARY) · Proof A delta: 0 stroops"
   echo "PASS: MuxVault verified (read-only, testnet)."
 fi

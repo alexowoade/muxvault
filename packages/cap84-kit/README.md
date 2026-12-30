@@ -16,9 +16,10 @@ typecheck: `npm run typecheck`, build: `npm run build`.
 
 ## Install
 
-Not published to npm (`"private": true`, version 0.1.0). Build on it from
-this repo as a file dependency, exactly how `apps/web` and
-`services/ledger-api` consume it:
+Prepared for npm as `@muxvault/cap84-kit` 0.1.0 (not yet published;
+publish needs the `@muxvault` npm org/scope and Alex's npm login + 2FA).
+Until then build from this repo as a file dependency, exactly how
+`apps/web` and `services/ledger-api` consume it:
 
 ```json
 { "dependencies": { "@muxvault/cap84-kit": "file:../../packages/cap84-kit" } }
@@ -27,6 +28,7 @@ this repo as a file dependency, exactly how `apps/web` and
 ```bash
 cd packages/cap84-kit && npm ci && npm run build   # emits dist/ (ESM + .d.ts)
 npm test                                            # 42 tests, node:test via tsx
+npm pack --dry-run                                  # tarball contents check
 ```
 
 Browser-isomorphic: the package index (`src/index.ts`) has no `node:*`

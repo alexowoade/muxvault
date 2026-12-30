@@ -11,8 +11,7 @@ Paste-ready text. Deadline extended to 2027-01-01 17:00 UTC (18:00 WAT).
 - **Live demo:** https://muxvault.pages.dev
 - **Repository:** https://github.com/alexowoade/muxvault
 - **Proof page:** https://github.com/alexowoade/muxvault/blob/main/PROOF.md
-- **Demo video:** https://youtu.be/DwBa2HwIaMM
-- **65-second cut:** https://youtu.be/ktcTQQFa310
+- **Demo video (2:40):** https://youtu.be/x4dQdxTIp4g
 - **Network:** Stellar testnet (Protocol 30)
 - **Licence:** MIT
 
@@ -20,14 +19,15 @@ Paste-ready text. Deadline extended to 2027-01-01 17:00 UTC (18:00 WAT).
 
 **Verify in 60 seconds.** Live vault and reconciliation delta 0:
 https://muxvault.pages.dev · Judge Sandbox:
-https://muxvault.pages.dev/#sandbox · Watch the 65-second cut:
-https://youtu.be/ktcTQQFa310 · Full flow (2:20): https://youtu.be/DwBa2HwIaMM · CI already ran Node and Rust:
+https://muxvault.pages.dev/#sandbox · Watch the flow (2:40): https://youtu.be/x4dQdxTIp4g · CI already ran Node and Rust:
 https://github.com/alexowoade/muxvault/actions/workflows/ci.yml
 (CI covers the offline suites; live testnet E2E is in the full local
 check.) Node only, no Rust: `./scripts/verify-all.sh --quick`.
 BlendUSDC instance: vault CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ, deposits 120 + 80 BlendUSDC, payout 10, policy rejections, sweep 50, recall 20, delta 0, accrued 187 stroops. BlendUSDC is Blend test token, never plain USDC. Circle mainnet USDC not yet proven.
 
-Full proof: `./scripts/verify-all.sh` (189 tests plus live E2E).
+Distribution: anchor integration example, read-only MCP server (no signing/keys), and npm-ready @muxvault/cap84-kit 0.1.0 tarball install tested, not yet published.
+
+Full proof: `./scripts/verify-all.sh` (199 tests plus live E2E).
 
 **Market and pricing.** SEP-29 exists because users often forget the memo
 on pooled deposits, which can mean lost funds and manual support work.

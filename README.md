@@ -19,8 +19,7 @@ forget, no rent per customer, books reconciled to the last stroop.
    delta 0 at https://muxvault.pages.dev
 2. **Try it:** derive customer 42's own deposit address in the Judge
    Sandbox at https://muxvault.pages.dev/#sandbox
-3. **Watch the 65-second cut:** https://youtu.be/ktcTQQFa310
-   Full flow (2:20): https://youtu.be/DwBa2HwIaMM
+3. **Watch the flow (2:40):** https://youtu.be/x4dQdxTIp4g
 4. **CI already ran Node and Rust for you:** click the CI badge above.
    CI covers the offline suites; the live testnet E2E stays out of CI
    so public RPC throttling cannot turn CI red.
@@ -30,7 +29,7 @@ Deeper checks, only if you want them:
 - Node only, no Rust: `./scripts/verify-all.sh --quick`
   (TypeScript suites and web build; skips cargo and chain reads)
 - Full proof: `./scripts/verify-all.sh`
-  (Node 24 plus Rust; 189 tests plus live testnet E2E, 3 to 7 minutes)
+  (Node 24 plus Rust; 199 tests plus live testnet E2E, 3 to 7 minutes)
 
 Testnet only. Unaudited. No users, revenue or APY claimed.
 
@@ -43,6 +42,19 @@ delta 0, accrued 187 stroops measured, no APY claimed. BlendUSDC is
 Blend's testnet test token, never plain USDC. Circle mainnet USDC
 is the production configuration path, not yet proven. Proof record:
 `deployments/usdc-testnet.json`.
+
+## Distribution
+
+- Anchor example: `examples/anchor-integration` derives W addresses,
+  attributes deposits, checks payout policy and verifies delta-0
+  reconciliation. No keys, no signing, testnet only.
+- Read-only MCP: `services/muxvault-mcp` exposes derive, live snapshot,
+  recorded balance, reconciliation and proof links over stdio JSON-RPC.
+  No signing, no operator keys, nothing submitted.
+- npm-ready kit: `packages/cap84-kit` prepared as
+  `@muxvault/cap84-kit` 0.1.0, tarball pack and install tested, not yet
+  published. Publish needs the `@muxvault` npm scope and maintainer
+  login + 2FA.
 
 ## Why this market hurts
 
@@ -122,7 +134,7 @@ testnet only. Hosted web UI live at https://muxvault.pages.dev
 room, W... address decoder, seven-step Judge Sandbox; settings in
 `docs/CLOUDFLARE-PAGES.md`).
 
-**Judges, one command:** `./scripts/verify-all.sh` runs all 189 tests,
+**Judges, one command:** `./scripts/verify-all.sh` runs all 199 tests,
 the web browser-direct build, and a read-only E2E against live testnet,
 exit 0 on pass (the E2E takes about 3-7 minutes); `--quick` skips cargo
 and chain reads. Prerequisites: Node.js 24 + npm, and Rust stable >= 1.91 (full mode).
@@ -295,7 +307,7 @@ yield: 5 XLM). Full record: `deployments/testnet.json`. Reproduce with
 | apps/web Judge Sandbox (tests + typecheck + browser-direct build) | 24/24, build clean |
 | services/x402-gateway (mocked demo labelled; live-rpc-events indexer) | 11/11 |
 | scripts (deploy-guard tests) | 4/4 |
-| **Total unit/integration tests** | **189** |
+| **Total unit/integration tests** | **199** |
 | Proptest timing (2026-12-16, this VM) | default 64 cases/test: warm `cargo test` 56/56 in 14.0s (pre-v3 verifier count; current contract suite is 68/68 above); `PROPTEST_CASES=512` omnibus prop tests 2/2 in 15.6s; first opt-level=2 dependency compile 14m51s |
 | Read-only E2E (`cd scripts && npx tsx e2e-readonly-v2.ts`) | 36/36 on 2026-12-25: recorded checkpoint verified on Horizon + live RPC scan of 120,948 ledgers, exit 0 |
 | Recorded tx hashes verified on Horizon | v2 15/15 successful (incl. TTL) |
