@@ -162,13 +162,13 @@ export function BuyerDistribution() {
   return (
     <>
       <section className="panel" id="market">
-        <h2>Why this market hurts</h2>
+        <h2>The problem</h2>
         <p className="small">
-          SEP-29 exists because users often forget the memo on pooled deposits, which can mean
-          lost funds and manual support work. One contract per customer works for ten customers,
-          not a million. A classic account per customer locks 1.5 XLM (account plus one USDC
-          trustline) before any deposit arrives: 15,000 XLM locked at 10,000 customers.
-          A MuxVault W address locks 0 XLM per customer address.
+          Customer sends money to a pooled account but forgets the memo. The fintech receives
+          funds, cannot tell whose money arrived, support searches manually, customer waits,
+          and funds can be stuck or lost. Separate account per customer avoids the memo, but
+          locks 1.5 XLM each: 15,000 XLM at 10,000 customers. MuxVault gives each customer
+          their own W address, customer id inside the address, 0 XLM locked.
         </p>
         <div className="compare-cards" aria-label="Locked reserve comparison">
           <div className="compare-card"><div className="stat-num">1.5 XLM</div><div className="stat-label">locked per classic customer account</div><p className="small">Account plus one USDC trustline. 15,000 XLM locked at 10,000 customers.</p></div>

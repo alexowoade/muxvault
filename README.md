@@ -61,10 +61,9 @@ guardian freeze, private balance proof, and delta-0 reconciliation.
 - npm package: `cap84-kit` 0.1.0 in `packages/cap84-kit`, published on npm. Install: `npm install cap84-kit`
   published on npm: https://www.npmjs.com/package/cap84-kit.
 
-## Why this market hurts
+## The problem
 
-SEP-29 exists because users often forget the memo on pooled deposits,
-which can mean lost funds and manual support work. Stellar's own
+Customer sends money to a pooled account but forgets the memo. The fintech receives funds, cannot tell whose money arrived, support searches manually, customer waits, and funds can be stuck or lost. Separate account per customer avoids the memo, but locks 1.5 XLM each: 15,000 XLM at 10,000 customers. MuxVault gives each customer their own W address, customer id inside the address, 0 XLM locked. SEP-29 exists for this memo failure. Stellar's own
 Protocol 30 post puts the contract version plainly: one contract per
 customer "works for ten customers. It doesn't work for a million."
 CAP-84 lets one contract carry a customer ID in the address itself.
