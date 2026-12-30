@@ -151,24 +151,6 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
         <p className="small">Vault <a href={explorer("CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ")} target="_blank" rel="noreferrer" className="mono" title="CBC34A4XVNLKG3WR4VY7CCT4L7T5ABDU4OXDGDAIC7ZAWMPPSN32GWQZ">CBC34A4X…2GWQZ</a>. BlendUSDC is never plain USDC. Circle mainnet USDC remains the production configuration path, not yet proven.</p>
       </section>
 
-      <section className="panel" id="buyer-uses">
-        <h2>One buyer. Six jobs.</h2>
-        <p className="small">Built for one buyer: a fintech or anchor receiving deposits from many customers.</p>
-        <ol className="timeline small">
-          <li><strong>Deposits</strong> each customer pays their own W address, no memo to forget</li>
-          <li><strong>Payouts</strong> only inside on-chain policy limits</li>
-          <li><strong>Yield</strong> idle funds supplied to Blend, accrual measured, no APY claimed</li>
-          <li><strong>Freeze</strong> post-quantum guardian can freeze, never move funds</li>
-          <li><strong>Private proof</strong> customer proves a balance threshold without revealing it</li>
-          <li><strong>Reconciliation</strong> books match the vault to delta 0</li>
-        </ol>
-      </section>
-
-      <section className="panel" id="distribution">
-        <h2>Distribution: anchor example, MCP, npm package</h2>
-        <p className="small">Anchor integration example derives W addresses, attributes deposits, checks payout policy and verifies delta-0 reconciliation. Read-only MCP server exposes derive, live snapshot, recorded balance, reconciliation and proof links with no signing and no operator keys. npm package: cap84-kit 0.1.0, published on npm. Install: <code>npm install cap84-kit</code> published on npm: https://www.npmjs.com/package/cap84-kit. Testnet only, unaudited.</p>
-      </section>
-
       <section className="panel" id="market">
         <h2>Why this market hurts</h2>
         <p className="small">
@@ -271,6 +253,32 @@ export default function Landing({ total, yieldBalance, source, delta }: LandingP
           Testnet only, no mainnet, no APY claimed.
         </div>
       </section>
+    </>
+  );
+}
+
+
+export function BuyerDistribution() {
+  return (
+    <>
+      <section className="panel" id="buyer-uses">
+        <h2>One buyer. Six jobs.</h2>
+        <p className="small">Built for one buyer: a fintech or anchor receiving deposits from many customers.</p>
+        <ol className="timeline small">
+          <li><strong>Deposits</strong> each customer pays their own W address, no memo to forget</li>
+          <li><strong>Payouts</strong> only inside on-chain policy limits</li>
+          <li><strong>Yield</strong> idle funds supplied to Blend, accrual measured, no APY claimed</li>
+          <li><strong>Freeze</strong> post-quantum guardian can freeze, never move funds</li>
+          <li><strong>Private proof</strong> customer proves a balance threshold without revealing it</li>
+          <li><strong>Reconciliation</strong> books match the vault to delta 0</li>
+        </ol>
+      </section>
+
+      <section className="panel" id="distribution">
+        <h2>Distribution: anchor example, MCP, npm package</h2>
+        <p className="small">Anchor integration example derives W addresses, attributes deposits, checks payout policy and verifies delta-0 reconciliation. Read-only MCP server exposes derive, live snapshot, recorded balance, reconciliation and proof links with no signing and no operator keys. npm package: cap84-kit 0.1.0, published on npm. Install: <code>npm install cap84-kit</code> · https://www.npmjs.com/package/cap84-kit. Testnet only, unaudited.</p>
+      </section>
+
     </>
   );
 }

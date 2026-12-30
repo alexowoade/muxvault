@@ -8,7 +8,7 @@ import { copyText, explorerContractUrl, explorerTxUrl, formatStroops, stroopsToX
 import { PROOF_ADAPTER_CONTRACT_ID, PROOF_VAULT_CONTRACT_ID, sandboxConfig } from "./sandbox/config.js";
 import { resolveDataMode, resolveMode, snapshotSourceLabel, type ModeDecision } from "./mode.js";
 import type { Customer, LedgerEntry, Mode, Reconcile, Snapshot } from "./types.js";
-import Landing from "./Landing.js";
+import Landing, { BuyerDistribution } from "./Landing.js";
 // Lazy: keeps the Stellar SDK chunk out of the initial control-room bundle.
 const JudgeSandbox = lazy(() => import("./sandbox/JudgeSandbox.js"));
 
@@ -395,6 +395,8 @@ export default function App() {
           dataBadge={view.decision.badge}
         />
       </Suspense>
+
+      <BuyerDistribution />
 
       <footer className="dim small">
         Yield proof uses real Blend TestnetV2 b_rate accrual (+1,810 stroops accrued total at seed, no APY claimed).
