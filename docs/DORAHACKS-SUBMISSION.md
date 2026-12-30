@@ -31,7 +31,7 @@ Distribution: anchor integration example, read-only MCP server (no signing/keys)
 
 Full proof: `./scripts/verify-all.sh` (199 tests plus live E2E).
 
-**The problem.** Customer sends money to a pooled account but forgets the memo. The fintech receives funds, cannot tell whose money arrived, support searches manually, customer waits, and funds can be stuck or lost. Separate account per customer avoids the memo, but locks 1.5 XLM each: 15,000 XLM at 10,000 customers. MuxVault gives each customer their own W address, customer id inside the address, 0 XLM locked.
+**The problem.** Customer sends money to a pooled account but forgets the memo. The fintech receives funds, cannot tell whose money arrived, support searches manually, customer waits, and funds can be stuck or lost. Separate account per customer avoids the memo, but locks 1.5 XLM each: 15,000 XLM at 10,000 customers. MuxVault gives each customer their own W address, customer id inside the address, 0 XLM locked. SEP-29 exists because this memo failure is known on Stellar.
 Proposed pricing, not claimed revenue: self-host free under MIT; hosted
 operator service $49/month up to 10,000 active customer addresses,
 $0.001 per proof or reconciliation API call over x402, optional 10%

@@ -168,7 +168,7 @@ export function BuyerDistribution() {
           funds, cannot tell whose money arrived, support searches manually, customer waits,
           and funds can be stuck or lost. Separate account per customer avoids the memo, but
           locks 1.5 XLM each: 15,000 XLM at 10,000 customers. MuxVault gives each customer
-          their own W address, customer id inside the address, 0 XLM locked.
+          their own W address, customer id inside the address, 0 XLM locked. SEP-29 exists because this memo failure is known on Stellar.
         </p>
         <div className="compare-cards" aria-label="Locked reserve comparison">
           <div className="compare-card"><div className="stat-num">1.5 XLM</div><div className="stat-label">locked per classic customer account</div><p className="small">Account plus one USDC trustline. 15,000 XLM locked at 10,000 customers.</p></div>
